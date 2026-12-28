@@ -2,6 +2,9 @@ import SwiftData
 import SwiftUI
 import ZapretMacKit
 
+/// The height of a card with a two-line blurb. A row grows when a card in it needs more.
+private let cardHeight: CGFloat = 144
+
 /// Every strategy as a card. Click one to use it.
 struct StrategiesPage: View {
     @Environment(AppModel.self) private var model
@@ -92,29 +95,26 @@ private struct StrategyCard: View {
 
     var body: some View {
         Button(action: choose) {
-            VStack(alignment: .leading, spacing: Space.md) {
-                HStack(alignment: .top) {
-                    Image(systemName: symbol)
-                        .font(.title3.weight(.medium))
-                        .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.accentText))
-                        .frame(width: 40, height: 40)
-                        .background(selected ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.accent.opacity(0.14)),
-                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    Spacer()
+            VStack(alignment: .leading, spacing: Space.sm) {
+                HStack(spacing: Space.sm) {
+                    CardIcon(symbol: symbol, filled: selected)
+                    Text(name)
+                        .font(.headline)
+                        .lineLimit(2)
+                    Spacer(minLength: 0)
                     if selected {
                         Label("In use", systemImage: "checkmark.circle.fill")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Palette.accentText)
+                            .fixedSize()
                     }
                 }
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    Text(name).font(.headline)
-                    Text(blurb)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(3, reservesSpace: true)
-                }
-                Text(commandLine.isEmpty ? String(localized: "no flags") : commandLine)
+                Text(blurb)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Text(flags)
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -124,7 +124,7 @@ private struct StrategyCard: View {
                     .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .padding(Space.lg)
-            .frame(maxWidth: .infinity, minHeight: 204, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: .infinity, alignment: .topLeading)
             .card()
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -136,9 +136,14 @@ private struct StrategyCard: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: hovering)
+        .help(flags)
         .accessibilityLabel(name)
         .accessibilityHint(blurb)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var flags: String {
+        commandLine.isEmpty ? String(localized: "no flags") : commandLine
     }
 }
 
@@ -147,16 +152,18 @@ private struct NewStrategyCard: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: Space.sm) {
-                Image(systemName: "plus")
-                    .font(.title2.weight(.medium))
-                    .foregroundStyle(Palette.accentText)
-                Text("New Strategy").font(.headline)
+            VStack(alignment: .leading, spacing: Space.sm) {
+                HStack(spacing: Space.sm) {
+                    CardIcon(symbol: "plus", filled: false)
+                    Text("New Strategy").font(.headline)
+                }
                 Text("Pick tpws options in a form")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, minHeight: 204)
+            .padding(Space.lg)
+            .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: .infinity, alignment: .topLeading)
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(.separator, style: StrokeStyle(lineWidth: 2, dash: [8, 4]))
@@ -164,5 +171,20 @@ private struct NewStrategyCard: View {
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The small symbol tile next to a card's name.
+private struct CardIcon: View {
+    let symbol: String
+    let filled: Bool
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.body.weight(.medium))
+            .foregroundStyle(filled ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.accentText))
+            .frame(width: 32, height: 32)
+            .background(filled ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.accent.opacity(0.14)),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
