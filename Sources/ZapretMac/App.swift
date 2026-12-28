@@ -97,6 +97,8 @@ struct ZapretMacApp: App {
                 Button("Clear Automatically Added Sites") { model.clearAutoSites() }
                     .disabled(model.autoSites.isEmpty)
                 Divider()
+                NetworksButton(model: model)
+                    .keyboardShortcut("k", modifiers: [.command, .option])
                 EncryptedDNSButton(model: model)
                     .keyboardShortcut("e", modifiers: [.command, .option])
                 Button("Copy tpws Command") {
@@ -191,7 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // mode falls back to SOCKS when the helper is gone. Then turn on.
             await model.cleanUpHelperAtLaunch()
             model.checkHelper()
-            if model.prefs.startOnLaunch, !Store.isOverridden { model.turnOn() }
+            await model.turnOnAtLaunch()
             Self.launchedAt = .now
         }
     }

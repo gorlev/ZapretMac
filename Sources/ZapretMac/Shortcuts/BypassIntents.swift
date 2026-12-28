@@ -34,7 +34,7 @@ nonisolated struct ToggleBypassIntent: AppIntent {
 
     @MainActor func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
         let model = try await AppModel.forAction()
-        let on = ShortcutToggle.turnsOn(isOn: model.engine.isOn, startsOnLaunch: model.prefs.startOnLaunch,
+        let on = ShortcutToggle.turnsOn(isOn: model.engine.isOn, startsOnLaunch: model.prefs.startOnLaunch || model.networks.turnedOnAtLaunch,
                                         sinceLaunch: AppDelegate.launchedAt.map { -$0.timeIntervalSinceNow })
         if on { try await model.turnOnAndWait() } else { try await model.turnOffAndWait() }
         return .result(value: on)

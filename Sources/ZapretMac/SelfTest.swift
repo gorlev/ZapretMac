@@ -610,6 +610,8 @@ enum SelfTest {
 
             // The strategy watch, on fake sites and its own clock.
             await checkStrategyWatch(model: model)
+            // Settings per network, on made-up networks and a fake tpws
+            await checkNetworks(model: model)
 
             model.turnOff()
             check("turning off stops tpws", model.engine.state == .stopped)
@@ -726,6 +728,127 @@ enum SelfTest {
         (prefs.strategyID, prefs.scope, prefs.testURL, prefs.finderSites) = before
         model.turnOn()
         for _ in 0..<100 where model.engine.state != .running { try? await Task.sleep(for: .milliseconds(100)) }
+    }
+
+    private static func checkNetworks(model: AppModel) async {
+        let prefs = model.prefs, networks = model.networks
+        guard let wifi = networks.source as? FakeWiFiName else { return check("test runs use a made-up Wi-Fi name", false) }
+        func on(_ name: String) {
+            networks.stopLooking()
+            model.networkRead(.wifi(name), isLast: false)
+        }
+        let strategy = prefs.strategyID, startOnLaunch = prefs.startOnLaunch
+        let general = "preset:\(Preset.all[1].id)", own = "preset:\(Preset.all[2].id)", byHand = "preset:\(Preset.all[3].id)"
+        let fake = FakeTPWSRunner()
+        model.turnOff()
+        model.engine.use(fake)
+        model.choose(strategy: general)
+
+        for key in ["NSLocationUsageDescription", "NSLocationWhenInUseUsageDescription"] {
+            check("Info.plist says why, in \(key)", (Bundle.main.object(forInfoDictionaryKey: key) as? String)?.isEmpty == false)
+        }
+        await model.turnOnAtLaunch()
+        await model.refreshNetworkAccess()
+        model.lookAtNetwork()
+        check("with no saved networks nothing asks, looks, or watches", wifi.requests == 0 && wifi.looks == 0 && !wifi.isWatching
+              && networks.access == .notAsked)
+        await model.addCurrentNetwork()
+        check("adding the first network asks once, before reading the name", wifi.requests == 1 && wifi.looks == 0 && networks.draft == nil)
+        wifi.set(.denied)
+        try? await Task.sleep(for: .milliseconds(200))
+        check("after a no there is no sheet and no reading", networks.draft == nil && wifi.looks == 0 && networks.access == .denied)
+        await model.addCurrentNetwork()
+        check("a denied access is not asked for again", wifi.requests == 1)
+        wifi.answer = .notAsked
+        await model.addCurrentNetwork()
+        wifi.set(.allowed)
+        for _ in 0..<50 where networks.draft == nil { try? await Task.sleep(for: .milliseconds(20)) }
+        guard var draft = networks.draft else { return check("the sheet opens after the person allows it", false) }
+        check("the sheet has the Wi-Fi name and the strategy in use", draft.name == "Home" && draft.ssid == "Home" && draft.strategy == general)
+        check("nothing changes or is watched before saving", prefs.strategyID == general && !model.engine.isOn && !wifi.isWatching)
+        networks.draft = nil
+        for carrier in [NetworkReading.Carrier.wired, .none] {
+            wifi.carrier = carrier
+            await model.addCurrentNetwork()
+            check("a network without Wi-Fi traffic cannot be added (\(carrier))", networks.draft == nil)
+        }
+        wifi.carrier = .wifi
+        await model.addCurrentNetwork()
+        networks.draft = nil
+        draft.name = " Home "
+        draft.strategy = own
+        draft.bypass = .on
+        model.save(draft)
+        check("a saved network is watched", wifi.isWatching)
+        check("saving the current network applies it", networks.current?.name == "Home" && prefs.strategyID == own && model.engine.isOn)
+        check("the general strategy is on disk", prefs.defaults.string(forKey: "networkGeneralStrategy") == general)
+        check("a backup holds the general strategy and no networks", model.makeBackup().backup.settings.strategy == general
+              && (try? model.makeBackup().backup.data()).map { !String(decoding: $0, as: UTF8.self).contains("Home") } == true)
+        let reopened = NetworkWatch(defaults: prefs.defaults)
+        check("saved networks and the general strategy survive a restart", reopened.saved == networks.saved && reopened.generalStrategy == general)
+
+        model.choose(strategy: byHand)
+        model.networkRead(.offline, isLast: true)
+        check("offline shows no network", networks.current == nil)
+        on("Home")
+        check("a change by hand stays on the same network", prefs.strategyID == byHand && networks.saved.first?.strategy == own)
+        if let url = URL(string: "https://127.0.0.1:9") { model.startFinder(url: url, depth: .quick) }
+        let starts = fake.handles.count
+        model.networkRead(.unnamedWiFi, isLast: false)
+        check("a Wi-Fi with no name yet changes nothing", prefs.strategyID == byHand && networks.current == nil)
+        model.networkRead(.unnamedWiFi, isLast: true)
+        check("a network with no name gets the general setting", prefs.strategyID == general && !model.engine.isOn
+              && networks.status == .unnamed && prefs.defaults.string(forKey: "networkGeneralStrategy") == nil)
+        on("Home")
+        check("joining again applies the saved choice with one start", prefs.strategyID == own && model.engine.isOn
+              && fake.handles.count == starts + 1 && fake.latest?.command.strategy == model.activeStrategy.arguments)
+        check("a scan goes on while the network changes", model.finder.isRunning)
+        model.finder.stop()
+
+        // At launch: a network's "off" comes before "turn the bypass on when ZapretMac opens".
+        model.save(NetworkWatch.Draft(name: "Office", bypass: .off, ssid: "Office"))
+        model.turnOff()
+        prefs.startOnLaunch = true
+        model.launch(on: .known("Office"))
+        check("at launch a network's off wins, with the general strategy", !model.engine.isOn && prefs.strategyID == general)
+        on("Cafe")
+        check("leaving it turns the bypass on as at launch", model.engine.isOn)
+        model.turnOff()
+        prefs.startOnLaunch = false
+        model.launch(on: .known("Home"))
+        check("at launch a network's on wins", model.engine.isOn && networks.turnedOnAtLaunch && prefs.strategyID == own)
+        on("Home")
+
+        let custom = model.save(StrategyDraft(name: "Network test", options: StrategyOptions(commandLine: "--split-pos=2")))
+        if let home = networks.saved.first {
+            model.save(NetworkWatch.Draft(editing: home.id, name: "Home", strategy: custom.selectionID, ssid: home.ssid))
+        }
+        on("Cafe")
+        model.delete(custom)
+        on("Home")
+        check("a deleted strategy sets nothing", prefs.strategyID == general && networks.current?.name == "Home")
+
+        // Access is taken away in System Settings, through the real looks.
+        if let home = networks.saved.first {
+            model.save(NetworkWatch.Draft(editing: home.id, name: "Home", strategy: own, ssid: home.ssid))
+        }
+        check("an edit applies to the current network", prefs.strategyID == own)
+        wifi.set(.denied)
+        for _ in 0..<100 where prefs.strategyID != general { try? await Task.sleep(for: .milliseconds(100)) }
+        check("without access the general setting comes back and entries stay", prefs.strategyID == general
+              && networks.saved.count == 2 && networks.current == nil)
+        wifi.set(.allowed)
+        for _ in 0..<100 where prefs.strategyID != own { try? await Task.sleep(for: .milliseconds(100)) }
+        check("with access again the saved network applies", prefs.strategyID == own && wifi.requests == 2)
+
+        for network in networks.saved { model.removeNetwork(network.id) }
+        check("removing the networks leaves the general setting", !wifi.isWatching && networks.saved.isEmpty && prefs.strategyID == general
+              && networks.generalStrategy == nil)
+        prefs.startOnLaunch = startOnLaunch
+        model.networkRead(.offline, isLast: true)
+        model.engine.use(AppModel.runner(transparent: prefs.transparentMode, helper: model.helper, blockQUIC: prefs.blockQUIC))
+        model.choose(strategy: strategy)
+        model.turnOn()
     }
 
     private static func checkEncryptedDNS() async {

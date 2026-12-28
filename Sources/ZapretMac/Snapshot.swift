@@ -175,6 +175,12 @@ enum Snapshot {
                     try? await Task.sleep(for: .seconds(0.6))
                 }
             }
+            // Settings > Networks in every state, its sheet, and the line on Overview
+            // and in the panel.
+            // The networks are made up. "networks" takes only this.
+            if only == nil || only?.contains("extras") == true || only?.contains("networks") == true {
+                await networks(model: model, dir: dir, openSettings: openSettings)
+            }
             // The strategy editor sheet, then Overview with the bypass off.
             if only == nil || only?.contains("extras") == true {
                 let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
@@ -410,6 +416,63 @@ enum Snapshot {
             for window in NSApp.windows { if let sheet = window.attachedSheet { window.endSheet(sheet) } }
             NSApp.terminate(nil)
         }
+    }
+
+    private static func networks(model: AppModel, dir: String, openSettings: OpenSettingsAction) async {
+        guard let wifi = model.networks.source as? FakeWiFiName else { return }
+        let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
+        func both(_ name: String, _ window: () -> NSWindow?) async {
+            for mode in ["light", "dark"] {
+                NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                try? await Task.sleep(for: .seconds(0.8))
+                capture(to: "\(dir)/networks-\(name)-\(mode).png", window: window())
+            }
+        }
+        func sheet(_ name: String, in window: NSWindow?) async {
+            try? await Task.sleep(for: .seconds(1))
+            await both(name) { window?.attachedSheet }
+            model.networks.draft = nil
+            try? await Task.sleep(for: .seconds(0.6))
+        }
+        let strategy = model.prefs.strategyID
+        model.settingsTab = .networks
+        openSettings()
+        try? await Task.sleep(for: .seconds(1))
+        let settings = NSApp.windows.first { $0.isVisible && $0 !== main && !$0.isSheet && $0.frame.width > 300 }
+        await both("not-asked") { settings }
+        for (access, name) in [(WiFiNameAccess.denied, "denied"), (.servicesOff, "services-off"), (.allowed, "allowed")] {
+            wifi.set(access)
+            await both(name) { settings }
+        }
+        await model.addCurrentNetwork()
+        await sheet("add", in: settings)
+        model.save(NetworkWatch.Draft(name: "Home", strategy: model.customStrategies().first?.selectionID, bypass: .on, ssid: "Home"))
+        model.save(NetworkWatch.Draft(name: "Office", bypass: .off, ssid: "Office 5G"))
+        await both("saved") { settings }
+        if let office = model.networks.saved.last { model.edit(office) }
+        await sheet("edit", in: settings)
+        settings?.close()
+        model.sidebar = .overview
+        await both("overview") { main }
+        let host = NSHostingView(rootView: MenuBarContent().environment(model).modelContainer(model.container))
+        let panel = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 320, height: 480), styleMask: [.titled], backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        panel.contentView = host
+        panel.setContentSize(host.fittingSize)
+        await both("panel") { panel }
+        panel.close()
+        openSettings()
+        try? await Task.sleep(for: .seconds(1))
+        for (reading, name) in [(NetworkReading.wifi("Cafe"), "other"), (.wired, "wired"), (.unnamedWiFi, "unnamed"), (.offline, "offline")] {
+            model.networks.stopLooking()
+            model.networkRead(reading, isLast: true)
+            await both(name) { settings }
+        }
+        wifi.set(.notAsked)
+        await both("allow-again") { settings }
+        settings?.close()
+        for network in model.networks.saved { model.removeNetwork(network.id) }
+        model.choose(strategy: strategy)
     }
 
     private static func draw(_ view: NSView?, to path: String) {

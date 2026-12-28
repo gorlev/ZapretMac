@@ -20,7 +20,7 @@ extension AppModel {
     /// The app's data as a backup, with how many items it cannot hold.
     func makeBackup() -> (backup: Backup, leftOut: Int) {
         Backup(
-            settings: .init(port: prefs.port, strategy: prefs.strategyID, scope: prefs.scope.rawValue,
+            settings: .init(port: prefs.port, strategy: generalStrategyID, scope: prefs.scope.rawValue,
                             systemProxy: prefs.useSystemProxy, startOnLaunch: prefs.startOnLaunch,
                             keepInMenuBar: prefs.keepInMenuBar, verboseLog: prefs.verboseLog,
                             autoHostlist: prefs.autoHostlist, checkForUpdates: prefs.checkForUpdates,
@@ -145,7 +145,7 @@ extension AppModel {
 
     private func importSettings(_ settings: Backup.Preferences) {
         prefs.port = settings.port
-        prefs.strategyID = settings.strategy
+        setGeneralStrategy(settings.strategy)
         prefs.scope = Scope(rawValue: settings.scope) ?? prefs.scope
         prefs.useSystemProxy = settings.systemProxy
         prefs.startOnLaunch = settings.startOnLaunch

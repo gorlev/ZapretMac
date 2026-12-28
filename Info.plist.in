@@ -16,6 +16,8 @@
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <key>ZapretCommit</key><string>__ZAPRET_COMMIT__</string>
+<key>NSLocationUsageDescription</key><string>ZapretMac reads only the name of the Wi-Fi network, to use the settings you saved for it. It never asks for your position and sends nothing.</string>
+<key>NSLocationWhenInUseUsageDescription</key><string>ZapretMac reads only the name of the Wi-Fi network, to use the settings you saved for it. It never asks for your position and sends nothing.</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>LSUIElement</key><true/>

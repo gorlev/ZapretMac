@@ -100,6 +100,8 @@ final class AppModel {
     /// S-104: the Mac's LAN address, watched for changes.
     let shareMonitor = ShareMonitor()
     let finder = StrategyFinder()
+    /// Saved networks with their own strategy and on or off.
+    let networks = NetworkWatch(defaults: Prefs.shared.defaults)
     let updates = UpdateChecker(defaults: Prefs.shared.defaults)
     /// Notices when the strategy stops opening the person's sites.
     let strategyWatch = StrategyWatcher()

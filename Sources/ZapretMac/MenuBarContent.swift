@@ -65,6 +65,7 @@ struct MenuBarContent: View {
                     .lineLimit(2)
                     .monospacedDigit()
             }
+            NetworkLine()
         }
         .padding(.horizontal, Space.lg)
     }
