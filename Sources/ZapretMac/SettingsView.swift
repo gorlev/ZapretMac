@@ -76,6 +76,17 @@ struct GeneralSettings: View {
             Toggle("Turn the bypass on when ZapretMac opens", isOn: $prefs.startOnLaunch)
         }
         Section {
+            Toggle("Check for updates automatically", isOn: Binding(get: { prefs.checkForUpdates }, set: { on in
+                prefs.checkForUpdates = on
+                if on { model.updates.checkIfDue() }
+            }))
+        } header: {
+            Text("Updates")
+        } footer: {
+            Text("Once a day, ZapretMac asks GitHub for the newest version. Nothing about you is sent, and nothing is downloaded.")
+                .foregroundStyle(.secondary)
+        }
+        Section {
             Toggle("Keep in the menu bar when the window closes", isOn: $prefs.keepInMenuBar)
         } header: {
             Text("Window")

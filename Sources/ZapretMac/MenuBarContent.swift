@@ -21,6 +21,11 @@ struct MenuBarContent: View {
                 .padding(.bottom, Space.md)
             settingsCard
                 .padding(.horizontal, Space.md)
+            if model.updates.available != nil {
+                UpdateLink()
+                    .padding(.top, Space.md)
+                    .padding(.horizontal, Space.lg)
+            }
             footer
         }
         .frame(width: 320)

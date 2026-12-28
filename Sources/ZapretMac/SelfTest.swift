@@ -598,6 +598,8 @@ enum SelfTest {
             await checkBlockQUIC(model: model, helperBinary: helperBinary)
             // Encrypted DNS: a valid profile per provider, never opened in test runs.
             await checkEncryptedDNS()
+            // Update notice
+            await checkUpdates(model: model)
 
             model.turnOff()
             check("turning off stops tpws", model.engine.state == .stopped)
@@ -629,6 +631,46 @@ enum SelfTest {
         let first = await EncryptedDNSSetup.status()
         let second = await EncryptedDNSSetup.status()
         check("checking DNS encryption again gives the same answer", first != .unknown && first == second, "\(first) \(second)")
+    }
+
+    /// Update notice, on a fake GitHub: no request leaves this Mac.
+    private static func checkUpdates(model: AppModel) async {
+        // Update notice
+        let updates = model.updates
+        check("test runs have no way to ask GitHub", updates.fetcher == nil)
+        var posted: [String] = []
+        let post = updates.post
+        updates.post = { posted.append($0.version) }
+        updates.currentVersion = "1.0.0"
+        updates.fetcher = FakeReleases(status: 200, body: #"{"tag_name":"v1.1.0"}"#)
+        let found = await updates.check(announce: true)
+        check("a newer release is offered", updates.available?.version == "1.1.0", "\(found)")
+        _ = await updates.check(announce: true)
+        check("a version is announced once", posted == ["1.1.0"], "\(posted)")
+        check("after an answer the next check is a day away",
+              !updates.isDue() && updates.isDue(now: .now + UpdateChecker.interval + 1))
+        updates.fetcher = FakeReleases(status: 403, body: "")
+        let limited = await updates.check(announce: true)
+        check("a rate limit keeps the known release", limited == .failed(.rateLimited) && updates.available != nil, "\(limited)")
+        updates.fetcher = FakeReleases(status: 200, body: #"{"tag_name":"v1.0.0"}"#)
+        let current = await updates.check(announce: true)
+        check("the installed version is up to date", current == .upToDate && updates.available == nil, "\(current)")
+        updates.fetcher = FakeReleases(status: 0, body: "", offline: true)
+        let offline = await updates.check(announce: true)
+        check("being offline is a quiet failure", offline == .failed(.offline) && posted.count == 1, "\(offline)")
+        updates.fetcher = nil
+        updates.post = post
+    }
+
+    private nonisolated struct FakeReleases: ReleaseFetching {
+        let status: Int
+        let body: String
+        var offline = false
+
+        func latestRelease() async throws -> (status: Int, data: Data) {
+            if offline { throw URLError(.notConnectedToInternet) }
+            return (status, Data(body.utf8))
+        }
     }
 
     /// S-101 S-102: the block diagnosis with real DNS over HTTPS (and a fake

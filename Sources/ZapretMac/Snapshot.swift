@@ -31,6 +31,11 @@ enum Snapshot {
                                         IOPMAssertionLevel(kIOPMAssertionLevelOn), "Snapshots" as CFString, &awake)
             try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
             try? await Task.sleep(for: .seconds(1.5))
+            // A sample newer version, so Overview and the menu bar panel show
+            // its link: add "update" to the pages.
+            if only?.contains("update") == true, let url = UpdateCheck.pageURL(tag: "v9.9.0") {
+                model.updates.available = UpdateRelease(version: "9.9.0", url: url)
+            }
             for mode in ["light", "dark"] {
                 NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
                 for page in SidebarItem.allCases where only?.contains(page.rawValue) ?? true {

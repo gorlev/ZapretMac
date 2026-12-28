@@ -41,6 +41,11 @@ struct ZapretMacApp: App {
         .commands {
             SidebarCommands()
             ToolbarCommands()
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { model.checkForUpdates() }
+                    .keyboardShortcut("u", modifiers: [.command, .shift])
+                    .disabled(model.updates.isChecking)
+            }
             CommandGroup(replacing: .newItem) {
                 Button("New Strategy…") { model.newStrategy() }
                     .keyboardShortcut("n")
@@ -160,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Test runs never register the person's shortcut (their prefs are a test suite anyway).
         if !Store.isOverridden { model.registerGlobalShortcut() }
         model.startSubscriptionSchedule()
+        model.updates.startSchedule { model.prefs.checkForUpdates }
         model.startHelperWatch()
         Task {
             // S-082: no ZapretMac pf rules stay from a force-quit, and Transparent

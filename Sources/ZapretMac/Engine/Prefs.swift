@@ -20,6 +20,8 @@ final class Prefs {
     var keepInMenuBar: Bool { didSet { defaults.set(keepInMenuBar, forKey: "keepInMenuBar") } }
     /// The welcome screen was closed once, or the app was in use before it existed.
     var welcomeSeen: Bool { didSet { defaults.set(welcomeSeen, forKey: "welcomeSeen") } }
+    /// Ask GitHub once a day whether a newer version exists.
+    var checkForUpdates: Bool { didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") } }
     var verboseLog: Bool { didSet { defaults.set(verboseLog, forKey: "verboseLog") } }
     /// S-081: tpws runs as root in the helper with pf rules, and no proxy setting is used.
     var transparentMode: Bool { didSet { defaults.set(transparentMode, forKey: "transparentMode") } }
@@ -61,6 +63,7 @@ final class Prefs {
         startOnLaunch = d.bool(forKey: "startOnLaunch")
         keepInMenuBar = (d.object(forKey: "keepInMenuBar") as? Bool) ?? true
         welcomeSeen = Self.welcomeSeen(in: d)
+        checkForUpdates = (d.object(forKey: "checkForUpdates") as? Bool) ?? true
         verboseLog = (d.object(forKey: "verboseLog") as? Bool) ?? true
         transparentMode = d.bool(forKey: "transparentMode")
         blockQUIC = (d.object(forKey: "blockQUIC") as? Bool) ?? true

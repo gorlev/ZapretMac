@@ -100,6 +100,7 @@ final class AppModel {
     /// S-104: the Mac's LAN address, watched for changes.
     let shareMonitor = ShareMonitor()
     let finder = StrategyFinder()
+    let updates = UpdateChecker(defaults: Prefs.shared.defaults)
     var showFinder = false
     /// The first-launch screen. Automated runs open it only on request.
     var showWelcome = !AppDelegate.isAutomated && !Prefs.shared.welcomeSeen

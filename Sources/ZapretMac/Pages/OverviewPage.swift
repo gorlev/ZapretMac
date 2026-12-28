@@ -10,6 +10,9 @@ struct OverviewPage: View {
         ScrollView {
             VStack(spacing: Space.xxl) {
                 Hero()
+                if model.updates.available != nil {
+                    UpdateLink()
+                }
                 StatsRow()
                 SetupCard()
                 CheckCard()
