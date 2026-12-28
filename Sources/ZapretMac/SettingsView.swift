@@ -252,7 +252,7 @@ struct AdvancedSettings: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("Sends every app's web traffic through tpws with no proxy setting. It needs a helper that runs as administrator.")
                     .foregroundStyle(.secondary)
-                Text("The bypass cannot handle QUIC, a newer kind of connection that browsers use. Blocking it makes them use one that the bypass can handle.")
+                Text("The bypass cannot handle QUIC, a newer kind of connection that browsers use. Blocking it makes them use one that the bypass can handle. Other apps that use UDP port 443, such as some VPNs, are blocked too.")
                     .foregroundStyle(.secondary)
                 if helper.needsUpdate {
                     Text("The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or remove the helper and install it again.")

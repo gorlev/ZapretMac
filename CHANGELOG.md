@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Welcome screen.** The first launch opens the window and sets things up in three steps: choose the system proxy, turn the bypass on, and try a blocked site. Open it again with **Help → Welcome to ZapretMac** (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>1</kbd>). It does not appear after an update.
 - **Keep in the menu bar when the window closes**, in **Settings → General**. On by default; when it is off, closing the main window quits ZapretMac.
+- **Block QUIC (HTTP/3)** in Transparent mode, in **Settings → Advanced**. On by default. `tpws` handles TCP only, so browsers are made to fall back to connections it can treat. Other apps that use UDP port 443 are blocked too while Transparent mode is on.
 
 ### Changed
 
@@ -18,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Transparent mode could not start in 1.0.0: macOS refused its packet filter rules because of their order. The installed helper must be updated as well: restart the Mac, or remove the helper and install it again in **Settings → Advanced**. ZapretMac says so when it finds an older helper.
 - A system proxy error no longer stays on screen after the proxy is turned off.
 
 ## [1.0.0] - 2026-11-25
