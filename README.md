@@ -81,6 +81,9 @@ On macOS, using zapret usually means a terminal, config files, and command-line 
 - A welcome screen on the first launch sets things up in three steps.
 - Opens quietly in the menu bar. The Dock icon shows only while a window is open, and closing the window keeps the bypass running (or quits, if you prefer: **Settings → General**).
 - Open at login, and start the bypass when the app opens.
+- Actions for Shortcuts, Spotlight, and Siri: turn the bypass on or off, read its status, and choose a strategy.
+- Export your settings, strategies, sites, and subscriptions to one file, and import them on another Mac.
+- Tells you when a new version is out, with a link to its release page.
 - No account, no server, no telemetry.
 
 ## Screenshots
@@ -189,7 +192,7 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 ## Privacy and safety
 
 - **Everything stays on your Mac.** Settings and lists live in `~/Library/Application Support/ZapretMac`. Nothing is sent anywhere, and there are no analytics.
-- **Network requests the app makes itself:** subscription and suggested-list downloads you add; *Check a site* and *Find a Strategy* opening the sites you type; and, for block diagnosis, a DNS-over-HTTPS lookup of those sites (Cloudflare, Google, or Quad9). While **Settings → Advanced** is open, it connects to iana.org, example.com, or example.net to see whether this Mac's DNS lookups are encrypted, and to the DNS provider you choose when you set one up.
+- **Network requests the app makes itself:** subscription and suggested-list downloads you add; *Check a site* and *Find a Strategy* opening the sites you type; and, for block diagnosis, a DNS-over-HTTPS lookup of those sites (Cloudflare, Google, or Quad9). While **Settings → Advanced** is open, it connects to iana.org, example.com, or example.net to see whether this Mac's DNS lookups are encrypted, and to the DNS provider you choose when you set one up. Once a day it asks GitHub's public API for the newest version, with nothing about you in the request; turn this off in **Settings → General**.
 - **Your system is put back.** The previous proxy setting is restored when the bypass stops, the app quits, or on the next launch after a crash. Transparent mode's `pf` rules are removed the same way.
 - **`tpws` is built from source.** It is compiled from the vendored zapret sources during the build; the repository contains no prebuilt binaries.
 
