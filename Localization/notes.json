@@ -69,6 +69,18 @@
     "tpws adds a site after %lld failed connections within a minute.": {
       "one": "tpws adds a site after 1 failed connection within a minute.",
       "other": "tpws adds a site after %lld failed connections within a minute."
+    },
+    "%lld strategies": {
+      "one": "1 strategy",
+      "other": "%lld strategies"
+    },
+    "%lld subscriptions": {
+      "one": "1 subscription",
+      "other": "%lld subscriptions"
+    },
+    "Backup saved without %lld items": {
+      "one": "Backup saved without 1 item",
+      "other": "Backup saved without %lld items"
     }
   },
   "_note": {
@@ -155,5 +167,43 @@
     "Move %lld Sites to Never Touch": "Undo menu action name (Edit > Undo <this>). The number is never shown; forms only pick singular/plural.",
     "QR code for %@": "VoiceOver label of a QR code image; %@ is an address like socks5://192.168.1.20:1088.",
     "Devices on this network can use SOCKS5 %@.": "%@ is an address like 192.168.1.20:1088."
+  },
+  "_extra": {
+    "Use the strategy ${strategy}": {
+      "where": "Sources/ZapretMac/Shortcuts/BypassIntents.swift",
+      "note": "Shortcuts action as a sentence; ${strategy} is the chosen strategy's name. Keep it."
+    },
+    "Turn on ${applicationName}": {
+      "where": "Sources/ZapretMac/Shortcuts/BypassIntents.swift",
+      "note": "Phrase people say to Siri. Keep ${applicationName}. Write what people would really say, all phrases different."
+    },
+    "Turn on the bypass in ${applicationName}": {
+      "where": "Sources/ZapretMac/Shortcuts/BypassIntents.swift",
+      "note": "Phrase people say to Siri. Keep ${applicationName}. Write what people would really say, all phrases different."
+    },
+    "Turn off ${applicationName}": {
+      "where": "Sources/ZapretMac/Shortcuts/BypassIntents.swift",
+      "note": "Phrase people say to Siri. Keep ${applicationName}. Write what people would really say, all phrases different."
+    },
+    "Turn off the bypass in ${applicationName}": {
+      "where": "Sources/ZapretMac/Shortcuts/BypassIntents.swift",
+      "note": "Phrase people say to Siri. Keep ${applicationName}. Write what people would really say, all phrases different."
+    },
+    "Toggle ${applicationName}": {
+      "where": "Sources/ZapretMac/Shortcuts/BypassIntents.swift",
+      "note": "Phrase people say to Siri. Keep ${applicationName}. Write what people would really say, all phrases different."
+    },
+    "Toggle the bypass in ${applicationName}": {
+      "where": "Sources/ZapretMac/Shortcuts/BypassIntents.swift",
+      "note": "Phrase people say to Siri. Keep ${applicationName}. Write what people would really say, all phrases different."
+    },
+    "Is ${applicationName} on": {
+      "where": "Sources/ZapretMac/Shortcuts/BypassIntents.swift",
+      "note": "Phrase people say to Siri. Keep ${applicationName}. Write what people would really say, all phrases different."
+    },
+    "Get the bypass status in ${applicationName}": {
+      "where": "Sources/ZapretMac/Shortcuts/BypassIntents.swift",
+      "note": "Phrase people say to Siri. Keep ${applicationName}. Write what people would really say, all phrases different."
+    }
   }
 }

@@ -19,6 +19,8 @@ PLURALS = {"ru": ["one", "few", "many", "other"]}
 DEFAULT_PLURALS = ["one", "other"]
 SPEC = re.compile(r"%(?:(\d+)\$)?(@|lld|ld|d)")
 
+NAMED = re.compile(r"\$\{\w+\}")
+
 
 def specs(text):
     return Counter("@" if m.group(2) == "@" else "lld" for m in SPEC.finditer(text))
@@ -64,6 +66,8 @@ def check(lang, en):
         else:
             if not isinstance(val, str) or not val.strip():
                 errors.append(f"{lang}: {key!r} is empty or not a string")
+            elif sorted(NAMED.findall(val)) != sorted(NAMED.findall(src)):
+                errors.append(f"{lang}: {key!r} must keep {NAMED.findall(src)}")
             elif specs(val) != specs(src):
                 errors.append(f"{lang}: {key!r} placeholders {dict(specs(val))} vs English {dict(specs(src))}")
             else:
@@ -100,6 +104,12 @@ def write(lang, table, out):
     with open(os.path.join(folder, "Localizable.strings"), "w", encoding="utf-8") as f:
         for k in sorted(flat):
             f.write(f'"{esc(k)}" = "{esc(flat[k])}";\n')
+    # Siri phrases have a table of their own; tools/appintents.sh reads it.
+    phrases = {k: v for k, v in flat.items() if "${applicationName}" in k}
+    if phrases:
+        with open(os.path.join(folder, "AppShortcuts.strings"), "w", encoding="utf-8") as f:
+            for k in sorted(phrases):
+                f.write(f'"{esc(k)}" = "{esc(phrases[k])}";\n')
     entries = []
     for k in sorted(plural):
         lead = "%1$#@n@" if ("%@" in k and "%lld" in k) else "%#@n@"

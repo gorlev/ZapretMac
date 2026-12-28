@@ -28,6 +28,11 @@ for f in sorted(glob.glob(os.path.join(src_dir, "*.stringsdata"))):
         }
         if key in notes.get("_note", {}):
             entries[key]["note"] = notes["_note"][key]
+# Keys the compiler does not list: Siri phrases and the summary of a Shortcuts action.
+for key, extra in notes.get("_extra", {}).items():
+    entries[key] = {"en": key, "where": extra["where"], "line": "", "note": extra["note"]}
+    if f'"{key}"' not in open(os.path.join(repo, extra["where"])).read().replace("\\(.applicationName)", "${applicationName}").replace("\\(\\.$strategy)", "${strategy}"):
+        sys.exit(f"_extra in notes.json is not in the sources: {key}")
 out = os.path.join(repo, "Localization", "en.json")
 json.dump(dict(sorted(entries.items(), key=lambda kv: kv[1]["where"])), open(out, "w"), ensure_ascii=False, indent=2)
 print(f"wrote {out}: {len(entries)} keys")
