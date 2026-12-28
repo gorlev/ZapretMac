@@ -20,13 +20,8 @@ struct DomainsPage: View {
     private var siteEntries: [DomainEntry] { entries.filter { !$0.isAddress } }
     private var addressEntries: [DomainEntry] { entries.filter(\.isAddress) }
     private var subscriptions: [ListSubscription] { allSubscriptions.filter { $0.isExcluded == showExcluded } }
-    /// S-100: the sites tpws added by itself, under Sites to Unblock only. The
-    /// empty section shows only while tpws can add to it (My list, not
-    /// Transparent mode); sites already added stay listed.
-    private var showsAuto: Bool {
-        !showExcluded && (!model.autoSites.isEmpty
-            || model.prefs.autoHostlist && model.prefs.scope == .listOnly && model.autoHostlistAvailable)
-    }
+    /// S-100: the sites tpws added by itself, under Sites to Unblock only.
+    private var showsAuto: Bool { !showExcluded && model.showsAutoSites }
 
     var body: some View {
         VStack(spacing: 0) {

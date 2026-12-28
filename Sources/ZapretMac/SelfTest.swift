@@ -1282,6 +1282,9 @@ enum SelfTest {
         let before = model.autoSites
         step { model.clearAutoSites() }
         check("Clear All empties the automatic list", model.autoSites.isEmpty && file(autoURL).isEmpty && model.showsAutoSites)
+        model.prefs.scope = .allSites
+        check("the empty automatic section hides with All sites, and the option stays on", !model.showsAutoSites && model.prefs.autoHostlist)
+        model.prefs.scope = .listOnly
         undo.undo()
         check("Undo brings every cleared site back", model.autoSites == before, "\(model.autoSites)")
         undo.redo()

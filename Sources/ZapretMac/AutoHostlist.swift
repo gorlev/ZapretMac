@@ -17,8 +17,11 @@ extension AppModel {
         restartIfRunning()
     }
 
-    /// The section shows while the option is on or the file still has sites.
-    var showsAutoSites: Bool { prefs.autoHostlist || !autoSites.isEmpty }
+    /// The empty section shows only while tpws can add to it (option on, My
+    /// list, not Transparent mode); sites already added stay listed.
+    var showsAutoSites: Bool {
+        !autoSites.isEmpty || (prefs.autoHostlist && prefs.scope == .listOnly && autoHostlistAvailable)
+    }
 
     private func autoFileText() -> String {
         (try? String(contentsOf: Store.autoHostlistURL, encoding: .utf8)) ?? ""

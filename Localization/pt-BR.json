@@ -98,7 +98,7 @@
   "Add blocked sites automatically": "Adicionar sites bloqueados automaticamente",
   "Use My List": "Usar Minha Lista",
   "Not available in Transparent mode yet.": "Ainda não disponível no modo transparente.",
-  "Works with My list. All sites already changes every site, so there is nothing to add.": "Funciona com Minha lista. Com Todos os sites, o desbloqueio já vale para tudo, então não há o que adicionar.",
+  "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Para que os apps o usem, ative o proxy do sistema ou configure SOCKS5 127.0.0.1:%@ no navegador.",
   "tpws adds a site after %lld failed connections within a minute.": {
     "one": "O tpws adiciona um site depois de 1 conexão com falha em um minuto.",
     "other": "O tpws adiciona um site depois de %lld conexões com falha em um minuto."

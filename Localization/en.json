@@ -106,7 +106,7 @@
       "one": "Move Site to Never Touch",
       "other": "Move Sites to Never Touch"
     },
-    "where": "Sources/ZapretMac/AutoHostlist.swift:41",
+    "where": "Sources/ZapretMac/AutoHostlist.swift:44",
     "line": "? String(localized: \"Move \\(sites.count) Sites to Never Touch\")",
     "note": "Undo menu action name (Edit > Undo <this>). The number is never shown; forms only pick singular/plural."
   },
@@ -115,7 +115,7 @@
       "one": "Move Site to My List",
       "other": "Move Sites to My List"
     },
-    "where": "Sources/ZapretMac/AutoHostlist.swift:42",
+    "where": "Sources/ZapretMac/AutoHostlist.swift:45",
     "line": ": String(localized: \"Move \\(sites.count) Sites to My List\"))",
     "note": "Undo menu action name (Edit > Undo <this>) after moving automatically added sites. The number is never shown; forms only pick singular/plural."
   },
@@ -124,7 +124,7 @@
       "one": "Delete Site",
       "other": "Delete Sites"
     },
-    "where": "Sources/ZapretMac/AutoHostlist.swift:48",
+    "where": "Sources/ZapretMac/AutoHostlist.swift:51",
     "line": "context.undoManager?.setActionName(String(localized: \"Delete \\(sites.count) Sites\"))",
     "note": "Undo menu action name: Edit menu shows 'Undo <this>'. The number is never shown; forms only pick singular/plural."
   },
@@ -394,46 +394,46 @@
     "where": "Sources/ZapretMac/Engine/UpdateChecker.swift:41",
     "line": "body: String(localized: \"Open ZapretMac to see what is new.\"),"
   },
+  "All Sites": {
+    "en": "All Sites",
+    "where": "Sources/ZapretMac/MenuBarContent.swift:128",
+    "line": "Text(\"All Sites\").tag(Scope.allSites)",
+    "note": "Menu bar picker item, same meaning as 'All sites'."
+  },
   "Open ZapretMac": {
     "en": "Open ZapretMac",
-    "where": "Sources/ZapretMac/MenuBarContent.swift:119",
+    "where": "Sources/ZapretMac/MenuBarContent.swift:140",
     "line": "Label(\"Open ZapretMac\", systemImage: \"macwindow\")"
   },
   "Settings…": {
     "en": "Settings…",
-    "where": "Sources/ZapretMac/MenuBarContent.swift:130",
+    "where": "Sources/ZapretMac/MenuBarContent.swift:151",
     "line": ".help(\"Settings…\")"
   },
   "Quit ZapretMac": {
     "en": "Quit ZapretMac",
-    "where": "Sources/ZapretMac/MenuBarContent.swift:137",
+    "where": "Sources/ZapretMac/MenuBarContent.swift:158",
     "line": ".help(\"Quit ZapretMac\")"
   },
   "tpws stopped": {
     "en": "tpws stopped",
-    "where": "Sources/ZapretMac/MenuBarContent.swift:193",
+    "where": "Sources/ZapretMac/MenuBarContent.swift:204",
     "line": "case .failed: String(localized: \"tpws stopped\")"
   },
   "Starting tpws on port %@.": {
     "en": "Starting tpws on port %@.",
-    "where": "Sources/ZapretMac/MenuBarContent.swift:202",
+    "where": "Sources/ZapretMac/MenuBarContent.swift:213",
     "line": "return String(localized: \"Starting tpws on port \\(String(model.prefs.port)).\")"
   },
   "Transparent mode · %@": {
     "en": "Transparent mode · %@",
-    "where": "Sources/ZapretMac/MenuBarContent.swift:206",
+    "where": "Sources/ZapretMac/MenuBarContent.swift:217",
     "line": "? String(localized: \"Transparent mode · \\(uptime)\")"
   },
   "SOCKS5 127.0.0.1:%@ · %@": {
     "en": "SOCKS5 127.0.0.1:%@ · %@",
-    "where": "Sources/ZapretMac/MenuBarContent.swift:207",
+    "where": "Sources/ZapretMac/MenuBarContent.swift:218",
     "line": ": String(localized: \"SOCKS5 127.0.0.1:\\(String(model.prefs.port)) · \\(uptime)\")"
-  },
-  "All Sites": {
-    "en": "All Sites",
-    "where": "Sources/ZapretMac/MenuBarContent.swift:92",
-    "line": "Text(\"All Sites\").tag(Scope.allSites)",
-    "note": "Menu bar picker item, same meaning as 'All sites'."
   },
   "ZapretMac stopped": {
     "en": "ZapretMac stopped",
@@ -603,126 +603,111 @@
   },
   "Add blocked sites automatically": {
     "en": "Add blocked sites automatically",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:134",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:135",
     "line": "Toggle(\"Add blocked sites automatically\", isOn: Binding(get: { model.prefs.autoHostlist },"
-  },
-  "Use My List": {
-    "en": "Use My List",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:143",
-    "line": "Button(\"Use My List\") { model.prefs.scope = .listOnly; model.restartIfRunning() }"
   },
   "Not available in Transparent mode yet.": {
     "en": "Not available in Transparent mode yet.",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:152",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:150",
     "line": "if !model.autoHostlistAvailable { return String(localized: \"Not available in Transparent mode yet.\") }"
-  },
-  "Works with My list. All sites already changes every site, so there is nothing to add.": {
-    "en": "Works with My list. All sites already changes every site, so there is nothing to add.",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:154",
-    "line": "return String(localized: \"Works with My list. All sites already changes every site, so there is nothing to add.\")"
   },
   "tpws adds a site after %lld failed connections within a minute.": {
     "en": {
       "one": "tpws adds a site after 1 failed connection within a minute.",
       "other": "tpws adds a site after %lld failed connections within a minute."
     },
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:156",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:151",
     "line": "return String(localized: \"tpws adds a site after \\(TPWSCommand.AutoHostlist.defaultFailThreshold) failed connections within a minute.\")"
   },
   "Move to Sites to Unblock": {
     "en": "Move to Sites to Unblock",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:168",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:163",
     "line": "Button(showExcluded ? String(localized: \"Move to Sites to Unblock\") : String(localized: \"Move to Never Touch\")) {"
   },
   "List": {
     "en": "List",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:180",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:175",
     "line": "Picker(\"List\", selection: $showExcluded) {",
     "note": "Label of the segmented control Sites to Unblock / Never Touch. Read by VoiceOver."
   },
   "Import": {
     "en": "Import",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:188",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:183",
     "line": "Button(\"Import\", systemImage: \"square.and.arrow.down\") { importing = true }"
   },
   "Add every domain in a text file, one per line": {
     "en": "Add every domain in a text file, one per line",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:189",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:184",
     "line": ".help(\"Add every domain in a text file, one per line\")"
   },
   "Add Subscription": {
     "en": "Add Subscription",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:192",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:187",
     "line": "Button(\"Add Subscription\", systemImage: \"link.badge.plus\") { model.requestAddSubscription(excluded: showExcluded) }"
   },
   "Subscribe to a site list on the web; it updates every day (Option-Command-N)": {
     "en": "Subscribe to a site list on the web; it updates every day (Option-Command-N)",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:193",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:188",
     "line": ".help(\"Subscribe to a site list on the web; it updates every day (Option-Command-N)\")"
   },
   "Add Sites": {
     "en": "Add Sites",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:196",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:191",
     "line": "Button(\"Add Sites\", systemImage: \"plus\") { inputFocused = true }"
   },
   "Type or paste sites to add (Shift-Command-N)": {
     "en": "Type or paste sites to add (Shift-Command-N)",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:197",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:192",
     "line": ".help(\"Type or paste sites to add (Shift-Command-N)\")"
   },
   "Delete the selected sites. Undo with Command-Z (Delete)": {
     "en": "Delete the selected sites. Undo with Command-Z (Delete)",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:202",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:197",
     "line": ".help(\"Delete the selected sites. Undo with Command-Z (Delete)\")"
   },
   "Update Now": {
     "en": "Update Now",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:207",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:202",
     "line": "Button(\"Update Now\") { Task { await model.updateSubscription(subscription) } }"
   },
   "Copy Address": {
     "en": "Copy Address",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:212",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:207",
     "line": "Button(\"Copy Address\") {"
   },
   "Delete": {
     "en": "Delete",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:217",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:212",
     "line": "Button(\"Delete\", role: .destructive) {"
   },
   "Add sites": {
     "en": "Add sites",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:233",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:228",
     "line": "TextField(\"Add sites\", text: $input,"
   },
   "Add a site or IP range never to touch, like mybank.com": {
     "en": "Add a site or IP range never to touch, like mybank.com",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:234",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:229",
     "line": "prompt: Text(showExcluded ? String(localized: \"Add a site or IP range never to touch, like mybank.com\") : String(localized: \"Add sites or IP addresses, like you"
   },
   "Add sites or IP addresses, like youtube.com 203.0.113.0/24": {
     "en": "Add sites or IP addresses, like youtube.com 203.0.113.0/24",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:234",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:229",
     "line": "prompt: Text(showExcluded ? String(localized: \"Add a site or IP range never to touch, like mybank.com\") : String(localized: \"Add sites or IP addresses, like you"
   },
   "Sites and IP addresses or ranges (CIDR, IPv4 and IPv6), separated by spaces or new lines": {
     "en": "Sites and IP addresses or ranges (CIDR, IPv4 and IPv6), separated by spaces or new lines",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:238",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:233",
     "line": ".help(\"Sites and IP addresses or ranges (CIDR, IPv4 and IPv6), separated by spaces or new lines\")"
   },
   "Sites here always go straight through, whatever the strategy.": {
     "en": "Sites here always go straight through, whatever the strategy.",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:247",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:252",
     "line": "Text(\"Sites here always go straight through, whatever the strategy.\")"
-  },
-  "The bypass is on for all sites now. This list is used when Sites is set to My list.": {
-    "en": "The bypass is on for all sites now. This list is used when Sites is set to My list.",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:250",
-    "line": "Text(\"The bypass is on for all sites now. This list is used when Sites is set to My list.\")"
   },
   "Only these sites go through the bypass. Subdomains are included.": {
     "en": "Only these sites go through the bypass. Subdomains are included.",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:255",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:268",
     "line": "Text(\"Only these sites go through the bypass. Subdomains are included.\")"
   },
   "%lld IP addresses": {
@@ -730,28 +715,28 @@
       "one": "1 IP address",
       "other": "%lld IP addresses"
     },
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:263",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:276",
     "line": "Text(\"\\(addressEntries.count) IP addresses\")"
+  },
+  "The bypass is on for all sites now. This list is used when Sites is set to My list.": {
+    "en": "The bypass is on for all sites now. This list is used when Sites is set to My list.",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:287",
+    "line": "Text(\"The bypass is on for all sites now. This list is used when Sites is set to My list.\")"
+  },
+  "Use My List": {
+    "en": "Use My List",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:292",
+    "line": "Button(\"Use My List\") { model.prefs.scope = .listOnly; model.restartIfRunning() }"
   },
   "That does not look like a site or IP address.": {
     "en": "That does not look like a site or IP address.",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:277",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:298",
     "line": "if isEmpty(IPRanges.route(input)) { note = String(localized: \"That does not look like a site or IP address.\"); return }"
   },
   "Already in the list.": {
     "en": "Already in the list.",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:279",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:300",
     "line": "note = count == 0 ? String(localized: \"Already in the list.\") : String(localized: \"Added \\(count) sites.\")"
-  },
-  "On: tpws uses this site": {
-    "en": "On: tpws uses this site",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:306",
-    "line": ".help(entry.isEnabled ? String(localized: \"On: tpws uses this site\") : String(localized: \"Off: kept in the list but not used\"))"
-  },
-  "Off: kept in the list but not used": {
-    "en": "Off: kept in the list but not used",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:306",
-    "line": ".help(entry.isEnabled ? String(localized: \"On: tpws uses this site\") : String(localized: \"Off: kept in the list but not used\"))"
   },
   "Subscriptions": {
     "en": "Subscriptions",
@@ -759,47 +744,57 @@
     "line": "Section(\"Subscriptions\") {",
     "note": "Section title on the Sites page: lists downloaded from the web."
   },
+  "On: tpws uses this site": {
+    "en": "On: tpws uses this site",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:338",
+    "line": ".help(entry.isEnabled ? String(localized: \"On: tpws uses this site\") : String(localized: \"Off: kept in the list but not used\"))"
+  },
+  "Off: kept in the list but not used": {
+    "en": "Off: kept in the list but not used",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:338",
+    "line": ".help(entry.isEnabled ? String(localized: \"On: tpws uses this site\") : String(localized: \"Off: kept in the list but not used\"))"
+  },
   "On: tpws uses the sites in this list": {
     "en": "On: tpws uses the sites in this list",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:332",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:364",
     "line": ".help(subscription.isEnabled ? String(localized: \"On: tpws uses the sites in this list\") : String(localized: \"Off: kept but not used\"))"
   },
   "Off: kept but not used": {
     "en": "Off: kept but not used",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:332",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:364",
     "line": ".help(subscription.isEnabled ? String(localized: \"On: tpws uses the sites in this list\") : String(localized: \"Off: kept but not used\"))"
   },
   "Download this list again": {
     "en": "Download this list again",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:354",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:386",
     "line": ".help(\"Download this list again\")"
   },
   "Updated %@": {
     "en": "Updated %@",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:377",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:409",
     "line": "Text(\"Updated \\(Text(date, format: .relative(presentation: .named)))\")",
     "note": "Row caption of a subscribed list; %@ is a relative time already in the user's language, e.g. '2 hours ago' / 'vor 2 Stunden'. Write it so that phrase fits."
   },
   "Keep this site in My list": {
     "en": "Keep this site in My list",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:399",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:431",
     "line": ".help(\"Keep this site in My list\")"
   },
   "More": {
     "en": "More",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:405",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:437",
     "line": "Label(\"More\", systemImage: \"ellipsis.circle\")"
-  },
-  "More actions for this site": {
-    "en": "More actions for this site",
-    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:411",
-    "line": ".help(\"More actions for this site\")"
   },
   "My List": {
     "en": "My List",
     "where": "Sources/ZapretMac/Pages/DomainsPage.swift:44",
     "line": "if !subscriptions.isEmpty || !addressEntries.isEmpty || showsAuto { Text(\"My List\") }",
     "note": "Menu bar picker item, same meaning as 'My list'."
+  },
+  "More actions for this site": {
+    "en": "More actions for this site",
+    "where": "Sources/ZapretMac/Pages/DomainsPage.swift:443",
+    "line": ".help(\"More actions for this site\")"
   },
   "Nothing Excluded": {
     "en": "Nothing Excluded",
@@ -1157,54 +1152,80 @@
     "where": "Sources/ZapretMac/Pages/LogPage.swift:99",
     "line": ".help(\"Clear the log\")"
   },
+  "Click the switch to open blocked sites with %@.": {
+    "en": "Click the switch to open blocked sites with %@.",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:105",
+    "line": "String(localized: \"Click the switch to open blocked sites with \\(model.activeStrategy.name).\")"
+  },
+  "Every app's web traffic now goes through %@. No proxy settings needed.": {
+    "en": "Every app's web traffic now goes through %@. No proxy settings needed.",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:109",
+    "line": "String(localized: \"Every app's web traffic now goes through \\(model.activeStrategy.name). No proxy settings needed.\")"
+  },
+  "The sites in your list now go through %@; other sites connect directly.": {
+    "en": "The sites in your list now go through %@; other sites connect directly.",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:115",
+    "line": "? String(localized: \"The sites in your list now go through \\(model.activeStrategy.name); other sites connect directly.\")"
+  },
   "Every app that uses the system proxy now goes through %@.": {
     "en": "Every app that uses the system proxy now goes through %@.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:100",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:116",
     "line": ": String(localized: \"Every app that uses the system proxy now goes through \\(model.activeStrategy.name).\"))"
   },
   "SOCKS5 proxy ready at 127.0.0.1:%@. Point your browser at it.": {
     "en": "SOCKS5 proxy ready at 127.0.0.1:%@. Point your browser at it.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:101",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:117",
     "line": ": String(localized: \"SOCKS5 proxy ready at 127.0.0.1:\\(String(model.prefs.port)). Point your browser at it.\")"
+  },
+  "Turn the bypass off (Command-B)": {
+    "en": "Turn the bypass off (Command-B)",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:172",
+    "line": ".help(isOn ? String(localized: \"Turn the bypass off (Command-B)\") : String(localized: \"Turn the bypass on (Command-B)\"))"
+  },
+  "Turn the bypass on (Command-B)": {
+    "en": "Turn the bypass on (Command-B)",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:172",
+    "line": ".help(isOn ? String(localized: \"Turn the bypass off (Command-B)\") : String(localized: \"Turn the bypass on (Command-B)\"))",
+    "note": "Tooltip. Keep the shortcut in parentheses; write it the way Mac menus in your language name the key (Command / Befehl / Comando / Commande...). Same for every '(Command-…)' / '(Shift-Command-…)' tooltip."
   },
   "Turn bypass off": {
     "en": "Turn bypass off",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:157",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:173",
     "line": ".accessibilityLabel(isOn ? String(localized: \"Turn bypass off\") : String(localized: \"Turn bypass on\"))"
   },
   "Turn bypass on": {
     "en": "Turn bypass on",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:157",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:173",
     "line": ".accessibilityLabel(isOn ? String(localized: \"Turn bypass off\") : String(localized: \"Turn bypass on\"))"
   },
   "Running for": {
     "en": "Running for",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:180",
-    "line": "StatTile(title: \"Running for\", symbol: \"clock\","
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:196",
+    "line": "item(\"Running for\") {"
   },
   "Connections": {
     "en": "Connections",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:185",
-    "line": "StatTile(title: \"Connections\", symbol: \"arrow.left.arrow.right\","
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:205",
+    "line": "item(\"Connections\") { Text(model.engine.connections.formatted()) }"
   },
   "Sites seen": {
     "en": "Sites seen",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:187",
-    "line": "StatTile(title: \"Sites seen\", symbol: \"globe\","
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:207",
+    "line": "item(\"Sites seen\") { Text(model.engine.hostsSeen.count.formatted()) }"
   },
   "How tpws changes your traffic so the filter cannot read it.": {
     "en": "How tpws changes your traffic so the filter cannot read it.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:239",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:243",
     "line": "caption: String(localized: \"How tpws changes your traffic so the filter cannot read it.\")) {"
   },
   "Your list is empty. Add sites on the Sites page, or choose All sites.": {
     "en": "Your list is empty. Add sites on the Sites page, or choose All sites.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:245",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:249",
     "line": "? String(localized: \"Your list is empty. Add sites on the Sites page, or choose All sites.\")"
   },
   "Every site goes through the bypass.": {
     "en": "Every site goes through the bypass.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:246",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:250",
     "line": ": (prefs.scope == .allSites ? String(localized: \"Every site goes through the bypass.\")"
   },
   "Only the %lld sites in your list.": {
@@ -1212,237 +1233,216 @@
       "one": "Only the one site in your list.",
       "other": "Only the %lld sites in your list."
     },
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:247",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:251",
     "line": ": String(localized: \"Only the \\(includeCount) sites in your list.\"))) {"
   },
   "All sites": {
     "en": "All sites",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:250",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:254",
     "line": "Text(\"All sites\").tag(Scope.allSites)",
     "note": "Segmented control: every site goes through the bypass. Very short."
   },
   "My list": {
     "en": "My list",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:251",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:255",
     "line": "Text(\"My list\").tag(Scope.listOnly)",
     "note": "Segmented control next to 'All sites': only sites in the user's list. Very short."
   },
   "QUIC is not blocked: the helper needs an update.": {
     "en": "QUIC is not blocked: the helper needs an update.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:261",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:265",
     "line": "? String(localized: \"QUIC is not blocked: the helper needs an update.\")"
   },
   "On in Settings > Advanced. Apps need no proxy settings.": {
     "en": "On in Settings > Advanced. Apps need no proxy settings.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:262",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:266",
     "line": ": String(localized: \"On in Settings > Advanced. Apps need no proxy settings.\"),"
   },
   "Open Settings > Advanced": {
     "en": "Open Settings > Advanced",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:268",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:273",
     "line": ".help(\"Open Settings > Advanced\")"
   },
   "Only the sites in your list go through ZapretMac; others connect directly.": {
     "en": "Only the sites in your list go through ZapretMac; others connect directly.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:282",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:287",
     "line": "? String(localized: \"Only the sites in your list go through ZapretMac; others connect directly.\")",
     "note": "Caption of the System proxy row when only listed sites use the proxy (PAC mode)."
   },
   "Sends Safari, Chrome, and other apps through ZapretMac. Turned back when it stops.": {
     "en": "Sends Safari, Chrome, and other apps through ZapretMac. Turned back when it stops.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:283",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:288",
     "line": ": String(localized: \"Sends Safari, Chrome, and other apps through ZapretMac. Turned back when it stops.\")) {"
   },
   "Built-in": {
     "en": "Built-in",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:300",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:305",
     "line": "Section(\"Built-in\") {",
     "note": "Section title: strategies that ship with the app."
   },
   "Yours": {
     "en": "Yours",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:309",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:314",
     "line": "Section(\"Yours\") {",
     "note": "Section title: the strategies the user made."
   },
-  "Turn the bypass off (Command-B)": {
-    "en": "Turn the bypass off (Command-B)",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:33",
-    "line": ".help(model.engine.isOn ? String(localized: \"Turn the bypass off (Command-B)\") : String(localized: \"Turn the bypass on (Command-B)\"))"
-  },
-  "Turn the bypass on (Command-B)": {
-    "en": "Turn the bypass on (Command-B)",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:33",
-    "line": ".help(model.engine.isOn ? String(localized: \"Turn the bypass off (Command-B)\") : String(localized: \"Turn the bypass on (Command-B)\"))",
-    "note": "Tooltip. Keep the shortcut in parentheses; write it the way Mac menus in your language name the key (Command / Befehl / Comando / Commande...). Same for every '(Command-…)' / '(Shift-Command-…)' tooltip."
-  },
   "Check a site": {
     "en": "Check a site",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:370",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:376",
     "line": "Label(\"Check a site\", systemImage: \"checkmark.seal\")"
   },
   "Check": {
     "en": "Check",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:384",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:390",
     "line": "Text(\"Check\").frame(minWidth: 48)",
     "note": "Button that opens a site with and without the bypass to compare."
   },
   "Open the site with and without ZapretMac (Command-T)": {
     "en": "Open the site with and without ZapretMac (Command-T)",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:389",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:395",
     "line": ".help(\"Open the site with and without ZapretMac (Command-T)\")"
   },
   "With ZapretMac": {
     "en": "With ZapretMac",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:394",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:400",
     "line": "CheckRow(title: \"With ZapretMac\", outcome: result.direct)"
   },
   "Turn the bypass on to compare": {
     "en": "Turn the bypass on to compare",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:411",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:417",
     "line": "Text(\"Turn the bypass on to compare\").font(.callout).foregroundStyle(.tertiary)"
   },
   "Try every strategy on this site (Shift-Command-T)": {
     "en": "Try every strategy on this site (Shift-Command-T)",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:434",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:441",
     "line": ".help(\"Try every strategy on this site (Shift-Command-T)\")"
   },
   "Opens the address once directly and once through tpws, so you can see whether the strategy helps.": {
     "en": "Opens the address once directly and once through tpws, so you can see whether the strategy helps.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:438",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:445",
     "line": "Text(\"Opens the address once directly and once through tpws, so you can see whether the strategy helps.\")"
   },
   "ZapretMac opens this site in Transparent mode.": {
     "en": "ZapretMac opens this site in Transparent mode.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:454",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:461",
     "line": "return direct.isOK ? String(localized: \"ZapretMac opens this site in Transparent mode.\")"
   },
   "Still blocked. Try another strategy.": {
     "en": "Still blocked. Try another strategy.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:455",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:462",
     "line": ": String(localized: \"Still blocked. Try another strategy.\")"
   },
   "The site opens without help.": {
     "en": "The site opens without help.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:458",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:465",
     "line": "return direct.isOK ? String(localized: \"The site opens without help.\") : String(localized: \"The site does not open directly.\")"
   },
   "The site does not open directly.": {
     "en": "The site does not open directly.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:458",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:465",
     "line": "return direct.isOK ? String(localized: \"The site opens without help.\") : String(localized: \"The site does not open directly.\")"
   },
   "ZapretMac opens this site. The strategy works.": {
     "en": "ZapretMac opens this site. The strategy works.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:461",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:468",
     "line": "case (false, true): return String(localized: \"ZapretMac opens this site. The strategy works.\")"
   },
   "The site opens either way.": {
     "en": "The site opens either way.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:462",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:469",
     "line": "case (true, true): return String(localized: \"The site opens either way.\")"
   },
   "The strategy breaks this site. Add it to Never Touch, or pick another strategy.": {
     "en": "The strategy breaks this site. Add it to Never Touch, or pick another strategy.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:464",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:471",
     "line": "case (true, false): return String(localized: \"The strategy breaks this site. Add it to Never Touch, or pick another strategy.\")"
   },
   "%lld · %lld ms": {
     "en": "%lld · %lld ms",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:479",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:486",
     "line": "Label(\"\\(status) · \\(ms) ms\", systemImage: \"checkmark.circle.fill\")",
     "note": "HTTP status code · response time."
   },
   "Recent sites": {
     "en": "Recent sites",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:498",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:505",
     "line": "Label(\"Recent sites\", systemImage: \"clock.arrow.circlepath\")"
   },
   "Add to Sites to Unblock": {
     "en": "Add to Sites to Unblock",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:508",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:515",
     "line": "Button(\"Add to Sites to Unblock\") { model.addDomains(from: host, excluded: false) }"
   },
   "Add to Never Touch": {
     "en": "Add to Never Touch",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:509",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:516",
     "line": "Button(\"Add to Never Touch\") { model.addDomains(from: host, excluded: true) }"
   },
   "Devices on this network can use SOCKS5 %@.": {
     "en": "Devices on this network can use SOCKS5 %@.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:59",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:62",
     "line": "Label(\"Devices on this network can use SOCKS5 \\(shared).\", systemImage: \"wifi\")",
     "note": "%@ is an address like 192.168.1.20:1088."
   },
-  "Click the switch to open blocked sites with %@.": {
-    "en": "Click the switch to open blocked sites with %@.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:91",
-    "line": "String(localized: \"Click the switch to open blocked sites with \\(model.activeStrategy.name).\")"
-  },
-  "Every app's web traffic now goes through %@. No proxy settings needed.": {
-    "en": "Every app's web traffic now goes through %@. No proxy settings needed.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:95",
-    "line": "String(localized: \"Every app's web traffic now goes through \\(model.activeStrategy.name). No proxy settings needed.\")"
-  },
-  "The sites in your list now go through %@; other sites connect directly.": {
-    "en": "The sites in your list now go through %@; other sites connect directly.",
-    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:99",
-    "line": "? String(localized: \"The sites in your list now go through \\(model.activeStrategy.name); other sites connect directly.\")"
+  "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": {
+    "en": "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.",
+    "where": "Sources/ZapretMac/Pages/OverviewPage.swift:88",
+    "line": "String(localized: \"Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:\\(String(model.prefs.port)).\")"
   },
   "no flags": {
     "en": "no flags",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:117",
-    "line": "Text(commandLine.isEmpty ? String(localized: \"no flags\") : commandLine)"
-  },
-  "Ready-made strategies from zapret. Start with the first one; if a site still does not open, try the next.": {
-    "en": "Ready-made strategies from zapret. Start with the first one; if a site still does not open, try the next.",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:15",
-    "line": "section(\"Built-in\", id: \"builtin\", caption: \"Ready-made strategies from zapret. Start with the first one; if a site still does not open, try the next.\") {"
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:146",
+    "line": "commandLine.isEmpty ? String(localized: \"no flags\") : commandLine"
   },
   "Pick tpws options in a form": {
     "en": "Pick tpws options in a form",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:155",
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:160",
     "line": "Text(\"Pick tpws options in a form\")"
+  },
+  "Ready-made strategies from zapret. Start with the first one; if a site still does not open, try the next.": {
+    "en": "Ready-made strategies from zapret. Start with the first one; if a site still does not open, try the next.",
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:18",
+    "line": "section(\"Built-in\", id: \"builtin\", caption: \"Ready-made strategies from zapret. Start with the first one; if a site still does not open, try the next.\") {"
   },
   "Copy Flags": {
     "en": "Copy Flags",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:24",
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:27",
     "line": "Button(\"Copy Flags\") { model.copyFlags(preset.commandLine) }"
   },
   "Duplicate and Edit…": {
     "en": "Duplicate and Edit…",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:25",
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:28",
     "line": "Button(\"Duplicate and Edit…\") {"
   },
   "%@ Copy": {
     "en": "%@ Copy",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:26",
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:29",
     "line": "model.newStrategy(from: preset.options, name: String(localized: \"\\(preset.name) Copy\"))",
     "note": "Default name for a duplicated strategy; %@ is the original strategy name."
   },
   "Strategies you made from tpws options.": {
     "en": "Strategies you made from tpws options.",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:31",
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:34",
     "line": "section(\"Yours\", id: \"yours\", caption: \"Strategies you made from tpws options.\") {"
   },
   "Duplicate": {
     "en": "Duplicate",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:42",
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:45",
     "line": "Button(\"Duplicate\") {"
   },
   "Try every strategy on a blocked site (Shift-Command-T)": {
     "en": "Try every strategy on a blocked site (Shift-Command-T)",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:60",
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:63",
     "line": ".help(\"Try every strategy on a blocked site (Shift-Command-T)\")"
   },
   "New Strategy": {
     "en": "New Strategy",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:63",
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:66",
     "line": "Button(\"New Strategy\", systemImage: \"plus\") { model.newStrategy() }"
   },
   "Make your own strategy (Command-N)": {
     "en": "Make your own strategy (Command-N)",
-    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:64",
+    "where": "Sources/ZapretMac/Pages/StrategiesPage.swift:67",
     "line": ".help(\"Make your own strategy (Command-N)\")"
   },
   "More tpws flags": {

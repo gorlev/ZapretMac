@@ -402,7 +402,7 @@
   "Move to My List": "Déplacer vers ma liste",
   "Add blocked sites automatically": "Ajouter automatiquement les sites bloqués",
   "Not available in Transparent mode yet.": "Pas encore disponible en mode transparent.",
-  "Works with My list. All sites already changes every site, so there is nothing to add.": "Fonctionne avec Ma liste. Avec Tous les sites, chaque site est déjà traité : il n’y a rien à ajouter.",
+  "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Pour vos apps, activez le proxy système ou indiquez SOCKS5 127.0.0.1:%@ dans le navigateur.",
   "tpws adds a site after %lld failed connections within a minute.": {
     "one": "tpws ajoute un site après %lld échec de connexion en moins d’une minute.",
     "other": "tpws ajoute un site après %lld échecs de connexion en moins d’une minute."

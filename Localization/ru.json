@@ -108,7 +108,7 @@
   "Add blocked sites automatically": "Добавлять заблокированные сайты автоматически",
   "Use My List": "Перейти на мой список",
   "Not available in Transparent mode yet.": "В прозрачном режиме пока недоступно.",
-  "Works with My list. All sites already changes every site, so there is nothing to add.": "Работает в режиме «Мой список». В режиме «Все сайты» обход и так применяется ко всем сайтам, добавлять нечего.",
+  "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Для приложений включите системный прокси или укажите SOCKS5 127.0.0.1:%@ в браузере.",
   "tpws adds a site after %lld failed connections within a minute.": {
     "one": "tpws добавляет сайт после %lld неудачного соединения за минуту.",
     "few": "tpws добавляет сайт после %lld неудачных соединений за минуту.",

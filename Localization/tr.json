@@ -402,7 +402,7 @@
   "Move to My List": "Listeme Taşı",
   "Add blocked sites automatically": "Engellenen siteleri otomatik ekle",
   "Not available in Transparent mode yet.": "Şeffaf modda henüz kullanılamıyor.",
-  "Works with My list. All sites already changes every site, so there is nothing to add.": "Listem seçiliyken çalışır. Tüm siteler seçeneği zaten her siteyi kapsadığı için eklenecek bir şey yoktur.",
+  "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Sitelerin açılması için sistem proxy'sini açın ya da tarayıcınıza SOCKS5 127.0.0.1:%@ girin.",
   "tpws adds a site after %lld failed connections within a minute.": {
     "one": "Bir dakika içinde 1 bağlantı başarısız olursa tpws siteyi ekler.",
     "other": "Bir dakika içinde %lld bağlantı başarısız olursa tpws siteyi ekler."
