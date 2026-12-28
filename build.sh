@@ -97,6 +97,9 @@ if [[ -d "$here/Icon/AppIcon.icon" ]]; then
 fi
 # Translations: Localization/<lang>.json -> Resources/<lang>.lproj (checked first).
 python3 "$here/tools/l10n.py" build "$app/Contents/Resources" || { echo "localization check failed"; exit 1; }
+# The Shortcuts actions: macOS finds them in Resources/Metadata.appintents.
+objects="$scratch/out/Intermediates.noindex/$name.build/${(C)config}/$name-p.build/Objects-normal"
+"$here/tools/appintents.sh" "$objects" "$app/Contents" ${archs:-$(uname -m)} || { echo "build failed"; exit 1; }
 # Nothing that leaves this Mac may name it: no home-folder path in a release build.
 if [[ $config == release ]] && grep -r -l -a -F "$HOME" "$app" >/dev/null 2>&1; then
   echo "build failed: the app contains your home folder path:"

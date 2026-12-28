@@ -1,3 +1,4 @@
+import AppIntents
 import AppKit
 import JavaScriptCore
 import SwiftData
@@ -604,6 +605,9 @@ enum SelfTest {
             // Backup
             await checkBackup(model: model)
 
+            // Shortcuts actions
+            await checkShortcutActions(model: model)
+
             model.turnOff()
             check("turning off stops tpws", model.engine.state == .stopped)
 
@@ -1055,6 +1059,83 @@ enum SelfTest {
         check("with the option off, tpws runs without the automatic list",
               model.engine.state == .running && !model.engine.commandLine.contains("--hostlist-auto"), model.engine.commandLine)
         check("the section hides when the option is off and the list is empty", !model.showsAutoSites)
+    }
+
+    /// The Shortcuts actions' own perform(), on the test store: first with the
+    /// real tpws on the test port, then a failing start on a fake one.
+    private static func checkShortcutActions(model: AppModel) async {
+        func problem(_ action: () async throws -> Void) async -> BypassActionError? {
+            do { try await action() } catch { return error as? BypassActionError }
+            return nil
+        }
+        let savedStrategy = model.prefs.strategyID
+        model.turnOff()
+        do {
+            _ = try await TurnOnBypassIntent().perform()
+            check("Turn On Bypass returns with the engine running", model.engine.state == .running, "\(model.engine.state)")
+            let pid = model.engine.pid
+            _ = try await TurnOnBypassIntent().perform()
+            check("Turn On Bypass leaves a running engine alone", model.engine.pid == pid)
+            check("Get Bypass Status returns true while on", try await GetBypassStatusIntent().perform().value == true)
+
+            let custom = model.save(StrategyDraft(name: "Shortcut test", options: StrategyOptions(commandLine: "--split-pos=2")))
+            model.choose(strategy: "preset:\(Preset.defaultID)")
+            let entities = try await StrategyQuery().suggestedEntities()
+            check("the action lists built-in and own strategies",
+                  entities.count == Preset.all.count + model.customStrategies().count
+                  && entities.contains { $0.id == custom.selectionID && $0.name == "Shortcut test" }, "\(entities.map(\.id))")
+            check("a strategy is found by name", try await StrategyQuery().entities(matching: "shortcut t").map(\.id) == [custom.selectionID])
+            let entity = StrategyEntity(id: custom.selectionID, name: custom.name)
+            _ = try await ChooseStrategyIntent(strategy: entity).perform()
+            check("Choose Strategy restarts the engine with the strategy", model.prefs.strategyID == custom.selectionID
+                  && model.engine.state == .running && model.engine.commandLine.contains("--split-pos=2"), model.engine.commandLine)
+            model.delete(custom)
+            check("a deleted strategy is no longer found", try await StrategyQuery().entities(for: [entity.id]).isEmpty)
+            check("Choose Strategy refuses a deleted strategy",
+                  await problem { _ = try await ChooseStrategyIntent(strategy: entity).perform() } == .strategyMissing)
+
+            check("Toggle Bypass turns a running bypass off", try await ToggleBypassIntent().perform().value == false
+                  && model.engine.state == .stopped, "\(model.engine.state)")
+            check("Get Bypass Status returns false while off", try await GetBypassStatusIntent().perform().value == false)
+            check("Toggle Bypass turns it on again", try await ToggleBypassIntent().perform().value == true
+                  && model.engine.state == .running, "\(model.engine.state)")
+            _ = try await TurnOffBypassIntent().perform()
+            check("Turn Off Bypass stops the engine", model.engine.state == .stopped)
+        } catch {
+            check("the Shortcuts actions run", false, "\(error)")
+        }
+
+        let fake = FakeTPWSRunner()
+        fake.ready = false
+        model.engine.use(fake)
+        check("Turn On Bypass gives up when the engine never answers",
+              await problem { try await model.turnOnAndWait(limit: .milliseconds(200)) } == .timedOut)
+        model.turnOff()
+        let started = fake.handles.count
+        Task {
+            // tpws quits, is restarted once, and quits again.
+            for n in 1...2 {
+                for _ in 0..<100 where fake.handles.count < started + n { try? await Task.sleep(for: .milliseconds(20)) }
+                fake.latest?.print(["bind: Address already in use"])
+                fake.latest?.quit(code: 1)
+            }
+        }
+        check("Turn On Bypass reports why the engine failed",
+              await problem { _ = try await TurnOnBypassIntent().perform() } == .failed("bind: Address already in use"), "\(model.engine.state)")
+        model.engine.use(AppModel.runner(transparent: false, helper: model.helper, blockQUIC: model.prefs.blockQUIC))
+        model.choose(strategy: savedStrategy)
+
+        // What macOS reads to find the actions, written by tools/appintents.sh.
+        let metadata = Bundle.main.url(forResource: "extract", withExtension: "actionsdata", subdirectory: "Metadata.appintents")
+        let json = metadata.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+        let actions = (json?["actions"] as? [String: Any])?.keys.sorted() ?? []
+        // macOS finds each action's code by this name, so stripping must not lose it.
+        let types = (json?["actions"] as? [String: [String: Any]])?.values.compactMap { $0["mangledTypeNameV2"] as? String } ?? []
+        check("every listed action has its code in the app",
+              !types.isEmpty && types.allSatisfy { _typeByName($0) is any AppIntent.Type }, "\(types)")
+        check("the app lists its actions for Shortcuts",
+              actions == ["ChooseStrategyIntent", "GetBypassStatusIntent", "ToggleBypassIntent", "TurnOffBypassIntent", "TurnOnBypassIntent"],
+              "\(actions)")
     }
 
     /// Runs an engine on a `FakeTPWSRunner` through start, output, a crash and

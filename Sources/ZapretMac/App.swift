@@ -149,6 +149,9 @@ private struct MenuBarIcon: View {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static var model: AppModel?
     static var openMainWindow: (() -> Void)?
+    /// When the launch work below was done. Shortcuts actions wait for it.
+    static var launchedAt: Date?
+    static var isLaunched: Bool { launchedAt != nil }
 
     /// Snapshot, seed, and self-test runs.
     static var isAutomated: Bool {
@@ -181,6 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await model.cleanUpHelperAtLaunch()
             model.checkHelper()
             if model.prefs.startOnLaunch, !Store.isOverridden { model.turnOn() }
+            Self.launchedAt = .now
         }
     }
 
