@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to ZapretMac are recorded here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- **Welcome screen.** The first launch opens the window and sets things up in three steps: choose the system proxy, turn the bypass on, and try a blocked site. Open it again with **Help → Welcome to ZapretMac** (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>1</kbd>). It does not appear after an update.
+- **Keep in the menu bar when the window closes**, in **Settings → General**. On by default; when it is off, closing the main window quits ZapretMac.
+
+### Changed
+
+- ZapretMac opens in the menu bar, with no window. The Dock icon shows only while a window is open. Opening the app again from Finder or Spotlight shows its window.
+- Menu commands that open a sheet are unavailable while another sheet is open.
+
+### Fixed
+
+- A system proxy error no longer stays on screen after the proxy is turned off.
+
+## [1.0.0] - 2026-11-25
+
+First public release.
+
+### Added
+
+- One switch for the bypass in the window, in the menu bar panel, and through a global shortcut.
+- Three ways to route traffic: a local SOCKS5 proxy, the macOS system proxy (with a PAC file for listed sites only), and Transparent mode over IPv4 and IPv6 in builds from source.
+- Ten built-in strategies, an editor for your own, and **Find a Strategy**, with a thorough scan based on zapret's `blockcheck.sh`.
+- Block diagnosis that tells DNS blocks, IP blocks, and site-name filters apart.
+- Site lists with exclusions, IP ranges, subscriptions refreshed daily, suggested community lists, and automatic adding of blocked sites.
+- Sharing the bypass with other devices on the same network, with a QR code.
+- A site check, a live log, and statistics.
+- Eight languages: English, Turkish, German, Spanish, Italian, French, Brazilian Portuguese, and Russian.
+- Disk images for Apple silicon, Intel, and both.
+
+[Unreleased]: https://github.com/gorlev/ZapretMac/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/gorlev/ZapretMac/releases/tag/v1.0.0
