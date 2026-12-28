@@ -63,7 +63,7 @@ struct EncryptedDNSSheet: View {
             }
             VStack(alignment: .leading, spacing: Space.sm) {
                 step(1, Text("Click Open Profile. System Settings opens at General > Device Management."))
-                step(2, Text("Under Downloaded, double-click “\(String(localized: "Encrypted DNS (\(provider.name))"))”."))
+                step(2, Text("In the list, double-click “\(String(localized: "Encrypted DNS (\(provider.name))"))”."))
                 step(3, Text("Click Install and enter your Mac's password if asked."))
             }
             VStack(alignment: .leading, spacing: Space.sm) {
