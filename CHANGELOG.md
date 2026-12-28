@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Welcome screen.** The first launch opens the window and sets things up in three steps: choose the system proxy, turn the bypass on, and try a blocked site. Open it again with **Help → Welcome to ZapretMac** (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>1</kbd>). It does not appear after an update.
 - **Keep in the menu bar when the window closes**, in **Settings → General**. On by default; when it is off, closing the main window quits ZapretMac.
 - **Block QUIC (HTTP/3)** in Transparent mode, in **Settings → Advanced**. On by default. `tpws` handles TCP only, so browsers are made to fall back to connections it can treat. Other apps that use UDP port 443 are blocked too while Transparent mode is on.
+- **Encrypted DNS** in **Settings → Advanced**, for sites blocked through DNS. ZapretMac makes a configuration profile for Cloudflare, Google, or Quad9, and you install it in System Settings. A button leads there wherever a DNS block is found, and from the Bypass menu (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>E</kbd>). It applies to the whole Mac and stays until you remove the profile.
 
 ### Changed
 

@@ -189,16 +189,16 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 ## Privacy and safety
 
 - **Everything stays on your Mac.** Settings and lists live in `~/Library/Application Support/ZapretMac`. Nothing is sent anywhere, and there are no analytics.
-- **Network requests the app makes itself:** subscription and suggested-list downloads you add; *Check a site* and *Find a Strategy* opening the sites you type; and, for block diagnosis, a DNS-over-HTTPS lookup of those sites (Cloudflare, Google, or Quad9).
+- **Network requests the app makes itself:** subscription and suggested-list downloads you add; *Check a site* and *Find a Strategy* opening the sites you type; and, for block diagnosis, a DNS-over-HTTPS lookup of those sites (Cloudflare, Google, or Quad9). While **Settings → Advanced** is open, it connects to iana.org, example.com, or example.net to see whether this Mac's DNS lookups are encrypted, and to the DNS provider you choose when you set one up.
 - **Your system is put back.** The previous proxy setting is restored when the bypass stops, the app quits, or on the next launch after a crash. Transparent mode's `pf` rules are removed the same way.
 - **`tpws` is built from source.** It is compiled from the vendored zapret sources during the build; the repository contains no prebuilt binaries.
 
 ## Limitations
 
-- **TCP only.** zapret's `nfqws`, which handles UDP and QUIC, does not run on macOS. Sites reached over HTTP/3 (QUIC) are not changed. Browsers usually fall back to TCP when QUIC is blocked.
+- **TCP only.** zapret's `nfqws`, which handles UDP and QUIC, does not run on macOS. Transparent mode blocks QUIC (HTTP/3) instead, so browsers fall back to TCP.
 - **Strategies depend on your network.** What works on one provider may not work on another, which is what *Find a Strategy* is for.
 - **Automatic site list** works with *My list*, in SOCKS5 or system proxy mode, not in Transparent mode. With *All sites* every site already goes through the bypass, so there is nothing to add.
-- **DNS and IP blocks** cannot be bypassed by `tpws`. *Find a Strategy* tells you when that is the problem: use encrypted DNS (DNS over HTTPS) for a DNS block.
+- **DNS and IP blocks** cannot be bypassed by `tpws`. *Find a Strategy* tells you when that is the problem. For a DNS block, set up encrypted DNS in **Settings → Advanced**.
 
 ## Development
 
