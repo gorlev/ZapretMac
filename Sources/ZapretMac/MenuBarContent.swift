@@ -106,7 +106,7 @@ struct MenuBarContent: View {
         HStack(spacing: Space.sm) {
             Button {
                 openWindow(id: "main")
-                NSApp.activate()
+                MenuBarMode.windowOpened()
             } label: {
                 Label("Open ZapretMac", systemImage: "macwindow")
             }
@@ -114,7 +114,7 @@ struct MenuBarContent: View {
             Spacer()
             Button {
                 openSettings()
-                NSApp.activate()
+                MenuBarMode.windowOpened()
             } label: {
                 Label("Settings…", systemImage: "gearshape").labelStyle(.iconOnly)
             }

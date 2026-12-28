@@ -34,6 +34,9 @@ struct ZapretMacApp: App {
         .modelContainer(model.container)
         .defaultSize(width: 1040, height: 720)
         .windowToolbarStyle(.unified)
+        // The app opens in the menu bar only. Snapshot, seed, and self-test runs need the window.
+        .defaultLaunchBehavior(AppDelegate.opensWindow ? .presented : .suppressed)
+        .restorationBehavior(.disabled)
         .commands {
             SidebarCommands()
             ToolbarCommands()
@@ -89,8 +92,7 @@ struct ZapretMacApp: App {
                 .environment(model)
                 .modelContainer(model.container)
         } label: {
-            Image(systemName: model.engine.menuBarSymbol)
-                .accessibilityLabel(model.engine.state.title)
+            MenuBarIcon(model: model)
         }
         .menuBarExtraStyle(.window)
 
@@ -103,14 +105,38 @@ struct ZapretMacApp: App {
     }
 }
 
+/// The menu bar item. It exists as long as the app runs, so it also gives the
+/// app delegate a way to open the window.
+private struct MenuBarIcon: View {
+    var model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(systemName: model.engine.menuBarSymbol)
+            .accessibilityLabel(model.engine.state.title)
+            .onAppear { AppDelegate.openMainWindow = { openWindow(id: "main") } }
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static var model: AppModel?
+    static var openMainWindow: (() -> Void)?
+
+    /// Automated runs show the window at launch; people get the menu bar item only.
+    static var opensWindow: Bool {
+        let env = ProcessInfo.processInfo.environment
+        return SelfTest.requested || env["APP_SNAPSHOT"] != nil || env["APP_SEED"] != nil
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Started from a terminal, the process is not a foreground app yet.
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate()
         guard let model = Self.model else { return }
+        if Self.opensWindow {
+            // Started from a terminal, the process is not a foreground app yet.
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate()
+        } else {
+            MenuBarMode.start(prefs: model.prefs)
+        }
         // The self-test needs no window, so it runs even when macOS does not
         // open one (a locked screen, restored state with no windows).
         SelfTest.runIfRequested(model: model)
@@ -128,7 +154,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The menu bar item keeps the app, and the bypass, running.
+    /// Opening the app again, from Finder or Spotlight, shows its window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard !hasVisibleWindows, let open = Self.openMainWindow else { return true }
+        open()
+        MenuBarMode.windowOpened()
+        return false
+    }
+
+    /// The menu bar item keeps the app, and the bypass, running. With
+    /// `keepInMenuBar` off, closing the main window quits (MenuBarMode).
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationWillTerminate(_ notification: Notification) {

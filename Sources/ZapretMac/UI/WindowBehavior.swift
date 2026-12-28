@@ -75,3 +75,49 @@ private struct WindowHook: NSViewRepresentable {
         }
     }
 }
+
+/// The app lives in the menu bar (LSUIElement in Info.plist). It has a Dock
+/// icon and a menu bar of its own only while a window is open.
+enum MenuBarMode {
+    static func start(prefs: Prefs) {
+        let center = NotificationCenter.default
+        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didChangeOcclusionStateNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { updateDockIcon() }
+            }
+        }
+        center.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+            let window = note.object as? NSWindow
+            let id = MainActor.assumeIsolated { window?.identifier?.rawValue }
+            // The window still counts as visible until it has closed.
+            DispatchQueue.main.async {
+                if closingQuits(windowID: id, keepInMenuBar: prefs.keepInMenuBar) {
+                    NSApp.terminate(nil)
+                } else {
+                    updateDockIcon()
+                }
+            }
+        }
+    }
+
+    /// Only the main window decides; closing Settings never quits.
+    static func closingQuits(windowID: String?, keepInMenuBar: Bool) -> Bool {
+        // SwiftUI names the window after its scene: "main", or "main-…".
+        !keepInMenuBar && (windowID == "main" || windowID?.hasPrefix("main-") == true)
+    }
+
+    /// Call after opening a window: the Dock icon appears and the window comes forward.
+    static func windowOpened() {
+        NSApp.activate()
+        DispatchQueue.main.async { updateDockIcon() }
+    }
+
+    private static func updateDockIcon() {
+        // The menu bar panel and the HUD cannot become main, so they do not count.
+        let hasWindow = NSApp.windows.contains { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized) }
+        let policy: NSApplication.ActivationPolicy = hasWindow ? .regular : .accessory
+        guard NSApp.activationPolicy() != policy else { return }
+        NSApp.setActivationPolicy(policy)
+        if hasWindow { NSApp.activate() }
+    }
+}

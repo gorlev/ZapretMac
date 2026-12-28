@@ -41,6 +41,16 @@ enum SelfTest {
             check("test runs do not change the remembered page", UserDefaults.standard.string(forKey: "sidebar.page") == savedPage)
             model.sidebar = .overview
 
+            // Closing the window: into the menu bar, or quit when the setting is off.
+            check("closing the window keeps the app in the menu bar by default", model.prefs.keepInMenuBar)
+            let mainID = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }?.identifier?.rawValue ?? "main"
+            check("closing the main window quits when the setting is off",
+                  MenuBarMode.closingQuits(windowID: mainID, keepInMenuBar: false), mainID)
+            check("closing the main window does not quit when the setting is on",
+                  !MenuBarMode.closingQuits(windowID: mainID, keepInMenuBar: true), mainID)
+            check("closing another window never quits",
+                  !MenuBarMode.closingQuits(windowID: "com_apple_SwiftUI_Settings_window", keepInMenuBar: false))
+
             // Every built-in strategy is accepted by tpws.
             for preset in Preset.all {
                 let result = await Engine.dryRun(preset.options.arguments)

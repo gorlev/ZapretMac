@@ -74,6 +74,14 @@ struct GeneralSettings: View {
             Toggle("Turn the bypass on when ZapretMac opens", isOn: $prefs.startOnLaunch)
         }
         Section {
+            Toggle("Keep in the menu bar when the window closes", isOn: $prefs.keepInMenuBar)
+        } header: {
+            Text("Window")
+        } footer: {
+            Text("When this is off, closing the window quits ZapretMac and turns the bypass off.")
+                .foregroundStyle(.secondary)
+        }
+        Section {
             LabeledContent("Global shortcut") {
                 ShortcutRecorder(needsModifier: $needsModifier)
             }

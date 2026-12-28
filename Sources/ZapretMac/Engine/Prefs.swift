@@ -16,6 +16,8 @@ final class Prefs {
     var scope: Scope { didSet { defaults.set(scope.rawValue, forKey: "scope") } }
     var useSystemProxy: Bool { didSet { defaults.set(useSystemProxy, forKey: "systemProxy") } }
     var startOnLaunch: Bool { didSet { defaults.set(startOnLaunch, forKey: "startOnLaunch") } }
+    /// Closing the window leaves the app in the menu bar. Off: closing it quits.
+    var keepInMenuBar: Bool { didSet { defaults.set(keepInMenuBar, forKey: "keepInMenuBar") } }
     var verboseLog: Bool { didSet { defaults.set(verboseLog, forKey: "verboseLog") } }
     /// S-081: tpws runs as root in the helper with pf rules, and no proxy setting is used.
     var transparentMode: Bool { didSet { defaults.set(transparentMode, forKey: "transparentMode") } }
@@ -51,6 +53,7 @@ final class Prefs {
         scope = Scope(rawValue: d.string(forKey: "scope") ?? "") ?? .allSites
         useSystemProxy = (d.object(forKey: "systemProxy") as? Bool) ?? !Store.isOverridden
         startOnLaunch = d.bool(forKey: "startOnLaunch")
+        keepInMenuBar = (d.object(forKey: "keepInMenuBar") as? Bool) ?? true
         verboseLog = (d.object(forKey: "verboseLog") as? Bool) ?? true
         transparentMode = d.bool(forKey: "transparentMode")
         shareOnNetwork = d.bool(forKey: "shareOnNetwork")
