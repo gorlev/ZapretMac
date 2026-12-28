@@ -22,11 +22,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - ZapretMac opens in the menu bar, with no window. The Dock icon shows only while a window is open. Opening the app again from Finder or Spotlight shows its window.
 - Menu commands that open a sheet are unavailable while another sheet is open.
+- Overview is calmer. The power button is smaller, the live counts sit on one line and show only while the bypass is on, and the site check fits in the window without scrolling. The On/Off button in its toolbar is gone; use the power button or <kbd>⌘</kbd><kbd>B</kbd>.
+- Strategy cards are shorter, so more of them fit on screen. Point at a card to see its full flags.
+- On the Sites page, **Add blocked sites automatically** shows only when Sites is set to My list, where it has an effect. Your choice is kept.
 
 ### Fixed
 
 - Transparent mode could not start in 1.0.0: macOS refused its packet filter rules because of their order. The installed helper must be updated as well: restart the Mac, or remove the helper and install it again in **Settings → Advanced**. ZapretMac says so when it finds an older helper.
 - A system proxy error no longer stays on screen after the proxy is turned off.
+- Overview no longer looks as if everything works when the bypass is on but the system proxy is off. It says that apps do not use the bypass yet, with a **Use as System Proxy** button.
+- The strategy menu and other buttons on Overview are easier to read in dark mode, and links on the Sites page follow the accent color.
+- The Sites row in the menu bar panel shows its name in every language.
 
 ## [1.0.0] - 2026-11-25
 
