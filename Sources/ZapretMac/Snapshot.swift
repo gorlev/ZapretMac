@@ -44,6 +44,35 @@ enum Snapshot {
                     capture(to: "\(dir)/\(page.rawValue)-\(mode).png")
                 }
             }
+            // The question Import Backup asks (shown, never applied), and the
+            // Backup section of Settings > General. "backup" takes only these.
+            if only == nil || only?.contains("extras") == true || only?.contains("backup") == true {
+                let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    if let main {
+                        // Kept until the capture: a released alert draws an empty window.
+                        let alert = model.importQuestion(for: model.makeBackup().backup)
+                        alert.beginSheetModal(for: main) { _ in }
+                        try? await Task.sleep(for: .seconds(1))
+                        // screencapture gets a blank page for an alert: draw its views instead.
+                        draw(alert.window.contentView, to: "\(dir)/backup-import-\(mode).png")
+                        withExtendedLifetime(alert) { main.endSheet(alert.window) }
+                        try? await Task.sleep(for: .seconds(0.6))
+                    }
+                }
+                model.settingsTab = .general
+                openSettings()
+                try? await Task.sleep(for: .seconds(1))
+                let settings = NSApp.windows.first { $0.isVisible && $0 !== main && !$0.isSheet && $0.frame.width > 300 }
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    scrollToEnd(settings?.contentView)
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/backup-settings-\(mode).png", window: settings)
+                }
+                settings?.close()
+            }
             // The global shortcut's HUD (S-073), on and off. "hud" takes only this.
             if only == nil || only?.contains("extras") == true || only?.contains("hud") == true {
                 for mode in ["light", "dark"] {
@@ -375,6 +404,23 @@ enum Snapshot {
             // An open sheet refuses terminate, and the run would wait forever.
             for window in NSApp.windows { if let sheet = window.attachedSheet { window.endSheet(sheet) } }
             NSApp.terminate(nil)
+        }
+    }
+
+    private static func draw(_ view: NSView?, to path: String) {
+        guard let view, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds),
+              let context = NSGraphicsContext(bitmapImageRep: rep) else { return }
+        view.effectiveAppearance.performAsCurrentDrawingAppearance {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            NSColor.windowBackgroundColor.setFill()
+            view.bounds.fill()
+            view.displayIgnoringOpacity(view.bounds, in: context)
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        if let data = rep.representation(using: .png, properties: [:]) {
+            try? data.write(to: URL(fileURLWithPath: path))
+            print("SNAPSHOT \(path) (drawn)")
         }
     }
 

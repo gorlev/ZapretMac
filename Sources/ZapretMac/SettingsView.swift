@@ -131,6 +131,18 @@ struct GeneralSettings: View {
         }
         ShareSettings()
         Section {
+            HStack {
+                Button("Export Backup…") { model.exportBackup() }
+                Button("Import Backup…") { model.importBackup() }
+                    .disabled(model.hasSheet)
+            }
+        } header: {
+            Text("Backup")
+        } footer: {
+            Text("Saves your settings, strategies, sites, and subscriptions in one file. Transparent mode and sharing on this network are not included.")
+                .foregroundStyle(.secondary)
+        }
+        Section {
             LabeledContent("Language") {
                 Text(Locale.current.localizedString(forLanguageCode: Bundle.main.preferredLocalizations.first ?? "en")?.localizedCapitalized ?? "English")
             }
@@ -150,6 +162,8 @@ struct GeneralSettings: View {
                                                                       set: { prefs.verboseLog = $0; model.restartIfRunning() }))
         }
         .onAppear { portText = String(prefs.port) }
+        // An imported backup can change the port while this is open.
+        .onChange(of: prefs.port) { portText = String(prefs.port) }
     }
 
     private var portFooter: String {

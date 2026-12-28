@@ -601,6 +601,9 @@ enum SelfTest {
             // Update notice
             await checkUpdates(model: model)
 
+            // Backup
+            await checkBackup(model: model)
+
             model.turnOff()
             check("turning off stops tpws", model.engine.state == .stopped)
 
@@ -631,6 +634,68 @@ enum SelfTest {
         let first = await EncryptedDNSSetup.status()
         let second = await EncryptedDNSSetup.status()
         check("checking DNS encryption again gives the same answer", first != .unknown && first == second, "\(first) \(second)")
+    }
+
+    /// Export, change things, import: a round trip through the app's own data.
+    private static func checkBackup(model: AppModel) async {
+        // Backup
+        let shared = model.prefs.shareOnNetwork
+        let transparent = model.prefs.transparentMode
+        model.addDomains(from: "backup-one.example, backup-two.example", excluded: false)
+        if let off = model.domains(excluded: false).first(where: { $0.domain == "backup-two.example" }) {
+            off.isEnabled = false
+            model.listsChanged()
+        }
+        let mine = model.save(StrategyDraft(editing: nil, name: "Backup strategy",
+                                            options: StrategyOptions(commandLine: "--split-pos=2 --oob")))
+        let id = mine.uuid
+        let portBefore = model.prefs.port
+        let (backup, _) = model.makeBackup()
+        guard let data = try? backup.data() else { check("a backup can be written", false); return }
+        check("the export holds the chosen strategy and a turned-off site",
+              backup.settings.strategy == "custom:\(id.uuidString)"
+              && backup.sites.contains { $0.domain == "backup-two.example" && !$0.enabled })
+
+        model.delete(mine)
+        model.remove(model.domains(excluded: false).filter { $0.domain.hasPrefix("backup-") })
+        model.addDomains(from: "backup-extra.example", excluded: false)
+        model.prefs.port = portBefore + 1
+
+        let count = model.domains(excluded: false).count
+        for bad in ["junk", #"{"app":"ZapretMac","version":99}"#,
+                    String(decoding: data, as: UTF8.self).replacingOccurrences(of: "backup-one.example", with: "bad value")] {
+            let accepted = (try? model.readBackup(Data(bad.utf8))) != nil
+            check("a bad backup is refused: \(bad.prefix(24))", !accepted)
+        }
+        check("a refused backup changes nothing", model.domains(excluded: false).count == count && model.prefs.port == portBefore + 1)
+
+        guard let read = try? model.readBackup(data) else { check("the export can be read back", false); return }
+        model.apply(read, mode: .add)
+        check("Add keeps settings and what is there",
+              model.prefs.port == portBefore + 1 && model.domains(excluded: false).contains { $0.domain == "backup-extra.example" }
+              && model.customStrategies().contains { $0.uuid == id })
+        model.apply(read, mode: .add)
+        check("adding twice adds nothing", model.customStrategies().filter { $0.uuid == id }.count == 1
+              && model.domains(excluded: false).filter { $0.domain == "backup-one.example" }.count == 1)
+
+        model.apply(read, mode: .replace)
+        await settle(model)
+        check("Replace Everything restores the export", model.makeBackup().backup == backup)
+        check("the restored strategy is still the chosen one", model.activeStrategy.name == "Backup strategy")
+        let hostlist = (try? String(contentsOf: Store.hostlistURL, encoding: .utf8)) ?? ""
+        check("the hostlist file follows the import", hostlist.contains("backup-one.example")
+              && !hostlist.contains("backup-two.example") && !hostlist.contains("backup-extra.example"), hostlist)
+        check("tpws restarts with the imported strategy",
+              model.engine.state == .running && model.engine.commandLine.contains("--oob"), model.engine.commandLine)
+        check("import leaves Transparent mode and sharing alone",
+              model.prefs.shareOnNetwork == shared && model.prefs.transparentMode == transparent)
+
+        if let restored = model.customStrategies().first(where: { $0.uuid == id }) { model.delete(restored) }
+        model.remove(model.domains(excluded: false).filter { $0.domain.hasPrefix("backup-") })
+    }
+
+    private static func settle(_ model: AppModel) async {
+        for _ in 0..<100 where model.engine.state != .running { try? await Task.sleep(for: .milliseconds(100)) }
     }
 
     /// Update notice, on a fake GitHub: no request leaves this Mac.

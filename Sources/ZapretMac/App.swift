@@ -61,6 +61,14 @@ struct ZapretMacApp: App {
                 Button("Update All Subscriptions") { model.updateAllSubscriptions() }
                     .keyboardShortcut("u", modifiers: [.command, .option])
             }
+            CommandGroup(replacing: .importExport) {
+                Button("Export Backup…") { model.exportBackup() }
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
+                    .disabled(model.hasSheet)
+                Button("Import Backup…") { model.importBackup() }
+                    .keyboardShortcut("i", modifiers: [.command, .shift])
+                    .disabled(model.hasSheet)
+            }
             CommandMenu("Bypass") {
                 Button(model.engine.isOn ? String(localized: "Turn Off") : String(localized: "Turn On")) { model.toggle() }
                     .keyboardShortcut("b")
