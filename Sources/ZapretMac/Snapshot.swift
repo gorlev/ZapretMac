@@ -322,6 +322,19 @@ enum Snapshot {
                     }
                 }
             }
+            // Settings > Advanced with a helper from before QUIC blocking.
+            if only == nil || only?.contains("settings") == true {
+                let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
+                HelperClient.shared.useFake(FakeHelperClient(protocolVersion: 1), state: .ready)
+                await HelperClient.shared.checkVersion()
+                model.settingsTab = .advanced
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    try? await Task.sleep(for: .seconds(0.8))
+                    let settings = NSApp.windows.first { $0.isVisible && $0 !== main && !$0.isSheet && $0.frame.width > 300 }
+                    capture(to: "\(dir)/settings-advanced-old-helper-\(mode).png", window: settings)
+                }
+            }
             print("SNAPSHOT done \(dir)")
             // An open sheet refuses terminate, and the run would wait forever.
             for window in NSApp.windows { if let sheet = window.attachedSheet { window.endSheet(sheet) } }

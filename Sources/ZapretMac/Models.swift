@@ -145,7 +145,8 @@ final class AppModel {
     init(container: ModelContainer) {
         self.container = container
         proxy = SystemProxy(defaults: Prefs.shared.defaults)
-        engine = Engine(runner: Self.runner(transparent: Prefs.shared.transparentMode, helper: HelperClient.shared))
+        engine = Engine(runner: Self.runner(transparent: Prefs.shared.transparentMode, helper: HelperClient.shared,
+                                            blockQUIC: Prefs.shared.blockQUIC))
         engine.onFailure = { [weak self] reason in
             guard let self else { return }
             // Nothing listens on the port now: give apps their old proxy back.
@@ -403,8 +404,8 @@ final class AppModel {
 
     // MARK: - Transparent mode (S-081, S-082)
 
-    static func runner(transparent: Bool, helper: HelperClient) -> any TPWSRunner {
-        transparent ? HelperTPWSRunner(caller: helper.caller) : LocalTPWSRunner()
+    static func runner(transparent: Bool, helper: HelperClient, blockQUIC: Bool) -> any TPWSRunner {
+        transparent ? HelperTPWSRunner(caller: helper.caller, blockQUIC: blockQUIC) : LocalTPWSRunner()
     }
 
     /// Turns Transparent mode on or off. Turning it on needs the helper ready.
@@ -417,10 +418,17 @@ final class AppModel {
         return true
     }
 
+    /// The pf rules are loaded with tpws, so a running Transparent mode restarts.
+    func setBlockQUIC(_ on: Bool) {
+        guard on != prefs.blockQUIC else { return }
+        prefs.blockQUIC = on
+        if prefs.transparentMode { switchMode(transparent: true) }
+    }
+
     private func switchMode(transparent on: Bool) {
         let wasOn = engine.isOn
         prefs.transparentMode = on
-        engine.use(Self.runner(transparent: on, helper: helper))
+        engine.use(Self.runner(transparent: on, helper: helper, blockQUIC: prefs.blockQUIC))
         if wasOn {
             turnOn()
         } else if on, proxy.isApplied || pacServer.isRunning {
@@ -449,6 +457,7 @@ final class AppModel {
                 if prefs.transparentMode {
                     helper.refresh()
                     checkHelper()
+                    if engine.state == .running, helper.helperVersion == nil { await helper.checkVersion() }
                 }
                 try? await Task.sleep(for: .seconds(3))
             }

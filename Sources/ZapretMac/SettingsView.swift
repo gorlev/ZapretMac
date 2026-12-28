@@ -227,9 +227,12 @@ struct AdvancedSettings: View {
                                                          set: { model.setTransparentMode($0) }))
                 // Turning it off always works; turning it on needs the helper.
                 .disabled(helper.state != .ready && !model.prefs.transparentMode)
+            Toggle("Block QUIC (HTTP/3)", isOn: Binding(get: { model.prefs.blockQUIC },
+                                                        set: { model.setBlockQUIC($0) }))
+                .disabled(helper.state != .ready && !model.prefs.transparentMode)
             LabeledContent("Helper") {
                 Label(helper.stateTitle, systemImage: symbol)
-                    .foregroundStyle(helper.state == .ready ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(helper.state == .ready && !helper.needsUpdate ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
             }
             HStack {
                 if !helper.isRegistered {
@@ -249,6 +252,12 @@ struct AdvancedSettings: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("Sends every app's web traffic through tpws with no proxy setting. It needs a helper that runs as administrator.")
                     .foregroundStyle(.secondary)
+                Text("The bypass cannot handle QUIC, a newer kind of connection that browsers use. Blocking it makes them use one that the bypass can handle.")
+                    .foregroundStyle(.secondary)
+                if helper.needsUpdate {
+                    Text("The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or remove the helper and install it again.")
+                        .foregroundStyle(.primary)
+                }
                 if helper.state != .ready, !helper.isRegistered {
                     Text("Install the helper to use Transparent mode.")
                         .foregroundStyle(.secondary)
@@ -272,14 +281,15 @@ struct AdvancedSettings: View {
             while !Task.isCancelled {
                 helper.refresh()
                 model.checkHelper()
-                if helper.state == .ready, helper.helperVersion == nil, !Store.isOverridden { await helper.checkVersion() }
+                if helper.state == .ready, helper.helperVersion == nil { await helper.checkVersion() }
                 try? await Task.sleep(for: .seconds(2))
             }
         }
     }
 
     private var symbol: String {
-        switch helper.state {
+        if helper.needsUpdate { return "exclamationmark.circle" }
+        return switch helper.state {
         case .ready: "checkmark.circle.fill"
         case .needsApproval: "exclamationmark.circle"
         case .notInstalled: "circle.dashed"

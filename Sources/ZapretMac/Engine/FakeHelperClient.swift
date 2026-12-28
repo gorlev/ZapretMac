@@ -10,6 +10,7 @@ nonisolated final class FakeHelperClient: HelperCalling {
     private struct State {
         var calls: [String] = []
         var arguments: [[String]] = []
+        var blockQUIC: [Bool?] = []
         var handle: (any TPWSHandle)?
         var port = 0
         var connectionLost: (@Sendable () -> Void)?
@@ -19,9 +20,20 @@ nonisolated final class FakeHelperClient: HelperCalling {
     private let state = Mutex(State())
     private let folders = HelperArguments.allowedFolders(home: NSHomeDirectory())
 
-    init() {}
+    /// Which helper it stands for: 1 is one from before QUIC blocking.
+    let protocolVersion: Int
 
-    /// Every call so far, oldest first: "start", "stop", "status", "cleanUp".
+    /// Every start fails with this, as when pfctl refuses the rules.
+    private let startError: String?
+
+    init(protocolVersion: Int = HelperInfo.protocolVersion, startError: String? = nil) {
+        self.protocolVersion = protocolVersion
+        self.startError = startError
+    }
+
+    /// What every start asked for, oldest first; nil is version 1's start.
+    var startedBlockQUIC: [Bool?] { state.withLock { $0.blockQUIC } }
+    /// Every call so far, oldest first: "version", "start", "stop", "status", "cleanUp".
     var calls: [String] { state.withLock { $0.calls } }
     /// The arguments of every start, oldest first.
     var startedArguments: [[String]] { state.withLock { $0.arguments } }
@@ -32,12 +44,23 @@ nonisolated final class FakeHelperClient: HelperCalling {
         state.withLock { $0.connectionLost = handler }
     }
 
-    func startTransparent(port: Int, arguments: [String]) async -> String? {
+    func version() async -> Int? {
+        state.withLock {
+            $0.calls.append("version")
+            return $0.removed ? nil : protocolVersion
+        }
+    }
+
+    func startTransparent(port: Int, arguments: [String], blockQUIC: Bool?) async -> String? {
         state.withLock {
             $0.calls.append("start")
             $0.arguments.append(arguments)
+            $0.blockQUIC.append(blockQUIC)
         }
+        // A real old helper drops the connection on a method it does not know.
+        if blockQUIC != nil, !HelperInfo.canBlockQUIC(version: protocolVersion) { return "The helper did not answer." }
         if state.withLock({ $0.removed }) { return "The helper is not installed." }
+        if let startError { return startError }
         guard TPWSCommand.isValidPort(port) else { return "bad port \(port)" }
         if let problem = HelperArguments.problem(in: arguments, allowedFolders: folders) { return "refused: \(problem)" }
         stopLocal()

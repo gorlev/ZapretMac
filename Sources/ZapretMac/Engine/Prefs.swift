@@ -23,6 +23,8 @@ final class Prefs {
     var verboseLog: Bool { didSet { defaults.set(verboseLog, forKey: "verboseLog") } }
     /// S-081: tpws runs as root in the helper with pf rules, and no proxy setting is used.
     var transparentMode: Bool { didSet { defaults.set(transparentMode, forKey: "transparentMode") } }
+    /// Transparent mode also refuses QUIC (UDP 443), which tpws cannot handle.
+    var blockQUIC: Bool { didSet { defaults.set(blockQUIC, forKey: "blockQUIC") } }
     /// S-104: tpws also listens on the LAN address, so other devices can use it.
     var shareOnNetwork: Bool { didSet { defaults.set(shareOnNetwork, forKey: "shareOnNetwork") } }
     /// S-100: tpws adds sites whose connections keep failing to the automatic list.
@@ -59,6 +61,7 @@ final class Prefs {
         welcomeSeen = Self.welcomeSeen(in: d)
         verboseLog = (d.object(forKey: "verboseLog") as? Bool) ?? true
         transparentMode = d.bool(forKey: "transparentMode")
+        blockQUIC = (d.object(forKey: "blockQUIC") as? Bool) ?? true
         shareOnNetwork = d.bool(forKey: "shareOnNetwork")
         autoHostlist = d.bool(forKey: "autoHostlist")
         let testURL = d.string(forKey: "testURL") ?? "https://discord.com"

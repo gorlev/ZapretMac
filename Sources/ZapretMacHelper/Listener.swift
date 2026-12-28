@@ -59,7 +59,11 @@ final class HelperService: NSObject, ZapretHelperProtocol, Sendable {
     }
 
     func startTransparent(port: Int, arguments: [String], reply: @escaping @Sendable (String?) -> Void) {
-        reply(Transparent.shared.start(port: port, arguments: arguments, home: home, owner: connectionID))
+        startTransparent(port: port, arguments: arguments, blockQUIC: false, reply: reply)
+    }
+
+    func startTransparent(port: Int, arguments: [String], blockQUIC: Bool, reply: @escaping @Sendable (String?) -> Void) {
+        reply(Transparent.shared.start(port: port, arguments: arguments, blockQUIC: blockQUIC, home: home, owner: connectionID))
     }
 
     func stopTransparent(reply: @escaping @Sendable (String?) -> Void) {

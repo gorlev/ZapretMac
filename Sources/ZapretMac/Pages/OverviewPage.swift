@@ -252,7 +252,9 @@ private struct SetupCard: View {
             Divider().padding(.leading, 48)
             if prefs.transparentMode {
                 CardRow(title: "Transparent mode", symbol: "arrow.triangle.branch",
-                        caption: String(localized: "On in Settings > Advanced. Apps need no proxy settings."),
+                        caption: prefs.blockQUIC && model.helper.needsUpdate
+                            ? String(localized: "QUIC is not blocked: the helper needs an update.")
+                            : String(localized: "On in Settings > Advanced. Apps need no proxy settings."),
                         info: .transparentMode) {
                     Button("Settings…") {
                         model.settingsTab = .advanced

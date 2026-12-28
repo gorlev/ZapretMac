@@ -594,6 +594,9 @@ enum SelfTest {
             // written into the automatic file stand in for the sites tpws adds.
             await checkAutoHostlist(model: model)
 
+            // QUIC in Transparent mode
+            await checkBlockQUIC(model: model, helperBinary: helperBinary)
+
             model.turnOff()
             check("turning off stops tpws", model.engine.state == .stopped)
 
@@ -734,6 +737,88 @@ enum SelfTest {
         check("the notice shows once", model.transparentNotice == nil)
         model.turnOn()
         await waitRunning()
+    }
+
+    /// Blocking QUIC in Transparent mode, with a current and an old helper, on fakes.
+    private static func checkBlockQUIC(model: AppModel, helperBinary: URL) async {
+        @MainActor func waitRunning() async {
+            for _ in 0..<80 where model.engine.state != .running { try? await Task.sleep(for: .milliseconds(100)) }
+        }
+        let helper = HelperClient.shared
+        let wasOn = model.engine.isOn
+        model.turnOff()
+
+        let plain = runTool(helperBinary, ["--print-rules", "1088"]).output
+        let blocking = runTool(helperBinary, ["--print-rules", "1088", "--block-quic"]).output
+        check("the helper refuses QUIC only when asked",
+              !plain.contains("udp")
+              && blocking.contains("block return out on !lo0 inet proto udp from any to any port 443 user { >root }")
+              && blocking.contains("block return out on !lo0 inet6 proto udp from any to any port 443 user { >root }"), blocking)
+        check("the helper takes no other text for its rules",
+              runTool(helperBinary, ["--print-rules", "1088", "pass all"]).status == 2)
+
+        let fake = FakeHelperClient()
+        helper.useFake(fake, state: .ready)
+        check("blocking QUIC is on by default", model.prefs.blockQUIC)
+        model.setTransparentMode(true)
+        model.turnOn()
+        await waitRunning()
+        check("Transparent mode asks the helper to block QUIC",
+              model.engine.state == .running && fake.startedBlockQUIC == [true], "\(fake.startedBlockQUIC)")
+        model.setBlockQUIC(false)
+        await waitRunning()
+        check("turning QUIC blocking off while on restarts without it",
+              model.engine.state == .running && fake.isRunning && fake.startedBlockQUIC == [true, false], "\(fake.startedBlockQUIC)")
+        model.setBlockQUIC(true)
+        await waitRunning()
+        check("turning QUIC blocking on while on restarts with it",
+              model.engine.state == .running && fake.startedBlockQUIC == [true, false, true], "\(fake.startedBlockQUIC)")
+        await helper.checkVersion()
+        check("a current helper needs no update", helper.helperVersion == HelperInfo.protocolVersion && !helper.needsUpdate)
+        model.setTransparentMode(false)
+        await waitRunning()
+        model.setBlockQUIC(false)
+        check("without Transparent mode the choice restarts nothing",
+              model.engine.state == .running && fake.count("start") == 3, "\(fake.calls)")
+        model.setBlockQUIC(true)
+        model.turnOff()
+
+        // A helper from before QUIC blocking still runs after an app update.
+        let old = FakeHelperClient(protocolVersion: 1)
+        helper.useFake(old, state: .ready)
+        model.setTransparentMode(true)
+        model.turnOn()
+        await waitRunning()
+        check("Transparent mode starts with an old helper, through the start it knows",
+              model.engine.state == .running && old.isRunning && old.startedBlockQUIC == [nil],
+              "\(model.engine.state), \(old.startedBlockQUIC)")
+        check("the log says an old helper does not block QUIC", model.engine.lines.contains { $0.text.hasPrefix("QUIC is not blocked:") })
+        await helper.checkVersion()
+        check("Settings says an old helper needs an update",
+              helper.needsUpdate && helper.stateTitle == String(localized: "Needs an update") && helper.message == nil, helper.stateTitle)
+        model.turnOff()
+
+        // A helper that does not answer fails with a message instead of hanging.
+        old.remove()
+        model.turnOn()
+        let failed = if case .failed = model.engine.state { true } else { false }
+        check("a helper that does not answer ends in an error", failed && old.count("start") == 1, "\(model.engine.state)")
+
+        // An old helper whose start fails: the error says to update it.
+        helper.useFake(FakeHelperClient(protocolVersion: 1, startError: "pfctl could not load the rules"), state: .ready)
+        model.setTransparentMode(true)
+        model.turnOn()
+        var reason = ""
+        if case .failed(let message) = model.engine.state { reason = message }
+        check("an old helper that cannot start says to update it",
+              reason.contains("older version") && reason.contains("pfctl could not load the rules"), reason)
+
+        model.setTransparentMode(false)
+        helper.setTestState(.notInstalled)
+        if wasOn {
+            model.turnOn()
+            await waitRunning()
+        }
     }
 
     /// S-100: the automatic site list: tpws options, reading the file, and the

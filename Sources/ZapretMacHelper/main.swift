@@ -6,7 +6,8 @@ import ZapretMacKit
 // once the person approves it in System Settings > Login Items.
 //
 //   ZapretMacHelper                     run as the XPC daemon (launchd only)
-//   ZapretMacHelper --print-rules <port> print the pf anchor and tpws command it would use, then exit
+//   ZapretMacHelper --print-rules <port> [--block-quic]
+//                                       print the pf anchor and tpws command it would use, then exit
 //   ZapretMacHelper --validate <args…>   check tpws arguments like the daemon does; exit 0 if allowed
 //   ZapretMacHelper --requirement        print the code requirement it puts on clients
 
@@ -14,12 +15,12 @@ let args = Array(CommandLine.arguments.dropFirst())
 
 switch args.first {
 case "--print-rules":
-    guard args.count == 2, let port = Int(args[1]), (1024...65535).contains(port) else {
-        print("usage: ZapretMacHelper --print-rules <port 1024-65535>")
+    guard args.count == 2 || (args.count == 3 && args[2] == "--block-quic"), let port = Int(args[1]), (1024...65535).contains(port) else {
+        print("usage: ZapretMacHelper --print-rules <port 1024-65535> [--block-quic]")
         exit(2)
     }
     print("anchor: \(HelperInfo.anchor)")
-    print(PFRules.anchorText(port: port), terminator: "")
+    print(PFRules.anchorText(port: port, blockQUIC: args.count == 3), terminator: "")
     print("tpws: \(Paths.tpws.path) \(Transparent.fixedArguments(port: port).joined(separator: " "))")
     exit(0)
 case "--validate":

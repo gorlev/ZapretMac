@@ -6,9 +6,12 @@ import ZapretMacKit
 /// the real root helper; the self-test and snapshots use `FakeHelperClient`.
 /// String results are error messages, nil on success.
 nonisolated protocol HelperCalling: AnyObject, Sendable {
+    /// The running helper's protocol version. Nil when it does not answer.
+    func version() async -> Int?
     /// Starts tpws as root with pf rules. The connection that started it stays
     /// open until `stopTransparent`: when it drops, the helper cleans up.
-    func startTransparent(port: Int, arguments: [String]) async -> String?
+    /// `blockQUIC` is nil for a helper that does not know it (protocol version 1).
+    func startTransparent(port: Int, arguments: [String], blockQUIC: Bool?) async -> String?
     func stopTransparent() async -> String?
     /// Nil when the helper does not answer.
     func status() async -> HelperStatus?
@@ -22,6 +25,10 @@ nonisolated protocol HelperCalling: AnyObject, Sendable {
 /// (--dry-run, --version) never need root and stay local.
 nonisolated struct HelperTPWSRunner: TPWSRunner {
     let caller: any HelperCalling
+    /// Also refuse QUIC, when the helper can.
+    let blockQUIC: Bool
+    /// The longest wait for the helper's version, asked before every start.
+    static let versionLimit: TimeInterval = 3
     /// The longest wait for the helper to start tpws (it waits up to 5 s for the port, then runs pfctl).
     static let startLimit: TimeInterval = 12
     /// The longest wait for the helper to stop tpws, like `TPWSStopPolicy.standard` plus pfctl.
@@ -41,21 +48,31 @@ nonisolated struct HelperTPWSRunner: TPWSRunner {
                output: (@Sendable ([String]) -> Void)?,
                exit: (@Sendable (Int32) -> Void)?) throws -> any TPWSHandle {
         let caller = caller
+        let blockQUIC = blockQUIC
         let port = command.port
         let arguments = command.arguments
         // Engine.start is synchronous; the helper answers on an XPC queue, so
         // waiting here cannot deadlock. The wait is bounded.
-        let reply = Self.wait(Self.startLimit) { await caller.startTransparent(port: port, arguments: arguments) }
-        switch reply {
-        case .none:
+        let reply = Self.wait(Self.versionLimit + Self.startLimit) { () -> (version: Int, error: String?)? in
+            // An older helper may still run after an app update: calling a method
+            // it lacks would drop the connection, so ask first.
+            guard let version = await caller.version() else { return nil }
+            let quic = HelperInfo.canBlockQUIC(version: version) ? blockQUIC : nil
+            return (version, await caller.startTransparent(port: port, arguments: arguments, blockQUIC: quic))
+        }
+        guard case .some(.some(let started)) = reply else {
             throw Failure(message: String(localized: "The helper did not answer."))
-        case .some(.some(let message)):
-            throw Failure(message: message)
-        case .some(.none):
-            break
+        }
+        if let message = started.error {
+            // The helper of 1.0.0 sends pf rules that pfctl refuses; only an update fixes that.
+            guard started.version < HelperInfo.protocolVersion else { throw Failure(message: message) }
+            throw Failure(message: String(localized: "The installed helper is from an older version. Update it in Settings > Advanced. (\(message))"))
         }
         let handle = HelperTPWSHandle(caller: caller, exit: exit)
         output?([String(localized: "Transparent mode: tpws runs as root in ZapretMac's helper, so its output is not shown here.")])
+        if blockQUIC, !HelperInfo.canBlockQUIC(version: started.version) {
+            output?([String(localized: "QUIC is not blocked: the installed helper is from an older version. Update it in Settings > Advanced.")])
+        }
         caller.setConnectionLost { [weak handle] in handle?.ended(code: 1) }
         handle.watch()
         return handle

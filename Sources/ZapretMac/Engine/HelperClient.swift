@@ -40,8 +40,15 @@ final class HelperClient {
         }
     }
 
+    /// The running helper is from an older ZapretMac and cannot block QUIC.
+    /// False until it answered.
+    var needsUpdate: Bool {
+        state == .ready && helperVersion.map { !HelperInfo.canBlockQUIC(version: $0) } == true
+    }
+
     var stateTitle: String {
-        switch state {
+        if needsUpdate { return String(localized: "Needs an update") }
+        return switch state {
         // SMAppService says "not found" for a daemon that was never registered, too.
         case .notInstalled, .notFound: String(localized: "Not installed")
         case .needsApproval: String(localized: "Needs approval in Login Items")
@@ -83,9 +90,9 @@ final class HelperClient {
     /// Asks the running helper for its protocol version. Nil when it does not answer.
     func checkVersion() async {
         guard state == .ready else { helperVersion = nil; return }
-        helperVersion = await Self.call { proxy, done in
-            proxy.version { done($0) }
-        }
+        // Test runs never call the real helper.
+        guard !Store.isOverridden || testState != nil else { return }
+        helperVersion = await caller.version()
         if helperVersion == nil { message = String(localized: "The helper is installed but does not answer.") }
     }
 
@@ -132,6 +139,7 @@ final class HelperClient {
     func useFake(_ fake: any HelperCalling, state: State) {
         guard Store.isOverridden else { return }
         caller = fake
+        helperVersion = nil
         setTestState(state)
     }
 
@@ -162,7 +170,12 @@ nonisolated final class HelperXPC: HelperCalling, @unchecked Sendable {
         lock.withLock { connectionLost = handler }
     }
 
-    func startTransparent(port: Int, arguments: [String]) async -> String? {
+    func version() async -> Int? {
+        guard !isTestRun else { return nil }
+        return await HelperClient.call { helper, done in helper.version { done($0) } }
+    }
+
+    func startTransparent(port: Int, arguments: [String], blockQUIC: Bool?) async -> String? {
         guard !isTestRun else { return Self.testRefusal }
         let connection = HelperClient.makeConnection()
         let id = ObjectIdentifier(connection)
@@ -180,7 +193,11 @@ nonisolated final class HelperXPC: HelperCalling, @unchecked Sendable {
         connection.interruptionHandler = lost
         connection.resume()
         let reply: String?? = await HelperClient.call(on: connection, limit: HelperTPWSRunner.startLimit) { helper, done in
-            helper.startTransparent(port: port, arguments: arguments) { done($0) }
+            if let blockQUIC {
+                helper.startTransparent(port: port, arguments: arguments, blockQUIC: blockQUIC) { done($0) }
+            } else {
+                helper.startTransparent(port: port, arguments: arguments) { done($0) }
+            }
         }
         guard case .some(.none) = reply else {
             connection.invalidate()

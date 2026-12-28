@@ -28,7 +28,7 @@ final class Transparent: @unchecked Sendable {
         }
     }
 
-    func start(port: Int, arguments: [String], home: String, owner: ObjectIdentifier) -> String? {
+    func start(port: Int, arguments: [String], blockQUIC: Bool, home: String, owner: ObjectIdentifier) -> String? {
         guard (1024...65535).contains(port) else { return "bad port \(port)" }
         if let problem = HelperArguments.problem(in: arguments, allowedFolders: HelperArguments.allowedFolders(home: home)) {
             log.error("refused tpws arguments: \(problem, privacy: .public)")
@@ -63,7 +63,8 @@ final class Transparent: @unchecked Sendable {
                 stopLocked()
                 return "tpws did not start listening on port \(port)"
             }
-            if let error = Self.pfctl(["-a", HelperInfo.anchor, "-f", "-"], input: PFRules.anchorText(port: port)).error {
+            let rules = PFRules.anchorText(port: port, blockQUIC: blockQUIC)
+            if let error = Self.pfctl(["-a", HelperInfo.anchor, "-f", "-"], input: rules).error {
                 stopLocked()
                 return "pfctl could not load the rules: \(error)"
             }
@@ -74,7 +75,7 @@ final class Transparent: @unchecked Sendable {
             }
             self.token = token
             saveState()
-            log.info("transparent mode on, port \(port), tpws \(process.processIdentifier)")
+            log.info("transparent mode on, port \(port), tpws \(process.processIdentifier), QUIC \(blockQUIC ? "blocked" : "allowed", privacy: .public)")
             return nil
         }
     }

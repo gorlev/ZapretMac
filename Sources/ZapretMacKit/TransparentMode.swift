@@ -16,7 +16,13 @@ public enum HelperInfo {
     /// The app that may talk to the helper.
     public static let appBundleID = "com.gorlev.zapretmac"
     /// Raised when the XPC protocol changes, so the app can tell an old helper.
-    public static let protocolVersion = 1
+    /// An installed helper keeps running after an app update, until it is
+    /// installed again or the Mac restarts. 2 added `blockQUIC`.
+    public static let protocolVersion = 2
+
+    /// Only call `startTransparent(port:arguments:blockQUIC:reply:)` when this
+    /// is true: an older helper does not know the method.
+    public static func canBlockQUIC(version: Int) -> Bool { version >= 2 }
     /// macOS's own pf.conf loads `rdr-anchor "com.apple/*"` and `anchor "com.apple/*"`,
     /// so a sub-anchor there needs no change to /etc/pf.conf.
     public static let anchor = "com.apple/zapretmac"
@@ -35,19 +41,30 @@ public enum HelperInfo {
 /// and redirected to tpws. tpws runs as root, so its own traffic is exempt
 /// and does not loop. IPv6 traffic goes to tpws on lo0's link-local
 /// address fe80::1 (zapret's `pf_anchor_zapret_v6_tpws`).
+/// pfctl refuses the whole text when an rdr line follows a filter line.
 public enum PFRules {
     public static let defaultPorts = [80, 443]
 
-    public static func anchorText(port: Int, ports: [Int] = defaultPorts) -> String {
+    public static func anchorText(port: Int, ports: [Int] = defaultPorts, blockQUIC: Bool = false) -> String {
         let list = "{" + ports.map(String.init).joined(separator: ",") + "}"
-        return """
+        let tcp = """
         rdr pass on lo0 inet proto tcp from !127.0.0.0/8 to any port \(list) -> 127.0.0.1 port \(port)
-        pass out route-to (lo0 127.0.0.1) inet proto tcp from any to any port \(list) user { >root }
         rdr pass on lo0 inet6 proto tcp from !::1 to any port \(list) -> fe80::1 port \(port)
+        pass out route-to (lo0 127.0.0.1) inet proto tcp from any to any port \(list) user { >root }
         pass out route-to (lo0 fe80::1) inet6 proto tcp from any to any port \(list) user { >root }
 
         """
+        return blockQUIC ? tcp + quicText : tcp
     }
+
+    /// tpws handles TCP only, so QUIC (UDP 443) would go around it. `return`
+    /// answers with ICMP port unreachable, so browsers switch to TCP at once
+    /// instead of waiting for a timeout. Traffic on lo0 is left alone.
+    static let quicText = """
+    block return out on !lo0 inet proto udp from any to any port 443 user { >root }
+    block return out on !lo0 inet6 proto udp from any to any port 443 user { >root }
+
+    """
 }
 
 /// Checks the tpws arguments the app sends to the helper. The helper runs
@@ -195,7 +212,10 @@ public struct HelperStatus: Equatable, Sendable {
 @objc public protocol ZapretHelperProtocol {
     func version(reply: @escaping @Sendable (Int) -> Void)
     func status(reply: @escaping @Sendable (_ running: Bool, _ port: Int, _ pfTokenPresent: Bool, _ tpwsPID: Int32) -> Void)
+    /// Version 1's start, kept for an app older than the helper. Never blocks QUIC.
     func startTransparent(port: Int, arguments: [String], reply: @escaping @Sendable (String?) -> Void)
+    /// Since version 2.
+    func startTransparent(port: Int, arguments: [String], blockQUIC: Bool, reply: @escaping @Sendable (String?) -> Void)
     func stopTransparent(reply: @escaping @Sendable (String?) -> Void)
     /// Removes the anchor, releases pf, and stops tpws. Safe to call any time.
     func cleanUp(reply: @escaping @Sendable (String?) -> Void)
