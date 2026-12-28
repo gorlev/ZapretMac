@@ -18,6 +18,8 @@ final class Prefs {
     var startOnLaunch: Bool { didSet { defaults.set(startOnLaunch, forKey: "startOnLaunch") } }
     /// Closing the window leaves the app in the menu bar. Off: closing it quits.
     var keepInMenuBar: Bool { didSet { defaults.set(keepInMenuBar, forKey: "keepInMenuBar") } }
+    /// The welcome screen was closed once, or the app was in use before it existed.
+    var welcomeSeen: Bool { didSet { defaults.set(welcomeSeen, forKey: "welcomeSeen") } }
     var verboseLog: Bool { didSet { defaults.set(verboseLog, forKey: "verboseLog") } }
     /// S-081: tpws runs as root in the helper with pf rules, and no proxy setting is used.
     var transparentMode: Bool { didSet { defaults.set(transparentMode, forKey: "transparentMode") } }
@@ -54,6 +56,7 @@ final class Prefs {
         useSystemProxy = (d.object(forKey: "systemProxy") as? Bool) ?? !Store.isOverridden
         startOnLaunch = d.bool(forKey: "startOnLaunch")
         keepInMenuBar = (d.object(forKey: "keepInMenuBar") as? Bool) ?? true
+        welcomeSeen = Self.welcomeSeen(in: d)
         verboseLog = (d.object(forKey: "verboseLog") as? Bool) ?? true
         transparentMode = d.bool(forKey: "transparentMode")
         shareOnNetwork = d.bool(forKey: "shareOnNetwork")
@@ -62,6 +65,17 @@ final class Prefs {
         self.testURL = testURL
         finderSites = d.string(forKey: "finderSites") ?? testURL
         globalShortcut = Self.savedShortcut(in: d)
+    }
+
+    /// Versions before the welcome screen saved no answer; their window
+    /// position or choices show that the person already knows the app.
+    static func welcomeSeen(in defaults: UserDefaults) -> Bool {
+        if let saved = defaults.object(forKey: "welcomeSeen") as? Bool { return saved }
+        let seen = ["NSWindow Frame main", "strategy", "scope", "testURL", "systemProxy", "port"]
+            .contains { defaults.object(forKey: $0) != nil }
+        // Saved at once: from now on this launch leaves such traces too.
+        defaults.set(seen, forKey: "welcomeSeen")
+        return seen
     }
 
     /// The shortcut as saved, read straight from the defaults.

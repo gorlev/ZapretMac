@@ -34,8 +34,9 @@ struct ZapretMacApp: App {
         .modelContainer(model.container)
         .defaultSize(width: 1040, height: 720)
         .windowToolbarStyle(.unified)
-        // The app opens in the menu bar only. Snapshot, seed, and self-test runs need the window.
-        .defaultLaunchBehavior(AppDelegate.opensWindow ? .presented : .suppressed)
+        // The app opens in the menu bar only, except on the first launch (the
+        // welcome screen) and in snapshot, seed, and self-test runs.
+        .defaultLaunchBehavior(AppDelegate.isAutomated || model.showWelcome ? .presented : .suppressed)
         .restorationBehavior(.disabled)
         .commands {
             SidebarCommands()
@@ -43,12 +44,15 @@ struct ZapretMacApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("New Strategy…") { model.newStrategy() }
                     .keyboardShortcut("n")
+                    .disabled(model.hasSheet)
                 Button("New Strategy from Clipboard") { model.newStrategyFromClipboard() }
                     .keyboardShortcut("v", modifiers: [.command, .option])
+                    .disabled(model.hasSheet)
                 Button("Add Sites…") { model.requestAddSites() }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                 Button("Add Subscription…") { model.requestAddSubscription() }
                     .keyboardShortcut("n", modifiers: [.command, .option])
+                    .disabled(model.hasSheet)
                 Button("Update All Subscriptions") { model.updateAllSubscriptions() }
                     .keyboardShortcut("u", modifiers: [.command, .option])
             }
@@ -59,6 +63,7 @@ struct ZapretMacApp: App {
                     .keyboardShortcut("t")
                 Button("Find a Strategy…") { model.openFinder() }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
+                    .disabled(model.hasSheet)
                 Divider()
                 Toggle("Use as System Proxy", isOn: Binding(
                     get: { model.prefs.useSystemProxy },
@@ -76,6 +81,14 @@ struct ZapretMacApp: App {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(model.command.commandLine(binary: Engine.binaryURL.path), forType: .string)
                 }
+            }
+            CommandGroup(before: .help) {
+                Button("Welcome to ZapretMac") {
+                    AppDelegate.openMainWindow?()
+                    model.showWelcome = true
+                }
+                .keyboardShortcut("1", modifiers: [.command, .shift])
+                .disabled(model.hasSheet)
             }
             CommandGroup(after: .sidebar) {
                 ForEach(SidebarItem.allCases) { page in
@@ -122,20 +135,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var model: AppModel?
     static var openMainWindow: (() -> Void)?
 
-    /// Automated runs show the window at launch; people get the menu bar item only.
-    static var opensWindow: Bool {
+    /// Snapshot, seed, and self-test runs.
+    static var isAutomated: Bool {
         let env = ProcessInfo.processInfo.environment
         return SelfTest.requested || env["APP_SNAPSHOT"] != nil || env["APP_SEED"] != nil
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let model = Self.model else { return }
-        if Self.opensWindow {
+        if Self.isAutomated {
             // Started from a terminal, the process is not a foreground app yet.
             NSApp.setActivationPolicy(.regular)
             NSApp.activate()
         } else {
             MenuBarMode.start(prefs: model.prefs)
+            if model.showWelcome { MenuBarMode.windowOpened() }
         }
         // The self-test needs no window, so it runs even when macOS does not
         // open one (a locked screen, restored state with no windows).

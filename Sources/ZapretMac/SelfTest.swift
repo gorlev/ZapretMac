@@ -51,6 +51,20 @@ enum SelfTest {
             check("closing another window never quits",
                   !MenuBarMode.closingQuits(windowID: "com_apple_SwiftUI_Settings_window", keepInMenuBar: false))
 
+            // The welcome screen: once for a new person, never for one who used an older version.
+            let suite = "com.gorlev.zapretmac.test.welcome" + Prefs.slotSuffix
+            UserDefaults().removePersistentDomain(forName: suite)
+            if let fresh = UserDefaults(suiteName: suite) {
+                check("a first launch shows the welcome screen", !Prefs.welcomeSeen(in: fresh))
+                fresh.set("0 0 1040 720", forKey: "NSWindow Frame main")
+                check("the welcome screen stays until it is closed", !Prefs.welcomeSeen(in: fresh))
+                fresh.removeObject(forKey: "welcomeSeen")
+                check("an update does not show the welcome screen", Prefs.welcomeSeen(in: fresh))
+            }
+            UserDefaults().removePersistentDomain(forName: suite)
+            model.welcomeClosed()
+            check("closing the welcome screen is remembered", model.prefs.welcomeSeen && !model.showFinder)
+
             // Every built-in strategy is accepted by tpws.
             for preset in Preset.all {
                 let result = await Engine.dryRun(preset.options.arguments)

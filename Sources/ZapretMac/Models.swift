@@ -101,6 +101,10 @@ final class AppModel {
     let shareMonitor = ShareMonitor()
     let finder = StrategyFinder()
     var showFinder = false
+    /// The first-launch screen. Automated runs open it only on request.
+    var showWelcome = !AppDelegate.isAutomated && !Prefs.shared.welcomeSeen
+    /// The welcome screen closes into Find a Strategy.
+    @ObservationIgnored var findAfterWelcome = false
     /// Quick tries the strategies; Thorough runs blockcheck's tpws matrix.
     var finderDepth: ScanDepth = .quick
     /// How often a thorough scan runs each try: 1 or 3 (S-102).
@@ -114,6 +118,8 @@ final class AppModel {
     /// Bumped by the Add Sites command; the Sites page focuses its field.
     var addSitesRequest = 0
     var check: SiteCheck.Result?
+    /// The address `check` is about; the person may have typed another since.
+    var checkedURL: URL?
     var isChecking = false
     /// What kind of block the checked site has, when it did not open directly (S-101).
     var checkDiagnosis: BlockKind?
@@ -536,6 +542,7 @@ final class AppModel {
     func runCheck() {
         guard let url = SiteCheck.url(from: prefs.testURL) else { return }
         isChecking = true
+        checkedURL = url
         check = nil
         checkDiagnosis = nil
         // In Transparent mode tpws is no SOCKS proxy: every fetch already goes through it.
@@ -558,6 +565,23 @@ final class AppModel {
     }
 
     // MARK: - Find a strategy
+
+    /// The window shows one sheet at a time; menu commands wait for it.
+    var hasSheet: Bool { showWelcome || showFinder || showAddSubscription || draft != nil }
+
+    func welcomeClosed() {
+        prefs.welcomeSeen = true
+        guard findAfterWelcome else { return }
+        findAfterWelcome = false
+        let host = SiteCheck.url(from: prefs.testURL)?.host
+        if prefs.defaults.object(forKey: "finderSites") == nil {
+            prefs.finderSites = prefs.testURL
+        } else if !SiteCheck.urls(from: prefs.finderSites).contains(where: { $0.host == host }) {
+            // Keep the sites the person already saved there.
+            prefs.finderSites = prefs.testURL + "\n" + prefs.finderSites
+        }
+        openFinder()
+    }
 
     func openFinder() {
         if SiteCheck.urls(from: prefs.finderSites).isEmpty {

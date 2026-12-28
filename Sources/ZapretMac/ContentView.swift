@@ -19,6 +19,11 @@ struct ContentView: View {
             case .log: LogPage()
             }
         }
+        .sheet(isPresented: $model.showWelcome, onDismiss: model.welcomeClosed) {
+            WelcomeSheet()
+                .environment(model)
+                .themed()
+        }
         .sheet(isPresented: $model.showFinder) {
             FinderSheet()
                 .environment(model)

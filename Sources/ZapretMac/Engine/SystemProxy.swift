@@ -68,6 +68,7 @@ final class SystemProxy {
     }
 
     func restore() async {
+        lastError = nil
         guard let previous = saved else { isApplied = false; return }
         isBusy = true
         defer { isBusy = false }

@@ -387,8 +387,7 @@ private struct CheckCard: View {
                 CheckRow(title: "With ZapretMac", outcome: result.direct)
                     .padding(.top, Space.xs)
                 HStack(alignment: .firstTextBaseline) {
-                    Text(result.direct.isOK ? String(localized: "ZapretMac opens this site in Transparent mode.")
-                                            : String(localized: "Still blocked. Try another strategy."))
+                    Text(result.verdict(transparent: true))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -419,7 +418,7 @@ private struct CheckCard: View {
                     BlockVerdictLine(kind: kind)
                 }
                 HStack(alignment: .firstTextBaseline) {
-                    Text(verdict(result))
+                    Text(result.verdict(transparent: false))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -438,12 +437,20 @@ private struct CheckCard: View {
         .card()
         .gridProbe("check", area: "overview")
     }
+}
 
-    private func verdict(_ r: SiteCheck.Result) -> String {
-        guard let via = r.throughZapret else {
-            return r.direct.isOK ? String(localized: "The site opens without help.") : String(localized: "The site does not open directly.")
+extension SiteCheck.Result {
+    /// What the check says about the site, in one sentence. In Transparent
+    /// mode the direct fetch already went through tpws.
+    func verdict(transparent: Bool) -> String {
+        if transparent {
+            return direct.isOK ? String(localized: "ZapretMac opens this site in Transparent mode.")
+                               : String(localized: "Still blocked. Try another strategy.")
         }
-        switch (r.direct.isOK, via.isOK) {
+        guard let via = throughZapret else {
+            return direct.isOK ? String(localized: "The site opens without help.") : String(localized: "The site does not open directly.")
+        }
+        switch (direct.isOK, via.isOK) {
         case (false, true): return String(localized: "ZapretMac opens this site. The strategy works.")
         case (true, true): return String(localized: "The site opens either way.")
         case (false, false): return String(localized: "Still blocked. Try another strategy.")

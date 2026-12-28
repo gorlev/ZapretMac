@@ -78,6 +78,7 @@ On macOS, using zapret usually means a terminal, config files, and command-line 
 **A real Mac app**
 - SwiftUI on macOS 26, with standard controls, a menu bar item, and full keyboard control: every action has a menu item and a shortcut.
 - Light and dark mode, an accent color you choose, and VoiceOver labels.
+- A welcome screen on the first launch sets things up in three steps.
 - Opens quietly in the menu bar. The Dock icon shows only while a window is open, and closing the window keeps the bypass running (or quits, if you prefer: **Settings → General**).
 - Open at login, and start the bypass when the app opens.
 - No account, no server, no telemetry.

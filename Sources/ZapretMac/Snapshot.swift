@@ -51,6 +51,25 @@ enum Snapshot {
                 }
                 BypassHUD.shared.hide()
             }
+            // The welcome screen, before and after its steps. "welcome" takes only this.
+            if only == nil || only?.contains("extras") == true || only?.contains("welcome") == true {
+                let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
+                for _ in 0..<100 where model.isChecking { try? await Task.sleep(for: .milliseconds(100)) }
+                for state in ["done", "start"] {
+                    if state == "start" { model.turnOff() }
+                    model.showWelcome = true
+                    try? await Task.sleep(for: .seconds(0.8))
+                    for mode in ["light", "dark"] {
+                        NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                        try? await Task.sleep(for: .seconds(0.6))
+                        capture(to: "\(dir)/welcome-\(state)-\(mode).png", window: main?.attachedSheet)
+                    }
+                    model.showWelcome = false
+                    try? await Task.sleep(for: .seconds(0.6))
+                }
+                model.turnOn()
+                try? await Task.sleep(for: .seconds(1))
+            }
             // The menu bar panel, on and off, in a window like the panel's.
             // "menubar" takes only this.
             if only == nil || only?.contains("extras") == true || only?.contains("menubar") == true {
