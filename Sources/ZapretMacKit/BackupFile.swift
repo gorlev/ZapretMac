@@ -40,10 +40,14 @@ public struct Backup: Codable, Equatable, Sendable {
         public var finderSites: String
         public var globalShortcut: GlobalShortcut?
         public var accent: String
+        public var watchStrategy: Bool?
+        public var switchAutomatically: Bool?
+        public var watchSites: String?
 
         public init(port: Int, strategy: String, scope: String, systemProxy: Bool, startOnLaunch: Bool,
                     keepInMenuBar: Bool, verboseLog: Bool, autoHostlist: Bool, checkForUpdates: Bool?,
-                    testURL: String, finderSites: String, globalShortcut: GlobalShortcut?, accent: String) {
+                    testURL: String, finderSites: String, globalShortcut: GlobalShortcut?, accent: String,
+                    watchStrategy: Bool? = nil, switchAutomatically: Bool? = nil, watchSites: String? = nil) {
             self.port = port
             self.strategy = strategy
             self.scope = scope
@@ -57,6 +61,9 @@ public struct Backup: Codable, Equatable, Sendable {
             self.finderSites = finderSites
             self.globalShortcut = globalShortcut
             self.accent = accent
+            self.watchStrategy = watchStrategy
+            self.switchAutomatically = switchAutomatically
+            self.watchSites = watchSites
         }
     }
 
@@ -142,6 +149,7 @@ public struct Backup: Codable, Equatable, Sendable {
         guard s.globalShortcut?.isValid ?? true else { throw refuse("globalShortcut") }
         guard Self.isWebText(s.testURL) else { throw refuse(s.testURL) }
         guard Self.isWebText(s.finderSites) else { throw refuse(s.finderSites) }
+        guard Self.isWebText(s.watchSites ?? "") else { throw refuse(s.watchSites ?? "") }
 
         guard strategies.count <= Self.maxStrategies else { throw refuse("strategies") }
         var ids = Set<UUID>()
@@ -176,6 +184,7 @@ public struct Backup: Codable, Equatable, Sendable {
         if !out.resolves(out.settings.strategy) { out.settings.strategy = "preset:\(Preset.defaultID)" }
         if !Self.isWebText(out.settings.testURL) { out.settings.testURL = "https://discord.com" }
         if !Self.isWebText(out.settings.finderSites) { out.settings.finderSites = out.settings.testURL }
+        if !Self.isWebText(out.settings.watchSites ?? "") { out.settings.watchSites = nil }
         let leftOut = strategies.count - out.strategies.count + subscriptions.count - out.subscriptions.count
             + sites.count - out.sites.count
         return (out, leftOut)

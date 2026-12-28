@@ -75,6 +75,7 @@ struct GeneralSettings: View {
                                                   set: { model.launchAtLogin = $0 }))
             Toggle("Turn the bypass on when ZapretMac opens", isOn: $prefs.startOnLaunch)
         }
+        StrategyWatchSettings()
         Section {
             Toggle("Check for updates automatically", isOn: Binding(get: { prefs.checkForUpdates }, set: { on in
                 prefs.checkForUpdates = on

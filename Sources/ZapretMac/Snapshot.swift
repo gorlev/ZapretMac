@@ -400,6 +400,11 @@ enum Snapshot {
                 model.showDNSSetup = false
                 try? await Task.sleep(for: .seconds(0.6))
             }
+            // The strategy watch: its banner on Overview, its row in the menu bar
+            // panel, and Settings > General. "strategywatch" takes only this.
+            if only == nil || only?.contains("strategywatch") == true {
+                await strategyWatch(model: model, dir: dir, openSettings: openSettings)
+            }
             print("SNAPSHOT done \(dir)")
             // An open sheet refuses terminate, and the run would wait forever.
             for window in NSApp.windows { if let sheet = window.attachedSheet { window.endSheet(sheet) } }
@@ -421,6 +426,77 @@ enum Snapshot {
         if let data = rep.representation(using: .png, properties: [:]) {
             try? data.write(to: URL(fileURLWithPath: path))
             print("SNAPSHOT \(path) (drawn)")
+        }
+    }
+
+    private static func strategyWatch(model: AppModel, dir: String, openSettings: OpenSettingsAction) async {
+        let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
+        for _ in 0..<100 where model.isChecking || model.isDiagnosingCheck { try? await Task.sleep(for: .milliseconds(100)) }
+        model.setTransparentMode(false)
+        if !model.engine.isOn { model.turnOn() }
+        for _ in 0..<50 where model.engine.state != .running { try? await Task.sleep(for: .milliseconds(100)) }
+        let sites = ["discord.com", "x.com"]
+        let current = StrategyWatch.Strategy(id: "preset:a", name: model.activeStrategy.name, arguments: ["--split-pos=1"])
+        let better = StrategyWatch.Strategy(id: "preset:split-disorder", name: "Split + Disorder", arguments: ["--disorder"])
+
+        /// A state machine taken through a confirmed failure of the first site.
+        func outage(works: Bool, transparent: Bool = false, automatic: Bool = false, kind: BlockKind = .dpi) -> StrategyWatch {
+            var watch = StrategyWatch(conditions: .init(switchesAutomatically: automatic, isOn: true, isTransparent: transparent,
+                                                        strategy: current), now: .distantPast)
+            for site in sites { watch.addProof(site, strategy: current) }
+            let now = Date.now
+            _ = watch.tick(candidates: sites, at: now)
+            _ = watch.checked(opened: ["x.com"], at: now)
+            _ = watch.tick(candidates: sites, at: now.addingTimeInterval(60))
+            _ = watch.checked(opened: [], at: now)
+            _ = watch.verified(online: true, kinds: ["discord.com": kind], at: now)
+            var trial = Trial(id: better.id, name: better.name, arguments: [better.flags])
+            trial.finish(with: sites.map { SiteAttempt(site: $0, result: works ? .opens(milliseconds: 90) : .fails("")) })
+            _ = watch.scanned([trial], at: now)
+            return watch
+        }
+        let states = [("found", outage(works: true)), ("nothing", outage(works: false)), ("dns", outage(works: false, kind: .dns)),
+                      ("transparent", outage(works: true, transparent: true)), ("switched", outage(works: true, automatic: true))]
+
+        let panel = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 320, height: 560),
+                             styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        panel.titlebarAppearsTransparent = true
+        panel.titleVisibility = .hidden
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            panel.standardWindowButton(button)?.isHidden = true
+        }
+        let host = NSHostingView(rootView: MenuBarContent().environment(model).modelContainer(model.container).ignoresSafeArea())
+        panel.contentView = host
+
+        for (name, state) in states {
+            model.strategyWatch.showForSnapshot(state, watched: sites)
+            model.sidebar = .overview
+            for mode in ["light", "dark"] {
+                NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                try? await Task.sleep(for: .seconds(0.8))
+                capture(to: "\(dir)/watch-\(name)-\(mode).png", window: main)
+                panel.setContentSize(host.fittingSize)
+                try? await Task.sleep(for: .seconds(0.3))
+                capture(to: "\(dir)/watch-panel-\(name)-\(mode).png", window: panel)
+            }
+        }
+        panel.orderOut(nil)
+
+        // Settings while everything works, right after Check Now.
+        var working = StrategyWatch(conditions: .init(isOn: true, strategy: current), now: .now)
+        _ = working.checkNow(candidates: sites, at: .now)
+        _ = working.checked(opened: Set(sites), at: .now)
+        model.strategyWatch.showForSnapshot(working, watched: sites)
+        model.settingsTab = .general
+        openSettings()
+        try? await Task.sleep(for: .seconds(1))
+        for mode in ["light", "dark"] {
+            NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+            // Opening the page looks the watched sites up again: show the sample ones.
+            model.strategyWatch.showForSnapshot(working, watched: sites)
+            try? await Task.sleep(for: .seconds(0.8))
+            let settings = NSApp.windows.first { $0.isVisible && $0 !== main && !$0.isSheet && $0.frame.width > 300 }
+            capture(to: "\(dir)/watch-settings-\(mode).png", window: settings)
         }
     }
 

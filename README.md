@@ -71,6 +71,7 @@ On macOS, using zapret usually means a terminal, config files, and command-line 
 - **Add blocked sites automatically:** `tpws` adds a site to its own list after a few failed connections. You can review the list, move entries, or clear it.
 
 **See what happens**
+- **Strategy watch** notices when your strategy stops opening your sites, and suggests one that works.
 - **Check a site** opens an address directly and through `tpws`, so you can see whether the strategy helps.
 - **Live log** of `tpws` output, filterable by site or errors, with the exact command to copy.
 - **Statistics:** how long the bypass has been running, connections, and sites seen.
@@ -192,7 +193,7 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 ## Privacy and safety
 
 - **Everything stays on your Mac.** Settings and lists live in `~/Library/Application Support/ZapretMac`. Nothing is sent anywhere, and there are no analytics.
-- **Network requests the app makes itself:** subscription and suggested-list downloads you add; *Check a site* and *Find a Strategy* opening the sites you type; and, for block diagnosis, a DNS-over-HTTPS lookup of those sites (Cloudflare, Google, or Quad9). While **Settings → Advanced** is open, it connects to iana.org, example.com, or example.net to see whether this Mac's DNS lookups are encrypted, and to the DNS provider you choose when you set one up. Once a day it asks GitHub's public API for the newest version, with nothing about you in the request; turn this off in **Settings → General**.
+- **Network requests the app makes itself:** subscription and suggested-list downloads you add; *Check a site* and *Find a Strategy* opening the sites you type; and, for block diagnosis, a DNS-over-HTTPS lookup of those sites (Cloudflare, Google, or Quad9). While **Settings → Advanced** is open, it connects to iana.org, example.com, or example.net to see whether this Mac's DNS lookups are encrypted, and to the DNS provider you choose when you set one up. While the bypass is on, the strategy watch opens one or two sites you have checked before about every 30 minutes, and when one stops opening, it also opens iana.org, looks the site up over DNS-over-HTTPS, and tries your strategies on it; turn it off in **Settings → General**. Once a day it asks GitHub's public API for the newest version, with nothing about you in the request; turn this off in **Settings → General**.
 - **Your system is put back.** The previous proxy setting is restored when the bypass stops, the app quits, or on the next launch after a crash. Transparent mode's `pf` rules are removed the same way.
 - **`tpws` is built from source.** It is compiled from the vendored zapret sources during the build; the repository contains no prebuilt binaries.
 

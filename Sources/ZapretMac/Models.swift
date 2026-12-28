@@ -101,6 +101,8 @@ final class AppModel {
     let shareMonitor = ShareMonitor()
     let finder = StrategyFinder()
     let updates = UpdateChecker(defaults: Prefs.shared.defaults)
+    /// Notices when the strategy stops opening the person's sites.
+    let strategyWatch = StrategyWatcher()
     var showFinder = false
     /// The first-launch screen. Automated runs open it only on request.
     var showWelcome = !AppDelegate.isAutomated && !Prefs.shared.welcomeSeen
@@ -157,6 +159,7 @@ final class AppModel {
             if !Store.isOverridden { Notifier.post(title: String(localized: "ZapretMac stopped"), body: reason) }
         }
         startShareMonitor()
+        strategyWatch.model = self
     }
 
     private var context: ModelContext { container.mainContext }
@@ -188,6 +191,12 @@ final class AppModel {
 
     func customStrategies() -> [CustomStrategy] {
         (try? context.fetch(FetchDescriptor<CustomStrategy>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+    }
+
+    /// Every built-in strategy, then the person's own.
+    var savedStrategies: [(id: String, name: String, arguments: [String])] {
+        Preset.all.map { (id: "preset:\($0.id)", name: $0.name, arguments: $0.options.arguments) }
+            + customStrategies().map { (id: $0.selectionID, name: $0.name, arguments: $0.options.arguments) }
     }
 
     /// The chosen strategy's name and flags. Falls back to the default preset
@@ -562,10 +571,14 @@ final class AppModel {
         let transparent = engine.state == .running && prefs.transparentMode
         checkTransparent = transparent
         let resolver = finder.resolver
+        let flags = activeStrategy.arguments
         Task {
             let result = await SiteCheck.run(url, port: port)
             check = result
             isChecking = false
+            if let via = transparent ? result.direct : result.throughZapret, flags == activeStrategy.arguments {
+                strategyWatch.siteChecked(url, opened: via.isOK)
+            }
             // In Transparent mode even the diagnosis would go through tpws.
             guard !result.direct.isOK, !transparent, let host = url.host else { return }
             isDiagnosingCheck = true
@@ -618,9 +631,7 @@ final class AppModel {
         finderDepth = depth
         switch depth {
         case .quick:
-            var list = Preset.all.map { (id: "preset:\($0.id)", name: $0.name, arguments: $0.options.arguments) }
-            list += customStrategies().map { (id: $0.selectionID, name: $0.name, arguments: $0.options.arguments) }
-            finder.start(urls: urls, strategies: list, depth: .quick)
+            finder.start(urls: urls, strategies: savedStrategies, depth: .quick)
         case .thorough:
             let list = ScanPlan.tries(for: first).map { (id: $0.id, name: $0.name, arguments: $0.arguments) }
             finder.start(urls: urls, strategies: list, depth: .thorough, timeout: 6, repeats: finderRepeats)

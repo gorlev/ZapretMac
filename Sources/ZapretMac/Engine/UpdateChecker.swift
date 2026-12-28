@@ -39,7 +39,7 @@ final class UpdateChecker {
         guard !Store.isOverridden else { return }
         Notifier.post(title: String(localized: "ZapretMac \(release.version) is available"),
                       body: String(localized: "Open ZapretMac to see what is new."),
-                      identifier: "zapretmac.update")
+                      id: Notifier.updateID)
     }
     /// When GitHub last answered. An unanswered try is repeated within the hour.
     @ObservationIgnored private(set) var lastAnswer: Date?

@@ -13,6 +13,7 @@ struct OverviewPage: View {
                 if model.updates.available != nil {
                     UpdateLink()
                 }
+                StrategyBanner()
                 StatsRow()
                 SetupCard()
                 CheckCard()

@@ -608,12 +608,124 @@ enum SelfTest {
             // Shortcuts actions
             await checkShortcutActions(model: model)
 
+            // The strategy watch, on fake sites and its own clock.
+            await checkStrategyWatch(model: model)
+
             model.turnOff()
             check("turning off stops tpws", model.engine.state == .stopped)
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }
+    }
+
+    /// Runs the strategy watch on the running bypass with a fake network:
+    /// an outage, the suggestion, the switch, an automatic switch and back.
+    private static func checkStrategyWatch(model: AppModel) async {
+        let watch = model.strategyWatch
+        let prefs = model.prefs
+        let before = (prefs.strategyID, prefs.scope, prefs.testURL, prefs.finderSites)
+        let host = "watched.example"
+        var time = Date.now
+        var opens = true, online = true
+        var asked = 0, scans = 0, withdrawn = 0
+        var notified: [StrategyWatch.Notice] = []
+        let old = Preset.all[0], better = Preset.all[1]
+        watch.probe = .init(open: { urls, _ in asked += 1; return urls.map { _ in opens } },
+                            isOnline: { online },
+                            diagnose: { _ in .dpi },
+                            scan: { urls in
+                                scans += 1
+                                return model.savedStrategies.map { saved in
+                                    var trial = Trial(id: saved.id, name: saved.name, arguments: saved.arguments)
+                                    let works = saved.id == "preset:\(better.id)"
+                                    trial.finish(with: urls.map { SiteAttempt(site: $0.host ?? "", result: works ? .opens(milliseconds: 9) : .fails("Timed out")) })
+                                    return trial
+                                }
+                            },
+                            notify: { notified.append($0) }, withdraw: { withdrawn += 1 }, now: { time })
+        func running() async {
+            for _ in 0..<100 where model.engine.state != .running { try? await Task.sleep(for: .milliseconds(100)) }
+            watch.sync()
+        }
+        /// Moves the clock to the next step and lets its answer arrive.
+        func advance() async {
+            time = watch.machine.nextWake ?? time.addingTimeInterval(60)
+            watch.tick()
+            for _ in 0..<100 {
+                switch watch.machine.phase {
+                case .idle, .waiting: return
+                default: try? await Task.sleep(for: .milliseconds(20))
+                }
+            }
+        }
+
+        check("watching the strategy is on at first, and switching by itself is off", prefs.watchStrategy && !prefs.switchAutomatically)
+        prefs.scope = .allSites
+        prefs.testURL = host
+        prefs.finderSites = host
+        prefs.strategyID = "preset:\(old.id)"
+        model.turnOn()
+        await running()
+        await advance()
+        check("a site that never opened is not opened in the background", asked == 0 && watch.watched.isEmpty, "\(asked) \(watch.watched)")
+
+        watch.checkNow()
+        for _ in 0..<100 where watch.isAnswering { try? await Task.sleep(for: .milliseconds(20)) }
+        check("checking now opens the site and starts watching it",
+              asked == 1 && watch.watched == [host] && watch.notice == .working(sites: [host]), "\(asked) \(String(describing: watch.notice))")
+        await advance()
+        check("the answer goes away", watch.notice == nil)
+
+        opens = false
+        online = false
+        await advance()
+        await advance()
+        check("no internet is not reported", asked == 3 && scans == 0 && notified.isEmpty && watch.notice == nil, "\(asked) \(scans) \(notified)")
+        online = true
+        await advance()
+        check("one failure is not reported", notified.isEmpty && watch.notice == nil)
+        await advance()
+        let next = StrategyWatch.Strategy(id: "preset:\(better.id)", name: better.name, arguments: better.options.arguments)
+        check("a confirmed failure suggests the strategy that works", scans == 1 && watch.notice == .found(sites: [host], strategy: next)
+              && notified == [.found(sites: [host], strategy: next)], "\(scans) \(notified)")
+        check("nothing switches by itself", prefs.strategyID == "preset:\(old.id)")
+        await advance()
+        check("the same outage is reported once", notified.count == 1 && scans == 1)
+
+        watch.use(next)
+        await running()
+        check("Switch uses the suggested strategy and clears the banner",
+              prefs.strategyID == next.id && watch.notice == nil && withdrawn > 0 && model.engine.state == .running)
+
+        // The automatic switch, back to the first strategy and forward again.
+        model.choose(strategy: "preset:\(old.id)")
+        await running()
+        prefs.switchAutomatically = true
+        watch.sync()
+        await advance()
+        await advance()
+        await running()
+        let switched = if case .switched(_, let from, let to) = watch.notice { from.id == "preset:\(old.id)" && to == next } else { false }
+        check("the automatic switch changes the strategy and says so", switched && prefs.strategyID == next.id && notified.count == 2,
+              "\(String(describing: watch.notice)) \(prefs.strategyID)")
+        watch.goBack()
+        await running()
+        await advance()
+        check("Go Back returns to the old strategy and stays there",
+              prefs.strategyID == "preset:\(old.id)" && watch.notice == nil && notified.count == 2 && scans == 2, "\(prefs.strategyID) \(scans)")
+
+        let askedBefore = asked
+        model.turnOff()
+        watch.sync()
+        await advance()
+        check("nothing is opened while the bypass is off", asked == askedBefore && watch.machine.nextWake == nil && !watch.canCheckNow)
+
+        prefs.switchAutomatically = false
+        watch.probe = nil
+        (prefs.strategyID, prefs.scope, prefs.testURL, prefs.finderSites) = before
+        model.turnOn()
+        for _ in 0..<100 where model.engine.state != .running { try? await Task.sleep(for: .milliseconds(100)) }
     }
 
     private static func checkEncryptedDNS() async {

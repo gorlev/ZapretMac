@@ -19,6 +19,8 @@ struct MenuBarContent: View {
             status
                 .padding(.top, Space.xs)
                 .padding(.bottom, Space.md)
+            StrategyPanelRow()
+                .padding(.horizontal, Space.md)
             settingsCard
                 .padding(.horizontal, Space.md)
             if model.updates.available != nil {

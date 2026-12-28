@@ -77,6 +77,13 @@ struct ZapretMacApp: App {
                 Button("Find a Strategy…") { model.openFinder() }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
                     .disabled(model.hasSheet)
+                Button("Check Strategy Now") {
+                    AppDelegate.openMainWindow?()
+                    model.sidebar = .overview
+                    model.strategyWatch.checkNow()
+                }
+                .keyboardShortcut("k", modifiers: [.command, .shift])
+                .disabled(!model.strategyWatch.canCheckNow)
                 Divider()
                 Toggle("Use as System Proxy", isOn: Binding(
                     get: { model.prefs.useSystemProxy },
@@ -178,6 +185,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.startSubscriptionSchedule()
         model.updates.startSchedule { model.prefs.checkForUpdates }
         model.startHelperWatch()
+        model.strategyWatch.start()
         Task {
             // S-082: no ZapretMac pf rules stay from a force-quit, and Transparent
             // mode falls back to SOCKS when the helper is gone. Then turn on.
@@ -202,6 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         GlobalHotKey.shared.unregister()
+        Self.model?.strategyWatch.stop()
         // In Transparent mode this waits (at most a few seconds) for the helper
         // to remove the pf rules and stop tpws before the app exits.
         Self.model?.engine.stop()

@@ -31,6 +31,12 @@ final class Prefs {
     var shareOnNetwork: Bool { didSet { defaults.set(shareOnNetwork, forKey: "shareOnNetwork") } }
     /// S-100: tpws adds sites whose connections keep failing to the automatic list.
     var autoHostlist: Bool { didSet { defaults.set(autoHostlist, forKey: "autoHostlist") } }
+    /// Open the watched sites now and then, and say when the strategy stops working.
+    var watchStrategy: Bool { didSet { defaults.set(watchStrategy, forKey: "watchStrategy") } }
+    /// Use the strategy that works without asking.
+    var switchAutomatically: Bool { didSet { defaults.set(switchAutomatically, forKey: "switchAutomatically") } }
+    /// The addresses to watch. Empty: the ones the person checks.
+    var watchSites: String { didSet { defaults.set(watchSites, forKey: "watchSites") } }
     /// The provider the encrypted DNS profile is made for.
     var dnsProvider: DNSProvider { didSet { defaults.set(dnsProvider.rawValue, forKey: "dnsProvider") } }
     var testURL: String { didSet { defaults.set(testURL, forKey: "testURL") } }
@@ -69,6 +75,9 @@ final class Prefs {
         blockQUIC = (d.object(forKey: "blockQUIC") as? Bool) ?? true
         shareOnNetwork = d.bool(forKey: "shareOnNetwork")
         autoHostlist = d.bool(forKey: "autoHostlist")
+        watchStrategy = (d.object(forKey: "watchStrategy") as? Bool) ?? true
+        switchAutomatically = d.bool(forKey: "switchAutomatically")
+        watchSites = d.string(forKey: "watchSites") ?? ""
         dnsProvider = DNSProvider(rawValue: d.string(forKey: "dnsProvider") ?? "") ?? .cloudflare
         let testURL = d.string(forKey: "testURL") ?? "https://discord.com"
         self.testURL = testURL

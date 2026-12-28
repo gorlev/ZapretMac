@@ -25,7 +25,9 @@ extension AppModel {
                             keepInMenuBar: prefs.keepInMenuBar, verboseLog: prefs.verboseLog,
                             autoHostlist: prefs.autoHostlist, checkForUpdates: prefs.checkForUpdates,
                             testURL: prefs.testURL, finderSites: prefs.finderSites,
-                            globalShortcut: prefs.globalShortcut, accent: ThemeStore.shared.themeID),
+                            globalShortcut: prefs.globalShortcut, accent: ThemeStore.shared.themeID,
+                            watchStrategy: prefs.watchStrategy, switchAutomatically: prefs.switchAutomatically,
+                            watchSites: prefs.watchSites),
             strategies: customStrategies().map { .init(id: $0.uuid, name: $0.name, commandLine: $0.commandLine) },
             sites: (domains(excluded: false) + domains(excluded: true))
                 .map { .init(domain: $0.domain, excluded: $0.isExcluded, enabled: $0.isEnabled) },
@@ -151,6 +153,9 @@ extension AppModel {
         prefs.verboseLog = settings.verboseLog
         prefs.autoHostlist = settings.autoHostlist
         prefs.checkForUpdates = settings.checkForUpdates ?? prefs.checkForUpdates
+        prefs.watchStrategy = settings.watchStrategy ?? prefs.watchStrategy
+        prefs.switchAutomatically = settings.switchAutomatically ?? prefs.switchAutomatically
+        prefs.watchSites = settings.watchSites ?? prefs.watchSites
         prefs.testURL = settings.testURL
         prefs.finderSites = settings.finderSites
         ThemeStore.shared.themeID = settings.accent
