@@ -10,6 +10,9 @@ struct MenuBarContent: View {
     @Environment(\.openSettings) private var openSettings
     @Query(sort: \CustomStrategy.createdAt) private var custom: [CustomStrategy]
 
+    /// Wide enough for the Sites row with its title and both choices in Turkish.
+    static let width: CGFloat = 340
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -30,7 +33,7 @@ struct MenuBarContent: View {
             }
             footer
         }
-        .frame(width: 320)
+        .frame(width: Self.width)
         .themed()
         .gridArea("menubar", inset: Space.md)
     }
@@ -86,16 +89,7 @@ struct MenuBarContent: View {
                 .frame(maxWidth: 176, alignment: .trailing)
             }
             Divider().padding(.leading, Space.section + Space.sm)
-            row("globe", String(localized: "Sites"), dropsTitle: true) {
-                Picker("Sites", selection: Binding(get: { model.prefs.scope },
-                                                   set: { model.prefs.scope = $0; model.restartIfRunning() })) {
-                    Text("All Sites").tag(Scope.allSites)
-                    Text("My List").tag(Scope.listOnly)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-            }
+            sitesRow
             if !model.prefs.transparentMode {
                 Divider().padding(.leading, Space.section + Space.sm)
                 row("point.3.connected.trianglepath.dotted", String(localized: "System proxy")) {
@@ -108,6 +102,33 @@ struct MenuBarContent: View {
             }
         }
         .background(.quinary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    /// The segmented choice where it fits next to the row's name, else a
+    /// pop-up menu (German and other long languages).
+    private var sitesRow: some View {
+        ViewThatFits(in: .horizontal) {
+            row("globe", String(localized: "Sites")) {
+                scopePicker
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+            }
+            row("globe", String(localized: "Sites")) {
+                scopePicker
+                    .pickerStyle(.menu)
+                    .tint(Palette.accentText)
+                    .fixedSize()
+            }
+        }
+    }
+
+    private var scopePicker: some View {
+        Picker("Sites", selection: Binding(get: { model.prefs.scope },
+                                           set: { model.prefs.scope = $0; model.restartIfRunning() })) {
+            Text("All Sites").tag(Scope.allSites)
+            Text("My List").tag(Scope.listOnly)
+        }
+        .labelsHidden()
     }
 
     private var footer: some View {
@@ -143,24 +164,14 @@ struct MenuBarContent: View {
         .padding(.vertical, Space.md)
     }
 
-    /// One row of the card. `dropsTitle`: when the control is too wide (the
-    /// Sites choice in German), the icon alone names the row.
-    private func row<Control: View>(_ symbol: String, _ title: String, dropsTitle: Bool = false,
+    /// One row of the card: its icon, its name, and the control.
+    private func row<Control: View>(_ symbol: String, _ title: String,
                                     @ViewBuilder control: () -> Control) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Space.md) {
-                rowIcon(symbol)
-                Text(title).fixedSize()
-                Spacer(minLength: Space.sm)
-                control()
-            }
-            if dropsTitle {
-                HStack(spacing: Space.md) {
-                    rowIcon(symbol).help(title)
-                    Spacer(minLength: 0)
-                    control()
-                }
-            }
+        HStack(spacing: Space.md) {
+            rowIcon(symbol)
+            Text(title).fixedSize()
+            Spacer(minLength: Space.sm)
+            control()
         }
         .padding(.horizontal, Space.md)
         .frame(minHeight: 40)

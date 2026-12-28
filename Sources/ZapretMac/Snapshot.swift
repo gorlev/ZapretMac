@@ -107,7 +107,7 @@ enum Snapshot {
             // The menu bar panel, on and off, in a window like the panel's.
             // "menubar" takes only this.
             if only == nil || only?.contains("extras") == true || only?.contains("menubar") == true {
-                let panel = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 320, height: 480),
+                let panel = NSWindow(contentRect: NSRect(x: 200, y: 200, width: MenuBarContent.width, height: 480),
                                      styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
                 panel.titlebarAppearsTransparent = true
                 panel.titleVisibility = .hidden
@@ -136,7 +136,7 @@ enum Snapshot {
                         NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
                         try? await Task.sleep(for: .seconds(0.6))
                         host.layoutSubtreeIfNeeded()
-                        panel.setContentSize(NSSize(width: 320, height: host.intrinsicContentSize.height > 0 ? host.intrinsicContentSize.height : host.fittingSize.height))
+                        panel.setContentSize(NSSize(width: MenuBarContent.width, height: host.intrinsicContentSize.height > 0 ? host.intrinsicContentSize.height : host.fittingSize.height))
                         capture(to: "\(dir)/menubar-\(state)-\(mode).png", window: panel)
                     }
                 }
@@ -466,7 +466,7 @@ enum Snapshot {
         model.sidebar = .overview
         await both("overview") { main }
         let host = NSHostingView(rootView: MenuBarContent().environment(model).modelContainer(model.container))
-        let panel = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 320, height: 480), styleMask: [.titled], backing: .buffered, defer: false)
+        let panel = NSWindow(contentRect: NSRect(x: 200, y: 200, width: MenuBarContent.width, height: 480), styleMask: [.titled], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
         panel.contentView = host
         panel.setContentSize(host.fittingSize)
@@ -532,7 +532,7 @@ enum Snapshot {
         let states = [("found", outage(works: true)), ("nothing", outage(works: false)), ("dns", outage(works: false, kind: .dns)),
                       ("transparent", outage(works: true, transparent: true)), ("switched", outage(works: true, automatic: true))]
 
-        let panel = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 320, height: 560),
+        let panel = NSWindow(contentRect: NSRect(x: 200, y: 200, width: MenuBarContent.width, height: 560),
                              styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
         panel.titlebarAppearsTransparent = true
         panel.titleVisibility = .hidden

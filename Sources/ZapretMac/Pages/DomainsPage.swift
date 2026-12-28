@@ -20,8 +20,13 @@ struct DomainsPage: View {
     private var siteEntries: [DomainEntry] { entries.filter { !$0.isAddress } }
     private var addressEntries: [DomainEntry] { entries.filter(\.isAddress) }
     private var subscriptions: [ListSubscription] { allSubscriptions.filter { $0.isExcluded == showExcluded } }
-    /// S-100: the sites tpws added by itself, under Sites to Unblock only.
-    private var showsAuto: Bool { !showExcluded && model.showsAutoSites }
+    /// S-100: the sites tpws added by itself, under Sites to Unblock only. The
+    /// empty section shows only while tpws can add to it (My list, not
+    /// Transparent mode); sites already added stay listed.
+    private var showsAuto: Bool {
+        !showExcluded && (!model.autoSites.isEmpty
+            || model.prefs.autoHostlist && model.prefs.scope == .listOnly && model.autoHostlistAvailable)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -114,7 +119,7 @@ struct DomainsPage: View {
                 Text("\(model.autoSites.count) sites")
                     .monospacedDigit()
                 Button("Clear All") { model.clearAutoSites() }
-                    .buttonStyle(.link)
+                    .modifier(AccentLink())
                     .disabled(model.autoSites.isEmpty)
                     .help("Remove every automatically added site. Undo with Command-Z")
             }
@@ -128,21 +133,19 @@ struct DomainsPage: View {
         Button("Delete", role: .destructive) { model.deleteAutoSites([site]) }
     }
 
-    /// The switch for the automatic list and one line on what it does now.
+    /// The switch for the automatic list and one line on what it does. Only
+    /// with My list: All sites already changes every site.
     private var autoToggle: some View {
-        HStack(spacing: Space.sm) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
             Toggle("Add blocked sites automatically", isOn: Binding(get: { model.prefs.autoHostlist },
                                                                      set: { model.setAutoHostlist($0) }))
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .disabled(!model.autoHostlistAvailable)
+                .fixedSize()
             Text(autoNote)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
-            if model.autoHostlistAvailable, model.prefs.autoHostlist, model.prefs.scope == .allSites {
-                Button("Use My List") { model.prefs.scope = .listOnly; model.restartIfRunning() }
-                    .buttonStyle(.link)
-            }
             Spacer(minLength: 0)
         }
         .font(.callout)
@@ -150,9 +153,6 @@ struct DomainsPage: View {
 
     private var autoNote: String {
         if !model.autoHostlistAvailable { return String(localized: "Not available in Transparent mode yet.") }
-        if model.prefs.scope == .allSites {
-            return String(localized: "Works with My list. All sites already changes every site, so there is nothing to add.")
-        }
         return String(localized: "tpws adds a site after \(TPWSCommand.AutoHostlist.defaultFailThreshold) failed connections within a minute.")
     }
 
@@ -228,7 +228,7 @@ struct DomainsPage: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: Space.sm) {
+        VStack(alignment: .leading, spacing: Space.md) {
             HStack(spacing: Space.sm) {
                 TextField("Add sites", text: $input,
                           prompt: Text(showExcluded ? String(localized: "Add a site or IP range never to touch, like mybank.com") : String(localized: "Add sites or IP addresses, like youtube.com 203.0.113.0/24")))
@@ -240,37 +240,63 @@ struct DomainsPage: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(isEmpty(IPRanges.route(input)))
             }
-            HStack(spacing: Space.xs) {
-                if let note {
-                    Text(note).foregroundStyle(Palette.accentText)
-                } else if showExcluded {
-                    Text("Sites here always go straight through, whatever the strategy.")
-                        .foregroundStyle(.secondary)
-                } else if model.prefs.scope == .allSites {
-                    Text("The bypass is on for all sites now. This list is used when Sites is set to My list.")
-                        .foregroundStyle(.secondary)
-                    Button("Use My List") { model.prefs.scope = .listOnly; model.restartIfRunning() }
-                        .buttonStyle(.link)
-                } else {
-                    Text("Only these sites go through the bypass. Subdomains are included.")
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text("\(siteEntries.count) sites")
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                if !addressEntries.isEmpty {
-                    Text("\(addressEntries.count) IP addresses")
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-            }
-            .font(.callout)
-            if !showExcluded { autoToggle }
+            statusLine
+            if !showExcluded && model.prefs.scope == .listOnly { autoToggle }
         }
         .padding(.horizontal, Space.margin)
         .padding(.vertical, Space.md)
         .gridArea("domains-header", inset: Space.md)
+    }
+
+    /// What the list on screen does now, and how many entries it has.
+    private var statusLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+            if let note {
+                Text(note).foregroundStyle(Palette.accentText)
+            } else if showExcluded {
+                Text("Sites here always go straight through, whatever the strategy.")
+                    .foregroundStyle(.secondary)
+            } else if model.prefs.scope == .allSites {
+                // The link follows the sentence, or goes under it where the two
+                // do not fit side by side (German).
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                        allSitesNote.fixedSize()
+                        useMyList
+                    }
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        allSitesNote.lineLimit(2)
+                        useMyList
+                    }
+                }
+            } else {
+                Text("Only these sites go through the bypass. Subdomains are included.")
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: Space.sm)
+            HStack(spacing: Space.xs) {
+                Text("\(siteEntries.count) sites")
+                if !addressEntries.isEmpty {
+                    Text(verbatim: "·").accessibilityHidden(true)
+                    Text("\(addressEntries.count) IP addresses")
+                }
+            }
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .fixedSize()
+        }
+        .font(.callout)
+    }
+
+    private var allSitesNote: some View {
+        Text("The bypass is on for all sites now. This list is used when Sites is set to My list.")
+            .foregroundStyle(.secondary)
+    }
+
+    private var useMyList: some View {
+        Button("Use My List") { model.prefs.scope = .listOnly; model.restartIfRunning() }
+            .modifier(AccentLink())
+            .fixedSize()
     }
 
     private func add() {
@@ -290,6 +316,17 @@ struct DomainsPage: View {
         } else {
             model.remove([entry])
         }
+    }
+}
+
+/// A text button in the accent color. The system link style stays blue
+/// whatever the accent is.
+private struct AccentLink: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.borderless)
+            .tint(Palette.accentText)
+            .pointerStyle(.link)
     }
 }
 
