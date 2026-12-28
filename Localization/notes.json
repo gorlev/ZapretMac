@@ -134,7 +134,7 @@
     "Host spelled %@": "Short label inside a generated strategy name; %@ is the spelling, e.g. hoSt.",
     "Host padding %@": "Short label inside a generated strategy name; %@ is a byte count, e.g. 1024.",
     "%@ strategy": "Suggested name for a strategy saved from a scan; %@ is a site, e.g. discord.com.",
-    "%@: %@": "One site's result in a tooltip: site name, then the reason it failed.",
+    "%@: %@": "Status line: the saved network's name, then the strategy in use. Example: 'Home: Split'.",
     "%@: opens in %lld ms": "One site's result in a tooltip: site name opened in so many milliseconds.",
     "Opened %lld of %lld": "Small text on a result row: how many of the tested sites opened, e.g. 'Opened 2 of 3'.",
     "%lld of %lld tried…": "Progress line while strategies are tested, e.g. '12 of 39 tried…'.",
@@ -166,7 +166,10 @@
     "Move %lld Sites to My List": "Undo menu action name (Edit > Undo <this>) after moving automatically added sites. The number is never shown; forms only pick singular/plural.",
     "Move %lld Sites to Never Touch": "Undo menu action name (Edit > Undo <this>). The number is never shown; forms only pick singular/plural.",
     "QR code for %@": "VoiceOver label of a QR code image; %@ is an address like socks5://192.168.1.20:1088.",
-    "Devices on this network can use SOCKS5 %@.": "%@ is an address like 192.168.1.20:1088."
+    "Devices on this network can use SOCKS5 %@.": "%@ is an address like 192.168.1.20:1088.",
+    "Home": "Example name for a saved network: the place where the person lives, not a home page.",
+    "%@: bypass off": "Status line: the saved network's name, then that the bypass is off there.",
+    "Switch": "Button: change to the suggested strategy. A verb."
   },
   "_extra": {
     "Use the strategy ${strategy}": {
@@ -204,6 +207,14 @@
     "Get the bypass status in ${applicationName}": {
       "where": "Sources/ZapretMac/Shortcuts/BypassIntents.swift",
       "note": "Phrase people say to Siri. Keep ${applicationName}. Write what people would really say, all phrases different."
+    },
+    "ZapretMac reads only the name of the Wi-Fi network, to use the settings you saved for it. It never asks for your position and sends nothing.": {
+      "where": "Info.plist.in",
+      "note": "Shown in macOS's own question whether ZapretMac may use your location.",
+      "infoplist": [
+        "NSLocationUsageDescription",
+        "NSLocationWhenInUseUsageDescription"
+      ]
     }
   }
 }

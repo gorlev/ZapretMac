@@ -110,6 +110,13 @@ def write(lang, table, out):
         with open(os.path.join(folder, "AppShortcuts.strings"), "w", encoding="utf-8") as f:
             for k in sorted(phrases):
                 f.write(f'"{esc(k)}" = "{esc(phrases[k])}";\n')
+    # Texts macOS reads from Info.plist, such as the reason for a permission.
+    plist = {name: flat[k] for k, extra in load("notes").get("_extra", {}).items() if k in flat
+             for name in extra.get("infoplist", [])}
+    if plist:
+        with open(os.path.join(folder, "InfoPlist.strings"), "w", encoding="utf-8") as f:
+            for name in sorted(plist):
+                f.write(f'"{name}" = "{esc(plist[name])}";\n')
     entries = []
     for k in sorted(plural):
         lead = "%1$#@n@" if ("%@" in k and "%lld" in k) else "%#@n@"
