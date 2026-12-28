@@ -181,7 +181,7 @@ enum Snapshot {
             if only == nil || only?.contains("extras") == true || only?.contains("networks") == true {
                 await networks(model: model, dir: dir, openSettings: openSettings)
             }
-            // The strategy editor sheet, then Overview with the bypass off.
+            // The strategy editor sheet and Find a Strategy.
             if only == nil || only?.contains("extras") == true {
                 let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
                 for mode in ["light", "dark"] {
@@ -218,14 +218,6 @@ enum Snapshot {
                 model.finderDepth = .quick
                 model.showFinder = false
                 try? await Task.sleep(for: .seconds(0.6))
-                model.turnOff()
-                model.check = nil
-                for mode in ["light", "dark"] {
-                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
-                    model.sidebar = .overview
-                    try? await Task.sleep(for: .seconds(0.8))
-                    capture(to: "\(dir)/overview-off-\(mode).png")
-                }
             }
             // S-107: the strategy editor's Advanced section with the remaining
             // tpws options set. "editor-advanced" takes only this.
@@ -272,6 +264,25 @@ enum Snapshot {
                 model.finderDepth = .quick
                 model.showFinder = false
                 try? await Task.sleep(for: .seconds(0.6))
+            }
+            // Overview before any site check, with the bypass on and off.
+            if only == nil || only?.contains("overview") == true {
+                for _ in 0..<100 where model.isChecking || model.isDiagnosingCheck { try? await Task.sleep(for: .milliseconds(100)) }
+                let check = model.check
+                model.check = nil
+                model.sidebar = .overview
+                for state in ["off", "idle"] {
+                    if state == "off" { model.turnOff() } else { model.turnOn() }
+                    for _ in 0..<50 where model.engine.state != (state == "off" ? .stopped : .running) {
+                        try? await Task.sleep(for: .milliseconds(100))
+                    }
+                    for mode in ["light", "dark"] {
+                        NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                        try? await Task.sleep(for: .seconds(0.8))
+                        capture(to: "\(dir)/overview-\(state)-\(mode).png")
+                    }
+                }
+                model.check = check
             }
             // S-072: the System proxy caption in PAC mode (My list). Only the
             // preference is shown on; nothing applies the system proxy here.

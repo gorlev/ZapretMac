@@ -8,13 +8,12 @@ struct OverviewPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Space.xxl) {
+            VStack(spacing: Space.xl) {
                 Hero()
                 if model.updates.available != nil {
                     UpdateLink()
                 }
                 StrategyBanner()
-                StatsRow()
                 SetupCard()
                 CheckCard()
                 if !model.engine.recentHosts.isEmpty { RecentSitesCard() }
@@ -22,17 +21,12 @@ struct OverviewPage: View {
             .frame(maxWidth: 640)
             .gridArea("overview", inset: 0)
             .padding(.horizontal, Space.margin)
-            .padding(.vertical, Space.section)
+            // The power button's halo already leaves room above it.
+            .padding(.top, Space.md)
+            .padding(.bottom, Space.margin)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Overview")
-        .toolbar {
-            ToolbarItem {
-                Button(model.engine.isOn ? String(localized: "Turn Off") : String(localized: "Turn On"),
-                       systemImage: model.engine.isOn ? "stop.fill" : "play.fill") { model.toggle() }
-                    .help(model.engine.isOn ? String(localized: "Turn the bypass off (Command-B)") : String(localized: "Turn the bypass on (Command-B)"))
-            }
-        }
     }
 }
 
@@ -42,8 +36,8 @@ private struct Hero: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(spacing: Space.lg) {
-            PowerButton(state: model.engine.state) { model.toggle() }
+        VStack(spacing: Space.sm) {
+            PowerButton(state: model.engine.state, size: 112) { model.toggle() }
             VStack(spacing: Space.xs) {
                 Text(headline)
                     .font(.title.weight(.semibold))
@@ -53,6 +47,15 @@ private struct Hero: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .textSelection(.enabled)
+                if needsProxy {
+                    Button("Use as System Proxy") {
+                        model.prefs.useSystemProxy = true
+                        model.systemProxyChanged()
+                    }
+                    .tint(Palette.accentText)
+                    .disabled(model.proxy.isBusy)
+                    .padding(.vertical, Space.xs)
+                }
                 NetworkLine()
                 // S-104: the address other devices use while sharing.
                 if model.engine.state == .running, let shared = model.sharedProxyText {
@@ -61,6 +64,7 @@ private struct Hero: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
+                if model.engine.state == .running { StatsLine().padding(.top, Space.xs) }
             }
             if let error = model.proxy.lastError {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -74,6 +78,16 @@ private struct Hero: View {
 
     private var failed: Bool { if case .failed = model.engine.state { true } else { false } }
 
+    /// Running, but no app is sent through the bypass unless the user set the
+    /// address by hand.
+    private var needsProxy: Bool {
+        model.engine.state == .running && !model.prefs.transparentMode && !model.prefs.useSystemProxy
+    }
+
+    private var proxyHint: String {
+        String(localized: "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:\(String(model.prefs.port)).")
+    }
+
     private var headline: String {
         switch model.engine.state {
         case .stopped: String(localized: "Bypass is off")
@@ -85,7 +99,7 @@ private struct Hero: View {
 
     private var subline: String {
         // S-082: Transparent mode turned itself off; say why once.
-        if let notice = model.transparentNotice, !failed { return notice }
+        if let notice = model.transparentNotice, !failed { return needsProxy ? "\(notice) \(proxyHint)" : notice }
         return switch model.engine.state {
         case .stopped:
             String(localized: "Click the switch to open blocked sites with \(model.activeStrategy.name).")
@@ -93,8 +107,10 @@ private struct Hero: View {
             String(localized: "Starting tpws on port \(String(model.prefs.port)).")
         case .running where model.prefs.transparentMode:
             String(localized: "Every app's web traffic now goes through \(model.activeStrategy.name). No proxy settings needed.")
+        case .running where needsProxy:
+            proxyHint
         case .running:
-            model.prefs.useSystemProxy && model.proxy.isApplied
+            model.proxy.isApplied
                 ? (model.proxyMode == .pac
                     ? String(localized: "The sites in your list now go through \(model.activeStrategy.name); other sites connect directly.")
                     : String(localized: "Every app that uses the system proxy now goes through \(model.activeStrategy.name)."))
@@ -109,12 +125,12 @@ private struct Hero: View {
 /// menu bar panel. Rings, glow, and symbol scale with `size`.
 struct PowerButton: View {
     let state: Engine.State
-    var size: CGFloat = 148
+    let size: CGFloat
     let action: () -> Void
     @State private var hovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 1 at the Overview size.
+    /// The rings, glow, and symbol are drawn for a 148 pt button.
     private var scale: CGFloat { size / 148 }
 
     var body: some View {
@@ -171,55 +187,43 @@ struct PowerButton: View {
 
 // MARK: - Stats
 
-private struct StatsRow: View {
+/// Uptime and counts on one quiet line, while the bypass runs.
+private struct StatsLine: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        HStack(spacing: Space.md) {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                StatTile(title: "Running for", symbol: "clock",
-                         value: model.engine.startedAt.map { Uptime.format(context.date.timeIntervalSince($0)) } ?? "—")
+        HStack(spacing: Space.sm) {
+            item("Running for") {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    Text(model.engine.startedAt.map { Uptime.format(context.date.timeIntervalSince($0)) } ?? "—")
+                }
             }
             // In Transparent mode tpws runs inside the helper and its output,
             // which these counts come from, is not seen.
-            StatTile(title: "Connections", symbol: "arrow.left.arrow.right",
-                     value: counting ? model.engine.connections.formatted() : "—", help: countHelp)
-            StatTile(title: "Sites seen", symbol: "globe",
-                     value: counting ? model.engine.hostsSeen.count.formatted() : "—", help: countHelp)
+            if !model.prefs.transparentMode {
+                separator
+                item("Connections") { Text(model.engine.connections.formatted()) }
+                separator
+                item("Sites seen") { Text(model.engine.hostsSeen.count.formatted()) }
+            }
         }
-        .gridProbe("stats", area: "overview")
-    }
-
-    private var counting: Bool { model.engine.isOn && !model.prefs.transparentMode }
-
-    private var countHelp: String {
-        model.prefs.transparentMode
-            ? String(localized: "Transparent mode: tpws runs as root in ZapretMac's helper, so its output is not shown here.")
-            : ""
-    }
-}
-
-private struct StatTile: View {
-    let title: LocalizedStringKey
-    let symbol: String
-    let value: String
-    var help: String = ""
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
-            Label(title, systemImage: symbol)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.title2.weight(.semibold))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Space.lg)
-        .card()
+        .font(.callout)
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
         .accessibilityElement(children: .combine)
-        .help(help)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    private var separator: some View {
+        Text(verbatim: "·").accessibilityHidden(true)
+    }
+
+    private func item(_ title: LocalizedStringKey, @ViewBuilder value: () -> some View) -> some View {
+        HStack(spacing: Space.xs) {
+            Text(title)
+            value()
+        }
     }
 }
 
@@ -265,6 +269,7 @@ private struct SetupCard: View {
                         model.settingsTab = .advanced
                         openSettings()
                     }
+                    .tint(Palette.accentText)
                     .help("Open Settings > Advanced")
                 }
             } else {
@@ -318,6 +323,7 @@ struct StrategyMenu: View {
         } label: {
             Text(activeName)
         }
+        .tint(Palette.accentText)
         .fixedSize()
     }
 
@@ -343,7 +349,7 @@ private struct CardRow<Control: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: Space.xs) {
                     Text(title).font(.body.weight(.medium))
-                    if let info { info }
+                    if let info { info.tint(Palette.accentText) }
                 }
                 Text(caption)
                     .font(.caption)
@@ -422,7 +428,7 @@ private struct CheckCard: View {
                     }
                     .font(.callout)
                 } else if let kind = model.checkDiagnosis {
-                    BlockVerdictLine(kind: kind)
+                    BlockVerdictLine(kind: kind).tint(Palette.accentText)
                 }
                 HStack(alignment: .firstTextBaseline) {
                     Text(result.verdict(transparent: false))
@@ -431,6 +437,7 @@ private struct CheckCard: View {
                     Spacer()
                     if !(result.throughZapret?.isOK ?? result.direct.isOK) {
                         Button("Find a Strategy…") { model.openFinder() }
+                            .tint(Palette.accentText)
                             .help("Try every strategy on this site (Shift-Command-T)")
                     }
                 }
