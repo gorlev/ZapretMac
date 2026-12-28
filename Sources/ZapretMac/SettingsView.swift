@@ -26,7 +26,9 @@ struct SettingsView: View {
             switch tab {
             case .general: GeneralSettings()
             case .appearance: AppearanceSettings()
-            case .advanced: AdvancedSettings()
+            case .advanced:
+                AdvancedSettings()
+                EncryptedDNSSettings()
             case .about: AboutSettings()
             }
         }

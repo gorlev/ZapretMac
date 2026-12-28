@@ -596,6 +596,8 @@ enum SelfTest {
 
             // QUIC in Transparent mode
             await checkBlockQUIC(model: model, helperBinary: helperBinary)
+            // Encrypted DNS: a valid profile per provider, never opened in test runs.
+            await checkEncryptedDNS()
 
             model.turnOff()
             check("turning off stops tpws", model.engine.state == .stopped)
@@ -603,6 +605,30 @@ enum SelfTest {
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }
+    }
+
+    private static func checkEncryptedDNS() async {
+        for provider in DNSProvider.allCases {
+            do {
+                try await EncryptedDNSSetup.openProfile(for: provider)
+                let url = Store.directory.appending(path: DNSProfile.fileName)
+                let lint = runTool(URL(fileURLWithPath: "/usr/bin/plutil"), ["-lint", url.path])
+                let server = runTool(URL(fileURLWithPath: "/usr/bin/plutil"),
+                                     ["-extract", "PayloadContent.0.DNSSettings.ServerURL", "raw", url.path])
+                check("the \(provider.name) DNS profile is a valid property list", lint.status == 0, lint.output)
+                check("the \(provider.name) DNS profile names its server",
+                      server.output.trimmingCharacters(in: .whitespacesAndNewlines) == provider.serverURL.absoluteString, server.output)
+            } catch {
+                check("the \(provider.name) DNS profile is written", false, error.localizedDescription)
+            }
+        }
+        // Encrypted for this one connection only: macOS reports it as encrypted.
+        var answered = false
+        for provider in DNSProvider.allCases where !answered { answered = await EncryptedDNSSetup.answers(provider) }
+        check("a lookup over HTTPS is recognized as encrypted", answered)
+        let first = await EncryptedDNSSetup.status()
+        let second = await EncryptedDNSSetup.status()
+        check("checking DNS encryption again gives the same answer", first != .unknown && first == second, "\(first) \(second)")
     }
 
     /// S-101 S-102: the block diagnosis with real DNS over HTTPS (and a fake

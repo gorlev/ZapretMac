@@ -137,6 +137,8 @@ final class AppModel {
     var autoSites: [String] = []
     /// Checks once an hour whether a subscription is a day old.
     @ObservationIgnored var subscriptionTimer: Timer?
+    /// The encrypted DNS steps, a sheet on the Settings window.
+    var showDNSSetup = false
     /// Settings reopens on the last tab. Test and snapshot runs leave it alone.
     var settingsTab: SettingsTab = SettingsTab(rawValue: UserDefaults.standard.string(forKey: "settings.tab") ?? "") ?? .general {
         didSet { if !Store.isOverridden { UserDefaults.standard.set(settingsTab.rawValue, forKey: "settings.tab") } }

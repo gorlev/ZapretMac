@@ -77,6 +77,8 @@ struct ZapretMacApp: App {
                 Button("Clear Automatically Added Sites") { model.clearAutoSites() }
                     .disabled(model.autoSites.isEmpty)
                 Divider()
+                EncryptedDNSButton(model: model)
+                    .keyboardShortcut("e", modifiers: [.command, .option])
                 Button("Copy tpws Command") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(model.command.commandLine(binary: Engine.binaryURL.path), forType: .string)

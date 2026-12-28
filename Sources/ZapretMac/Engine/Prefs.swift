@@ -29,6 +29,8 @@ final class Prefs {
     var shareOnNetwork: Bool { didSet { defaults.set(shareOnNetwork, forKey: "shareOnNetwork") } }
     /// S-100: tpws adds sites whose connections keep failing to the automatic list.
     var autoHostlist: Bool { didSet { defaults.set(autoHostlist, forKey: "autoHostlist") } }
+    /// The provider the encrypted DNS profile is made for.
+    var dnsProvider: DNSProvider { didSet { defaults.set(dnsProvider.rawValue, forKey: "dnsProvider") } }
     var testURL: String { didSet { defaults.set(testURL, forKey: "testURL") } }
     /// The sites Find a Strategy tries, one per line or separated by spaces or commas.
     var finderSites: String { didSet { defaults.set(finderSites, forKey: "finderSites") } }
@@ -64,6 +66,7 @@ final class Prefs {
         blockQUIC = (d.object(forKey: "blockQUIC") as? Bool) ?? true
         shareOnNetwork = d.bool(forKey: "shareOnNetwork")
         autoHostlist = d.bool(forKey: "autoHostlist")
+        dnsProvider = DNSProvider(rawValue: d.string(forKey: "dnsProvider") ?? "") ?? .cloudflare
         let testURL = d.string(forKey: "testURL") ?? "https://discord.com"
         self.testURL = testURL
         finderSites = d.string(forKey: "finderSites") ?? testURL

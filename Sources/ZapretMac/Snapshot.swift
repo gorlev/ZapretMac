@@ -335,6 +335,37 @@ enum Snapshot {
                     capture(to: "\(dir)/settings-advanced-old-helper-\(mode).png", window: settings)
                 }
             }
+            // Encrypted DNS: Overview with a DNS block and its button, then the
+            // setup steps on the Settings window. "encrypteddns" takes only this.
+            if only == nil || only?.contains("encrypteddns") == true {
+                let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
+                for _ in 0..<100 where model.isChecking || model.isDiagnosingCheck { try? await Task.sleep(for: .milliseconds(100)) }
+                let diagnosis = model.checkDiagnosis
+                model.checkDiagnosis = .dns
+                model.sidebar = .overview
+                try? await Task.sleep(for: .seconds(0.8))
+                // The check card is below the fold.
+                scrollToEnd(main?.contentView)
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/overview-dns-\(mode).png", window: main)
+                }
+                model.checkDiagnosis = diagnosis
+                model.settingsTab = .advanced
+                openSettings()
+                try? await Task.sleep(for: .seconds(1))
+                let settings = NSApp.windows.first { $0.isVisible && $0 !== main && !$0.isSheet && $0.frame.width > 300 }
+                model.showDNSSetup = true
+                try? await Task.sleep(for: .seconds(1))
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/encrypteddns-\(mode).png", window: settings?.attachedSheet)
+                }
+                model.showDNSSetup = false
+                try? await Task.sleep(for: .seconds(0.6))
+            }
             print("SNAPSHOT done \(dir)")
             // An open sheet refuses terminate, and the run would wait forever.
             for window in NSApp.windows { if let sheet = window.attachedSheet { window.endSheet(sheet) } }

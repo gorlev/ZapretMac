@@ -342,6 +342,7 @@ private struct TLSMarks: View {
 struct BlockVerdictLine: View {
     let kind: BlockKind
     var sites: [String] = []
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
@@ -349,19 +350,25 @@ struct BlockVerdictLine: View {
                 .foregroundStyle(color)
                 .frame(width: 16)
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(kind.message)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !sites.isEmpty {
-                    Text(verbatim: sites.joined(separator: ", "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    Text(kind.message)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !sites.isEmpty {
+                        Text(verbatim: sites.joined(separator: ", "))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                if kind == .dns {
+                    EncryptedDNSButton(model: model)
+                        .controlSize(.small)
                 }
             }
             Spacer(minLength: 0)
         }
         .font(.callout)
-        .accessibilityElement(children: .combine)
     }
 
     private var color: AnyShapeStyle {
