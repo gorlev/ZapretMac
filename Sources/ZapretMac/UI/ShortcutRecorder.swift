@@ -28,6 +28,7 @@ struct ShortcutRecorder: View {
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.borderless)
+                .tint(Palette.accentText)
                 .foregroundStyle(.secondary)
                 .help("Remove the shortcut")
             }

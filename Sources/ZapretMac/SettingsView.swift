@@ -348,9 +348,10 @@ struct AboutSettings: View {
             // The licenses of zapret and Sparkle, put together by build.sh.
             if let licenses = Bundle.main.url(forResource: "Acknowledgements", withExtension: "txt") {
                 Button("Open Source Licenses") { NSWorkspace.shared.open(licenses) }
-                    .buttonStyle(.link)
             }
         }
+        .buttonStyle(.borderless)
+        .tint(Palette.accentText)
         Section {
             Button("Problem Report…") { model.openReport() }
                 .disabled(model.hasSheet)

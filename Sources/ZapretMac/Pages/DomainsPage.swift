@@ -392,6 +392,7 @@ private struct SubscriptionRow: View {
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
+                .tint(Palette.accentText)
                 .help("Download this list again")
             }
             Group {
@@ -438,6 +439,7 @@ private struct AutoSiteRow: View {
             Button("Move to My List", systemImage: "plus.circle") { model.moveAutoSites([site], excluded: false) }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
+                .tint(Palette.accentText)
                 .help("Keep this site in My list")
             Menu {
                 Button("Move to Never Touch") { model.moveAutoSites([site], excluded: true) }

@@ -15,6 +15,7 @@ struct EncryptedDNSSettings: View {
             Picker("DNS provider", selection: $prefs.dnsProvider) {
                 ForEach(DNSProvider.allCases) { Text(verbatim: $0.name).tag($0) }
             }
+            .tint(Palette.accentText)
             if status != .unknown {
                 LabeledContent("DNS lookups") {
                     Label(status == .encrypted ? String(localized: "Encrypted") : String(localized: "Not encrypted"),

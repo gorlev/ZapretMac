@@ -16,6 +16,7 @@ struct InfoButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.borderless)
+        .tint(Palette.accentText)
         .help(text)
         .accessibilityLabel(title)
         .popover(isPresented: $shown, arrowEdge: .bottom) {

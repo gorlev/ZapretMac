@@ -170,11 +170,13 @@ private struct NetworkSheet: View {
                             Text("Deleted strategy").tag(String?.some(id))
                         }
                     }
+                    .tint(Palette.accentText)
                     Picker("Bypass", selection: $draft.bypass) {
                         Text("Don't change").tag(NetworkBypass.leave)
                         Text("Turn on").tag(NetworkBypass.on)
                         Text("Turn off").tag(NetworkBypass.off)
                     }
+                    .tint(Palette.accentText)
                 } header: {
                     Text(draft.editing == nil ? String(localized: "Add This Network") : String(localized: "Edit Network"))
                 }

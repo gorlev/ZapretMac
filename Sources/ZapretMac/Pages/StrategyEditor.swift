@@ -83,11 +83,13 @@ struct StrategyEditor: View {
                     Picker("Disorder applies to", selection: $draft.options.disorderScope) {
                         scopeOptions
                     }
+                    .tint(Palette.accentText)
                     .disabled(!draft.options.disorder)
                     .help("Send pieces out of order for every protocol, or only for HTTP or only for TLS. Turn on disorder under Splitting first.")
                     Picker("Out-of-band byte applies to", selection: $draft.options.oobScope) {
                         scopeOptions
                     }
+                    .tint(Palette.accentText)
                     .disabled(!draft.options.oob)
                     .help("Add the out-of-band byte for every protocol, or only for HTTP or only for TLS. Turn on oob under Splitting first.")
                     TextField("Out-of-band byte value", text: $draft.options.oobData, prompt: Text(verbatim: "0x00"))

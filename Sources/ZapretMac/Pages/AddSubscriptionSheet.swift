@@ -30,10 +30,12 @@ struct AddSubscriptionSheet: View {
                         Text("Sites").tag(ListKind.domains)
                         Text("IP Addresses").tag(ListKind.addresses)
                     }
+                    .tint(Palette.accentText)
                     Picker("Add to", selection: $excluded) {
                         Text("Sites to Unblock").tag(false)
                         Text("Never Touch").tag(true)
                     }
+                    .tint(Palette.accentText)
                 } footer: {
                     Group {
                         if kind == .domains {
@@ -161,6 +163,7 @@ private struct SuggestionRow: View {
                     .labelStyle(.iconOnly)
             }
             .buttonStyle(.borderless)
+            .tint(Palette.accentText)
             .help(list.source.absoluteString)
         }
     }

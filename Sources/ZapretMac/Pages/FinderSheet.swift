@@ -36,6 +36,7 @@ struct FinderSheet: View {
                                 Text("Once").tag(1)
                                 Text("3 times").tag(3)
                             }
+                            .tint(Palette.accentText)
                             .fixedSize()
                             .help("A try works only if it opens the site every time. Three times catches filters that answer unreliably.")
                         }
