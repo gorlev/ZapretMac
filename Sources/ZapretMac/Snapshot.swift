@@ -422,6 +422,32 @@ enum Snapshot {
             if only == nil || only?.contains("strategywatch") == true {
                 await strategyWatch(model: model, dir: dir, openSettings: openSettings)
             }
+            // The Problem Report sheet, and its button in Settings > About. "report" takes only this.
+            if only == nil || only?.contains("extras") == true || only?.contains("report") == true {
+                let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
+                for _ in 0..<100 where model.isChecking || model.isDiagnosingCheck { try? await Task.sleep(for: .milliseconds(100)) }
+                model.openReport()
+                try? await Task.sleep(for: .seconds(1.5))
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/report-\(mode).png", window: main?.attachedSheet)
+                }
+                try? await ProblemReport.current(model).makeText()
+                    .write(toFile: "\(dir)/report.txt", atomically: true, encoding: .utf8)
+                model.showReport = false
+                try? await Task.sleep(for: .seconds(0.6))
+                model.settingsTab = .about
+                openSettings()
+                try? await Task.sleep(for: .seconds(1))
+                let settings = NSApp.windows.first { $0.isVisible && $0 !== main && !$0.isSheet && $0.frame.width > 300 }
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/report-settings-\(mode).png", window: settings)
+                }
+                settings?.close()
+            }
             print("SNAPSHOT done \(dir)")
             // An open sheet refuses terminate, and the run would wait forever.
             for window in NSApp.windows { if let sheet = window.attachedSheet { window.endSheet(sheet) } }

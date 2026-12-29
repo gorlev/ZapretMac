@@ -32,6 +32,9 @@ enum EncryptedDNSSetup {
 
     // MARK: - Status
 
+    /// What Settings last found; nil until it looked. For a problem report.
+    static var lastStatus: EncryptedDNSStatus?
+
     /// Sites no filter blocks. Several, since a cached answer may not say how it was made.
     nonisolated static let probeHosts = ["iana.org", "example.com", "example.net"]
 

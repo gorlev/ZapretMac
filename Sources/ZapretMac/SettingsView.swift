@@ -330,6 +330,7 @@ struct AdvancedSettings: View {
 }
 
 struct AboutSettings: View {
+    @Environment(AppModel.self) private var model
     @State private var version = "…"
 
     var body: some View {
@@ -344,6 +345,15 @@ struct AboutSettings: View {
         Section {
             Link("zapret on GitHub", destination: URL(string: "https://github.com/bol-van/zapret")!)
             Link("tpws options", destination: URL(string: "https://github.com/bol-van/zapret/blob/master/docs/readme.en.md#tpws")!)
+        }
+        Section {
+            Button("Problem Report…") { model.openReport() }
+                .disabled(model.hasSheet)
+        } header: {
+            Text("Help")
+        } footer: {
+            Text("If ZapretMac does not work for you, this makes a text you can send to the developer.")
+                .foregroundStyle(.secondary)
         }
         .task { version = await Engine.version() }
     }

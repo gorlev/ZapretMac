@@ -34,6 +34,11 @@ struct ContentView: View {
                 .environment(model)
                 .themed()
         }
+        .sheet(isPresented: $model.showReport) {
+            ProblemReportSheet()
+                .environment(model)
+                .themed()
+        }
         .sheet(item: $model.draft) { draft in
             StrategyEditor(draft: draft)
                 .environment(model)

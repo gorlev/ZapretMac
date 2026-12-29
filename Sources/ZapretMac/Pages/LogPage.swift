@@ -86,13 +86,17 @@ struct LogPage: View {
                         .disabled(visible.isEmpty)
                     Button("Copy tpws Command") { copy(model.engine.commandLine) }
                         .disabled(model.engine.commandLine.isEmpty)
+                    Divider()
+                    Button("Problem Report…") { model.openReport() }
+                        .disabled(model.hasSheet)
                 } label: {
                     Label("Copy", systemImage: "document.on.document")
                 } primaryAction: {
+                    // The menu also has Problem Report, so it works with an empty log.
+                    guard !visible.isEmpty else { return }
                     copy(visible.map(\.text).joined(separator: "\n"))
                 }
                 .help("Copy the lines shown. Hold for the tpws command")
-                .disabled(visible.isEmpty && model.engine.commandLine.isEmpty)
             }
             ToolbarItem {
                 Button("Clear", systemImage: "trash") { model.engine.clearLog() }

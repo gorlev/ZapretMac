@@ -113,6 +113,9 @@ struct ZapretMacApp: App {
                 }
                 .keyboardShortcut("1", modifiers: [.command, .shift])
                 .disabled(model.hasSheet)
+                Button("Problem Report…") { model.openReport() }
+                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                    .disabled(model.hasSheet)
             }
             CommandGroup(after: .sidebar) {
                 ForEach(SidebarItem.allCases) { page in

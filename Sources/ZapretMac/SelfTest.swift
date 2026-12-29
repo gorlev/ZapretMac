@@ -617,6 +617,9 @@ enum SelfTest {
             // Plain http:// sites open; other downloads still refuse http.
             await checkPlainHTTP(model: model)
 
+            // Problem Report
+            await checkProblemReport(model: model)
+
             model.turnOff()
             check("turning off stops tpws", model.engine.state == .stopped)
 
@@ -1301,6 +1304,47 @@ enum SelfTest {
         check("with the option off, tpws runs without the automatic list",
               model.engine.state == .running && !model.engine.commandLine.contains("--hostlist-auto"), model.engine.commandLine)
         check("the section hides when the option is off and the list is empty", !model.showsAutoSites)
+    }
+
+    /// A report made while the real tpws runs, with a made-up name in every place that can hold one.
+    private static func checkProblemReport(model: AppModel) async {
+        let saved = (strategy: model.prefs.strategyID, test: model.prefs.testURL, check: model.check, url: model.checkedURL,
+                     diagnosis: model.checkDiagnosis, scope: model.prefs.scope)
+        model.prefs.scope = .listOnly
+        model.addDomains(from: "hidden-site.example 10.66.7.0/24", excluded: false)
+        let own = model.save(StrategyDraft(name: "Hidden name", options: StrategyOptions(
+            arguments: ["--split-pos=2", "--hostlist-exclude-domains=hidden-flag.example"])))
+        model.save(NetworkWatch.Draft(name: "Hidden home", strategy: nil, bypass: .leave, ssid: "Hidden Wifi"))
+        model.prefs.testURL = "https://hidden-check.example/hidden-page"
+        model.checkedURL = URL(string: model.prefs.testURL)
+        model.check = SiteCheck.Result(direct: .failed("Timed out"), throughZapret: .ok(status: 200, milliseconds: 90))
+        model.checkTransparent = false
+        model.checkDiagnosis = .dpi
+        if !model.engine.isOn { model.turnOn() }
+        for _ in 0..<100 where model.engine.state != .running { try? await Task.sleep(for: .milliseconds(100)) }
+
+        let text = await ProblemReport.current(model).makeText()
+        let lower = text.lowercased()
+        let secrets = ["hidden", "10.66", "/users/", "/tmp/", NSUserName().lowercased(), Host.current().localizedName?.lowercased() ?? "hidden"]
+        check("a problem report holds no names", secrets.allSatisfy { !lower.contains($0) },
+              secrets.filter(lower.contains).joined(separator: ", ") + "\n" + text)
+        for part in ["Bypass: on for", "Strategy: custom, --split-pos=2 --hostlist-exclude-domains=site-", "Traffic goes through: SOCKS port only",
+                     "--hostlist=hostlist.txt", "Without the bypass: did not open: Timed out", "Through the bypass: opened in 90 ms (HTTP 200)",
+                     "Kind of block: dpi", "Network rules: 1 saved", "$ tpws --socks"] {
+            check("a problem report says \(part)", text.contains(part), text)
+        }
+
+        model.openReport()
+        check("Problem Report opens one sheet", model.showReport && model.hasSheet)
+        model.showReport = false
+
+        model.networks.saved.filter { $0.ssid == "Hidden Wifi" }.forEach { model.removeNetwork($0.id) }
+        model.remove(model.domains(excluded: false).filter { ["hidden-site.example", "10.66.7.0/24"].contains($0.domain) })
+        model.prefs.scope = saved.scope
+        model.delete(own)
+        model.choose(strategy: saved.strategy)
+        model.prefs.testURL = saved.test
+        (model.check, model.checkedURL, model.checkDiagnosis) = (saved.check, saved.url, saved.diagnosis)
     }
 
     /// The Shortcuts actions' own perform(), on the test store: first with the

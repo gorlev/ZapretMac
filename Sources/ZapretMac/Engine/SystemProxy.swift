@@ -12,6 +12,8 @@ final class SystemProxy {
     private(set) var isApplied = false
     private(set) var isBusy = false
     private(set) var lastError: String?
+    /// The network services last changed. People can rename them, so a problem report takes them out.
+    private(set) var serviceNames: [String] = []
     /// The mode in use while applied.
     private(set) var mode: ProxyMode?
 
@@ -42,6 +44,7 @@ final class SystemProxy {
         defer { isBusy = false }
         lastError = nil
         let services = await Self.services()
+        serviceNames = services
         guard !services.isEmpty else {
             lastError = String(localized: "No active network service found.")
             return
@@ -70,6 +73,7 @@ final class SystemProxy {
     func restore() async {
         lastError = nil
         guard let previous = saved else { isApplied = false; return }
+        serviceNames = Array(previous.keys)
         isBusy = true
         defer { isBusy = false }
         if let error = await Self.runAll(ProxyCommands.restore(previous)) {

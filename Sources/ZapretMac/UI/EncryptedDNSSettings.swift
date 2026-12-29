@@ -40,7 +40,9 @@ struct EncryptedDNSSettings: View {
         }
         .task(id: checks) {
             let new = await EncryptedDNSSetup.status()
-            if !Task.isCancelled { status = new }
+            guard !Task.isCancelled else { return }
+            status = new
+            EncryptedDNSSetup.lastStatus = new
         }
         // The person comes back from System Settings: look again.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in checks += 1 }

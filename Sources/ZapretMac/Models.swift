@@ -142,6 +142,8 @@ final class AppModel {
     var autoSites: [String] = []
     /// Checks once an hour whether a subscription is a day old.
     @ObservationIgnored var subscriptionTimer: Timer?
+    /// The Problem Report sheet.
+    var showReport = false
     /// The encrypted DNS steps, a sheet on the Settings window.
     var showDNSSetup = false
     /// Settings reopens on the last tab. Test and snapshot runs leave it alone.
@@ -595,7 +597,7 @@ final class AppModel {
     // MARK: - Find a strategy
 
     /// The window shows one sheet at a time; menu commands wait for it.
-    var hasSheet: Bool { showWelcome || showFinder || showAddSubscription || draft != nil }
+    var hasSheet: Bool { showWelcome || showFinder || showAddSubscription || showReport || draft != nil }
 
     func welcomeClosed() {
         prefs.welcomeSeen = true
