@@ -11,6 +11,9 @@ import ZapretMacKit
 /// APP_SNAPSHOT_PAGES=all,starred limits the pages. Add "settings" to include Settings.
 /// Add APP_ACCENT=<id> to see the pages in another accent.
 enum Snapshot {
+    /// The page and picture the welcome screen opens with. Set only in a snapshot run.
+    private(set) static var welcome: WelcomeSheet.Sample?
+
     static func runIfRequested(model: AppModel, openSettings: OpenSettingsAction) {
         let env = ProcessInfo.processInfo.environment
         guard let dir = env["APP_SNAPSHOT"], !dir.isEmpty else { return }
@@ -85,16 +88,21 @@ enum Snapshot {
                 }
                 BypassHUD.shared.hide()
             }
-            // The welcome screen, before and after its steps. "welcome" takes only this.
+            // The welcome screen: the animation held at one moment, the still picture
+            // for Reduce Motion, Increase Contrast, and the steps, done and not. "welcome" takes only this.
             if only == nil || only?.contains("extras") == true || only?.contains("welcome") == true {
                 let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
                 for _ in 0..<100 where model.isChecking { try? await Task.sleep(for: .milliseconds(100)) }
-                for state in ["done", "start"] {
+                for state in ["intro", "still", "contrast", "done", "start"] {
                     if state == "start" { model.turnOff() }
+                    welcome = .init(page: ["done", "start"].contains(state) ? .steps : .intro,
+                                    isStill: state == "still", isHighContrast: state == "contrast")
                     model.showWelcome = true
                     try? await Task.sleep(for: .seconds(0.8))
                     for mode in ["light", "dark"] {
                         NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                        // Active before the capture, so the first one has its colors too.
+                        NSApp.activate()
                         try? await Task.sleep(for: .seconds(0.6))
                         capture(to: "\(dir)/welcome-\(state)-\(mode).png", window: main?.attachedSheet)
                     }

@@ -113,6 +113,14 @@ enum Palette {
     static var accentText: Color { ThemeStore.shared.theme.accentText }
     static var onAccent: Color { ThemeStore.shared.theme.onAccent }
     static var heroFill: LinearGradient { ThemeStore.shared.theme.heroFill }
+
+    /// Small text on a flat accent fill. `onAccent` is white for the Mac's own
+    /// accent, which can be yellow: this one looks at how bright the accent is.
+    static func readableOnAccent(in environment: EnvironmentValues) -> Color {
+        let fill = accent.resolve(in: environment)
+        let luminance = 0.2126 * fill.linearRed + 0.7152 * fill.linearGreen + 0.0722 * fill.linearBlue
+        return luminance > 0.3 ? .black : .white
+    }
 }
 
 extension View {

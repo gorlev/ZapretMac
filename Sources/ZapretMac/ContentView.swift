@@ -20,7 +20,7 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $model.showWelcome, onDismiss: model.welcomeClosed) {
-            WelcomeSheet()
+            WelcomeSheet(sample: Snapshot.welcome)
                 .environment(model)
                 .themed()
         }

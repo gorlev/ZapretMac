@@ -1,15 +1,123 @@
 import SwiftUI
 import ZapretMacKit
 
-/// Shown once, on the first launch: route the apps, turn the bypass on, and
-/// try a blocked site. Help > Welcome to ZapretMac opens it again.
+/// Shown once, on the first launch: what ZapretMac does, then three steps that
+/// set it up (route the apps, turn the bypass on, try a blocked site).
+/// Help > Welcome to ZapretMac opens it again.
 struct WelcomeSheet: View {
+    enum Page { case intro, steps }
+
+    /// What a snapshot shows: a page, and how its picture is drawn.
+    struct Sample {
+        var page: Page
+        var isStill = false
+        var isHighContrast = false
+    }
+
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var page: Page
+    @FocusState private var addressFocused: Bool
+    private let sample: Sample?
+
+    init(sample: Sample? = nil) {
+        self.sample = sample
+        _page = State(initialValue: sample?.page ?? .intro)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            ZStack(alignment: .top) {
+                // Both pages are as tall as the steps, so the buttons stay in place.
+                if page == .intro {
+                    stepsPage.hidden().accessibilityHidden(true)
+                    introPage.transition(.opacity)
+                } else {
+                    stepsPage.transition(.opacity)
+                }
+            }
+            Divider()
+            buttons
+                .padding(Space.lg)
+        }
+        .frame(width: 520)
+        .gridArea("welcome")
+        .noInitialFocus()
+        // Quitting must work from the very first screen.
+        .presentationPreventsAppTermination(false)
+    }
+
+    private var buttons: some View {
+        HStack {
+            if page == .intro {
+                Spacer()
+                Button("Not Now") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Continue") { show(.steps) }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+            } else {
+                Button("Back") { show(.intro) }
+                    .keyboardShortcut("[")
+                Spacer()
+                Button("Done") { dismiss() }
+                    .buttonStyle(.borderedProminent)
+                    // In the address field, Return checks the site.
+                    .keyboardShortcut(addressFocused ? nil : .defaultAction)
+                    .background {
+                        // Escape closes too: a button takes one shortcut.
+                        Button("Done") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
+                            .opacity(0)
+                            .accessibilityHidden(true)
+                    }
+            }
+        }
+    }
+
+    private func show(_ next: Page) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
+            page = next
+        } completion: {
+            // VoiceOver starts at the top of the new page.
+            AccessibilityNotification.ScreenChanged().post()
+        }
+    }
+
+    // MARK: - Introduction
+
+    private var introPage: some View {
+        VStack(spacing: 0) {
+            PacketScene(frozen: sample == nil ? nil : PacketScene.sampleMoment, isStill: sample?.isStill ?? false,
+                        isHighContrast: sample?.isHighContrast ?? false)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.vertical, Space.xl)
+                .background(LinearGradient(colors: [Palette.accent.opacity(0.2), Palette.accent.opacity(0)],
+                                           startPoint: .top, endPoint: .bottom))
+            VStack(spacing: Space.sm) {
+                Text("Welcome to ZapretMac")
+                    .font(.largeTitle.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text("Your provider's filter looks for the site's name at the start of a connection. ZapretMac sends that start in pieces, so the filter finds no name and the site opens.")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, Space.section)
+            .padding(.vertical, Space.xxl)
+        }
+    }
+
+    private var stepsPage: some View {
+        VStack(spacing: 0) {
+            Text("Open blocked sites in three steps")
+                .font(.title.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Space.margin)
                 .padding(.vertical, Space.xxl)
             VStack(spacing: 0) {
                 routeStep
@@ -30,36 +138,7 @@ struct WelcomeSheet: View {
             } else {
                 Spacer().frame(height: Space.margin)
             }
-            Divider()
-            HStack {
-                Spacer()
-                Button("Done") { dismiss() }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.cancelAction)
-            }
-            .padding(Space.lg)
         }
-        .frame(width: 520)
-        .gridArea("welcome")
-        .noInitialFocus()
-        // Quitting must work from the very first screen.
-        .presentationPreventsAppTermination(false)
-    }
-
-    private var header: some View {
-        VStack(spacing: Space.sm) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 64, height: 64)
-                .accessibilityHidden(true)
-            Text("Welcome to ZapretMac")
-                .font(.title.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            Text("Open blocked sites in three steps.")
-                .foregroundStyle(.secondary)
-        }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, Space.margin)
     }
 
     // MARK: - Steps
@@ -103,6 +182,7 @@ struct WelcomeSheet: View {
                 HStack(spacing: Space.sm) {
                     TextField("Address", text: $prefs.testURL, prompt: Text("discord.com"))
                         .textFieldStyle(.roundedBorder)
+                        .focused($addressFocused)
                         .onSubmit(check)
                     Button(action: check) {
                         if model.isChecking {

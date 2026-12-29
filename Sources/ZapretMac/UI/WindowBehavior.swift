@@ -16,6 +16,42 @@ extension View {
     func fitsContent(max: CGFloat = 640) -> some View {
         modifier(FitsContent(max: max))
     }
+
+    /// Tells whether any part of the window is on screen: false while it is
+    /// minimized, hidden, on another desktop, or fully covered. Pause
+    /// animations with it.
+    func onWindowVisibility(_ action: @escaping (Bool) -> Void) -> some View {
+        background(VisibilityHook(action: action))
+    }
+}
+
+private struct VisibilityHook: NSViewRepresentable {
+    let action: (Bool) -> Void
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+
+    func updateNSView(_ probe: Probe, context: Context) { probe.action = action }
+
+    final class Probe: NSView {
+        var action: ((Bool) -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            NotificationCenter.default.removeObserver(self)
+            guard let window else { return }
+            NotificationCenter.default.addObserver(self, selector: #selector(report),
+                                                   name: NSWindow.didChangeOcclusionStateNotification, object: window)
+            report()
+        }
+
+        @objc private func report() {
+            // Not during a view update.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let window else { return }
+                action?(window.occlusionState.contains(.visible))
+            }
+        }
+    }
 }
 
 private struct FitsContent: ViewModifier {
