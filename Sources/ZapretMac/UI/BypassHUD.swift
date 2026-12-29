@@ -86,7 +86,7 @@ private struct BypassHUDView: View {
         VStack(spacing: Space.sm) {
             Image(systemName: state.symbol)
                 .font(.system(size: 44, weight: .regular)) // grid: ok symbol point size, not spacing
-                .foregroundStyle(state == .running ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .foregroundStyle(state == .running ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.secondary))
                 .symbolRenderingMode(.hierarchical)
             Text(state.title)
                 .font(.headline)

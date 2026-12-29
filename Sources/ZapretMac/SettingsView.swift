@@ -263,7 +263,7 @@ struct AdvancedSettings: View {
                 .disabled(helper.state != .ready && !model.prefs.transparentMode)
             LabeledContent("Helper") {
                 Label(helper.stateTitle, systemImage: symbol)
-                    .foregroundStyle(helper.state == .ready && !helper.needsUpdate ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(helper.state == .ready && !helper.needsUpdate ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.secondary))
             }
             HStack {
                 if !helper.isRegistered {

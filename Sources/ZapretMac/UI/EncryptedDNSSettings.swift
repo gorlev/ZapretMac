@@ -19,7 +19,7 @@ struct EncryptedDNSSettings: View {
                 LabeledContent("DNS lookups") {
                     Label(status == .encrypted ? String(localized: "Encrypted") : String(localized: "Not encrypted"),
                           systemImage: status == .encrypted ? "lock.fill" : "lock.open")
-                        .foregroundStyle(status == .encrypted ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .foregroundStyle(status == .encrypted ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.secondary))
                 }
                 .help("How macOS made this app's last test lookup. Browsers can have a DNS setting of their own.")
             }
@@ -84,6 +84,7 @@ struct EncryptedDNSSheet: View {
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Open Profile", action: open)
+                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }
         }

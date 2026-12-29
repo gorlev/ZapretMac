@@ -163,6 +163,7 @@ struct FinderSheet: View {
                     finder.stop()
                     dismiss()
                 }
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
             }
             .padding(Space.lg)
@@ -366,7 +367,7 @@ struct BlockVerdictLine: View {
         switch kind {
         case .dns: AnyShapeStyle(.orange)
         case .ip: AnyShapeStyle(.red)
-        case .dpi: AnyShapeStyle(.tint)
+        case .dpi: AnyShapeStyle(Palette.accentText)
         case .none: AnyShapeStyle(.green)
         }
     }

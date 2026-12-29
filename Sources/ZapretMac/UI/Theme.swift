@@ -134,7 +134,19 @@ private struct Themed: ViewModifier {
     private var store = ThemeStore.shared
 
     func body(content: Content) -> some View {
-        content.tint(store.theme.tint)
+        content
+            .buttonStyle(ReadableButtonStyle())
+            .tint(store.theme.tint)
+    }
+}
+
+/// The system's button with accent text that can be read: in dark mode the
+/// plain accent is too dark on a gray button. A filled button says so itself
+/// with `.borderedProminent`, and keeps the plain accent.
+private struct ReadableButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(configuration)
+            .tint(Palette.accentText)
     }
 }
 

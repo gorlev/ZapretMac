@@ -111,7 +111,7 @@ private struct AccentPreview: View {
     private func task(_ title: String, done: Bool, tag: LocalizedStringKey? = nil) -> some View {
         HStack(spacing: Space.sm) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(done ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(done ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.tertiary))
             Text(title)
                 .strikethrough(done)
                 .foregroundStyle(done ? .secondary : .primary)
