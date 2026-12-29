@@ -48,7 +48,7 @@ public struct ReportRedactor {
     private var placeholders: [String: String] = [:]
     private var counts: [Kind: Int] = [:]
     /// The person's own names, the longest first.
-    private let known: [(text: String, kind: Kind)]
+    private let known: [(text: String, folded: String, kind: Kind)]
 
     private let folders: [String]
     private let home: String
@@ -73,7 +73,7 @@ public struct ReportRedactor {
         add(users + parts, .user)
         add(names.names.map(Self.clean).filter { !Self.commonNames.contains($0) }, .name)
         for host in hosts where !Self.local.contains(host) { add([host], Self.kind(of: host)) }
-        known = kinds.map { (text: $0.key, kind: $0.value) }
+        known = kinds.map { (text: $0.key, folded: Self.fold($0.key), kind: $0.value) }
             .sorted { ($0.text.count, $0.text) > ($1.text.count, $1.text) }
         folders = names.folders.map(Self.clean).filter { $0.count > 1 }.sorted { $0.count > $1.count }
         home = Self.clean(names.home)
@@ -173,9 +173,10 @@ public struct ReportRedactor {
     }
 
     private mutating func hideKnown(_ text: inout String) {
-        for (name, kind) in known where text.range(of: name, options: .caseInsensitive) != nil {
+        let folded = Self.fold(text)
+        for (name, plain, kind) in known where folded.contains(plain) {
             // Short names only as whole words, or "on" would match in "connection".
-            let word = NSRegularExpression.escapedPattern(for: name)
+            let word = Self.anySpelling(of: name)
             let pattern = name.count >= 5 ? word : #"(?<![\p{L}\p{N}])"# + word + #"(?![\p{L}\p{N}])"#
             replace(pattern, in: &text, ignoringCase: true) { $0.mark(.hide(kind, $1[0])) }
         }
@@ -383,6 +384,27 @@ public struct ReportRedactor {
     }
 
     // MARK: - Reading words
+
+    /// Lowercase and without accents. The dotless ı has no accent to lose, so it is named.
+    private static func fold(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).replacingOccurrences(of: "ı", with: "i")
+    }
+
+    /// A pattern for a name with or without its accents: "Yılmaz" is also "YILMAZ" and "yilmaz".
+    private static func anySpelling(of name: String) -> String {
+        name.map { character in
+            let plain = fold(String(character))
+            let forms = Set([String(character), plain] + (spellings[plain] ?? []))
+            return forms.count == 1 ? NSRegularExpression.escapedPattern(for: plain)
+                : "(?:" + forms.sorted().map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|") + ")"
+        }.joined()
+    }
+
+    /// Letters people often type without their accent, and the Turkish i, which
+    /// changes case in its own way.
+    private static let spellings: [String: [String]] = [
+        "i": ["i", "ı", "I", "İ"], "s": ["ş"], "g": ["ğ"], "c": ["ç"], "o": ["ö"], "u": ["ü"],
+    ]
 
     /// One line, in one Unicode form, without invisible characters and without marks.
     private static func clean(_ text: String) -> String {

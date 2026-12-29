@@ -215,3 +215,18 @@ private func mac(_ known: inout ReportRedactor.Known) {
     #expect(!report.text().contains("example"))
     #expect(Date.now.timeIntervalSince(start) < 5)
 }
+
+/// The Turkish i changes case in its own way, and people leave accents out.
+@Test func namesInEverySpelling() {
+    func person(_ text: String) -> String {
+        one(text) {
+            $0.users = ["Ayşe Yılmaz"]
+            $0.names = ["Benim İş Stratejim"]
+        }
+    }
+    for name in ["Ayşe Yılmaz", "AYŞE YILMAZ", "ayse yilmaz", "Ayse YILMAZ"] {
+        expect(person("\(name) opened"), "[user] opened")
+    }
+    expect(person("benim iş stratejim failed"), "name-1 failed")
+    expect(person("BENİM İŞ STRATEJİM failed"), "name-1 failed")
+}
