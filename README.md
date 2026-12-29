@@ -146,7 +146,7 @@ There are two ways to get ZapretMac. Both need **macOS 26** (Tahoe) or later, on
 
 ### Option 2: Build from source (all features)
 
-You need **Xcode 26** or later, and an **Apple Development certificate** for Transparent mode. The certificate is free: in Xcode, open **Settings → Accounts**, add your Apple ID, then **Manage Certificates → + → Apple Development**.
+You need **Xcode 27** or later, and an **Apple Development certificate** for Transparent mode. The certificate is free: in Xcode, open **Settings → Accounts**, add your Apple ID, then **Manage Certificates → + → Apple Development**.
 
 There is no Xcode project; ZapretMac is a Swift package with one build script.
 

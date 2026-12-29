@@ -12,7 +12,7 @@ ZapretMac is a front end for zapret's `tpws`. If a strategy itself does not get 
 
 ## Setting up
 
-You need macOS 26 or later and Xcode 26 or later.
+You need macOS 26 or later and Xcode 27 or later.
 
 ```bash
 git clone https://github.com/gorlev/ZapretMac.git
