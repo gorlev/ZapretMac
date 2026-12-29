@@ -120,7 +120,8 @@ final class StrategyFinder {
             let dnsResults = await dns
             guard !Task.isCancelled, run == current else { return }
             direct = zip(hosts, outcomes).map { Direct(site: $0, outcome: $1) }
-            let kinds = await Self.diagnoseAll(dnsResults, opens: outcomes.map(\.isOK), resolver: resolver)
+            let kinds = await Self.diagnoseAll(dnsResults, opens: outcomes.map(\.isOK),
+                                              plainPorts: urls.map(PlainHTTP.port), resolver: resolver)
             guard !Task.isCancelled, run == current else { return }
             diagnoses = zip(hosts, kinds).map { Diagnosis(site: $0, kind: $1) }
             isDiagnosing = false
@@ -167,12 +168,13 @@ final class StrategyFinder {
     }
 
     /// Every site's verdict, all at once, in the given order.
-    @concurrent nonisolated static func diagnoseAll(_ dns: [BlockCheck.DNSResult], opens: [Bool],
+    @concurrent nonisolated static func diagnoseAll(_ dns: [BlockCheck.DNSResult], opens: [Bool], plainPorts: [Int?],
                                                     resolver: @escaping BlockCheck.Resolver) async -> [BlockKind] {
         await withTaskGroup(of: (Int, BlockKind).self) { group in
             for (i, result) in dns.enumerated() {
                 let ok = i < opens.count && opens[i]
-                group.addTask { (i, await BlockCheck.finish(result, opensDirectly: ok, resolver: resolver)) }
+                let port = i < plainPorts.count ? plainPorts[i] : nil
+                group.addTask { (i, await BlockCheck.finish(result, opensDirectly: ok, plainPort: port, resolver: resolver)) }
             }
             var out = [BlockKind](repeating: .dpi, count: dns.count)
             for await (i, kind) in group { out[i] = kind }

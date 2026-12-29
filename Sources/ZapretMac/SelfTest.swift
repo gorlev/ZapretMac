@@ -1,6 +1,7 @@
 import AppIntents
 import AppKit
 import JavaScriptCore
+import Network
 import SwiftData
 import ZapretMacKit
 
@@ -612,6 +613,9 @@ enum SelfTest {
             await checkStrategyWatch(model: model)
             // Settings per network, on made-up networks and a fake tpws
             await checkNetworks(model: model)
+
+            // Plain http:// sites open; other downloads still refuse http.
+            await checkPlainHTTP(model: model)
 
             model.turnOff()
             check("turning off stops tpws", model.engine.state == .stopped)
@@ -1459,6 +1463,58 @@ enum SelfTest {
               "\(quiet.state)")
     }
 
+    /// http:// in the site check and Find a Strategy, and nowhere else.
+    /// Everything runs against a server on this Mac.
+    private static func checkPlainHTTP(model: AppModel) async {
+        let server = LocalSite()
+        guard let port = await server.start(), let base = URL(string: "http://127.0.0.1:\(port)") else {
+            check("the local http server starts", false)
+            return
+        }
+        defer { server.stop() }
+
+        // A name that exists nowhere: macOS would refuse it before looking it up
+        // if the app had no exception for plain HTTP.
+        let nowhere = URL(string: "http://zapretmac-selftest.invalid")!
+        let missing = await SiteCheck.fetch(nowhere, socksPort: nil)
+        check("macOS does not refuse an http address", missing == .failed(String(localized: "Site not found")), "\(missing)")
+
+        let ok = await SiteCheck.fetch(base.appending(path: "ok"), socksPort: nil)
+        check("an http page opens", ok.isOK, "\(ok)")
+        let same = await SiteCheck.fetch(base.appending(path: "same"), socksPort: nil)
+        check("a redirect on the same site still counts as open", same.isOK, "\(same)")
+        let away = await SiteCheck.fetch(base.appending(path: "away"), socksPort: nil)
+        check("a redirect to another site does not count as open",
+              away == .failed(String(localized: "Sent to another site: \("localhost")")), "\(away)")
+
+        // tpws cannot find the name either. Addresses on this Mac skip the proxy,
+        // so a local page would not show what happens through it.
+        let trial = await StrategyFinder.trial(urls: [nowhere], arguments: ["--split-pos=method+2"])
+        let reason: String? = if case .fails(let text) = trial?.sites.first?.result { text } else { nil }
+        check("macOS does not refuse an http address through tpws",
+              reason?.contains("Transport Security") == false, "\(String(describing: trial))")
+
+        let finder = StrategyFinder()
+        finder.resolver = { _ in nil }
+        finder.start(url: base.appending(path: "ok"), strategies: [], depth: .thorough)
+        check("a thorough scan of an http site does not split TLS versions", finder.versions.isEmpty)
+        finder.stop()
+
+        let answers = await BlockCheck.tcpAnswers(ip: "127.0.0.1", port: Int(port))
+        check("the address test of an http site uses its own port", answers)
+
+        let refused = PlainHTTP.Refused().errorDescription
+        let remote = await model.addSubscription(url: URL(string: "http://zapretmac-selftest.invalid/list.txt")!,
+                                                 name: "", excluded: false)
+        check("an http list on the internet is still refused", remote == refused, remote ?? "added")
+        let redirected = await model.addSubscription(url: base.appending(path: "out"), name: "", excluded: false)
+        check("a list that redirects to the internet over http is refused", redirected == refused, redirected ?? "added")
+        var request = URLRequest(url: base.appending(path: "out"))
+        request.timeoutInterval = 3
+        let answer = try? await URLSession.shared.secureData(for: request)
+        check("a secure download never follows a redirect to plain http", answer == nil)
+    }
+
     /// Fetches a URL with no proxy. Status 0 when nothing answers.
     private static func fetchPAC(_ url: URL) async -> (status: Int, type: String, body: String) {
         let configuration = URLSessionConfiguration.ephemeral
@@ -1507,4 +1563,51 @@ enum SelfTest {
         for window in NSApp.windows { if let sheet = window.attachedSheet { window.endSheet(sheet) } }
         NSApp.terminate(nil)
     }
+}
+
+/// A web server on 127.0.0.1 with one page and a few redirects.
+private nonisolated final class LocalSite: Sendable {
+    private let queue = DispatchQueue(label: "ZapretMac.SelfTest.LocalSite")
+    private let listener: NWListener? = {
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        return try? NWListener(using: parameters)
+    }()
+
+    func start() async -> UInt16? {
+        guard let listener else { return nil }
+        listener.newConnectionHandler = { [queue] connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { data, _, _, _ in
+                let request = String(decoding: data ?? Data(), as: UTF8.self)
+                let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? ""
+                let port = listener.port?.rawValue ?? 0
+                let location: String? = switch path {
+                case "/same": "/ok"
+                case "/away": "http://localhost:\(port)/ok"
+                case "/out": "http://zapretmac-selftest.invalid/list.txt"
+                default: nil
+                }
+                let head = location.map { "302 Found\r\nLocation: \($0)" } ?? "200 OK"
+                let answer = "HTTP/1.1 \(head)\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                connection.send(content: Data(answer.utf8), completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+        return await withCheckedContinuation { continuation in
+            listener.stateUpdateHandler = { [listener] state in
+                switch state {
+                case .ready:
+                    listener.stateUpdateHandler = nil
+                    continuation.resume(returning: listener.port?.rawValue)
+                case .failed, .cancelled:
+                    listener.stateUpdateHandler = nil
+                    continuation.resume(returning: nil)
+                default: break
+                }
+            }
+            listener.start(queue: queue)
+        }
+    }
+
+    func stop() { listener?.cancel() }
 }

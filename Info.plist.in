@@ -19,6 +19,8 @@
 <key>NSLocationUsageDescription</key><string>ZapretMac reads only the name of the Wi-Fi network, to use the settings you saved for it. It never asks for your position and sends nothing.</string>
 <key>NSLocationWhenInUseUsageDescription</key><string>ZapretMac reads only the name of the Wi-Fi network, to use the settings you saved for it. It never asks for your position and sends nothing.</string>
 <key>NSHighResolutionCapable</key><true/>
+<!-- The site check opens http:// addresses. Other downloads refuse them in code (PlainHTTP). -->
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>LSUIElement</key><true/>
 </dict></plist>

@@ -86,6 +86,9 @@ enum SiteCheck {
         do {
             let (_, response) = try await session.data(for: request)
             let ms = Int(Date.now.timeIntervalSince(start) * 1000)
+            if let host = PlainHTTP.foreignHost(asked: url, answered: response.url) {
+                return .failed(String(localized: "Sent to another site: \(host)"))
+            }
             return .ok(status: (response as? HTTPURLResponse)?.statusCode ?? 0, milliseconds: ms)
         } catch let error as URLError {
             return .failed(describe(error))

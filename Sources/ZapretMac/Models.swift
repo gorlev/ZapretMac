@@ -584,7 +584,8 @@ final class AppModel {
             // In Transparent mode even the diagnosis would go through tpws.
             guard !result.direct.isOK, !transparent, let host = url.host else { return }
             isDiagnosingCheck = true
-            let kind = await BlockCheck.diagnose(host: host, opensDirectly: false, resolver: resolver)
+            let kind = await BlockCheck.diagnose(host: host, opensDirectly: false, plainPort: PlainHTTP.port(of: url),
+                                                 resolver: resolver)
             // A newer check may have started meanwhile.
             if check == result { checkDiagnosis = kind }
             isDiagnosingCheck = false

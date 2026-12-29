@@ -32,11 +32,12 @@ enum BlockCheck {
 
     nonisolated static let systemResolver: Resolver = { await resolveWithSystem($0) }
 
-    /// The whole diagnosis of one host.
-    @concurrent nonisolated static func diagnose(host: String, opensDirectly: Bool,
+    /// The whole diagnosis of one host. `plainPort` is the port of an http://
+    /// address (`PlainHTTP.port`), nil for https://.
+    @concurrent nonisolated static func diagnose(host: String, opensDirectly: Bool, plainPort: Int? = nil,
                                                  resolver: Resolver = systemResolver) async -> BlockKind {
         let dns = await checkDNS(host: host, resolver: resolver)
-        return await finish(dns, opensDirectly: opensDirectly, resolver: resolver)
+        return await finish(dns, opensDirectly: opensDirectly, plainPort: plainPort, resolver: resolver)
     }
 
     /// Asks the system resolver and every public resolver at the same time.
@@ -52,18 +53,24 @@ enum BlockCheck {
     }
 
     /// The verdict, with the address test when the site failed directly and its DNS looks right.
-    @concurrent nonisolated static func finish(_ dns: DNSResult, opensDirectly: Bool,
+    @concurrent nonisolated static func finish(_ dns: DNSResult, opensDirectly: Bool, plainPort: Int? = nil,
                                                resolver: Resolver = systemResolver) async -> BlockKind {
         var addressAnswers: Bool?
         var controlAnswers: Bool?
         if dns.verdict != .spoofed && !opensDirectly {
             let targets = Array((dns.publicAddresses.isEmpty ? (dns.system ?? []).filter(BlockDiagnosis.isIPv4) : dns.publicAddresses).prefix(2))
             if !targets.isEmpty {
-                async let control = controlSiteAnswers(resolver: resolver)
+                async let control = controlSiteAnswers(plain: plainPort != nil, resolver: resolver)
                 // The site's real address with an unblocked name: blocked only if no address answers.
+                // An http:// site may have nothing on 443, so only its own port is connected to.
                 var any = false
                 await withTaskGroup(of: Bool.self) { group in
-                    for ip in targets { group.addTask { await tlsAnswers(ip: ip, serverName: unblockedHost) } }
+                    for ip in targets {
+                        group.addTask {
+                            if let plainPort { return await tcpAnswers(ip: ip, port: plainPort) }
+                            return await tlsAnswers(ip: ip, serverName: unblockedHost)
+                        }
+                    }
                     for await ok in group where ok { any = true; group.cancelAll() }
                 }
                 addressAnswers = any
@@ -76,10 +83,11 @@ enum BlockCheck {
 
     /// The unblocked site on its own address with its own name: if that fails
     /// too, there is no internet and nothing can be said about the address.
-    @concurrent nonisolated private static func controlSiteAnswers(resolver: Resolver) async -> Bool {
+    @concurrent nonisolated private static func controlSiteAnswers(plain: Bool, resolver: Resolver) async -> Bool {
         var address = await doh(unblockedHost, server: dohServers[0])?.first
         if address == nil { address = await resolver(unblockedHost)?.first(where: BlockDiagnosis.isIPv4) }
         guard let address else { return false }
+        if plain { return await tcpAnswers(ip: address, port: 80) }
         return await tlsAnswers(ip: address, serverName: unblockedHost)
     }
 
@@ -142,7 +150,7 @@ enum BlockCheck {
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url)
         request.setValue("application/dns-message", forHTTPHeaderField: "Accept")
-        guard let (data, response) = try? await session.data(for: request),
+        guard let (data, response) = try? await session.secureData(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return DNSMessage.addresses(in: data)
     }
@@ -160,9 +168,21 @@ enum BlockCheck {
         sec_protocol_options_set_verify_block(tls.securityProtocolOptions, { _, _, complete in complete(true) }, queue)
         let tcp = NWProtocolTCP.Options()
         tcp.connectionTimeout = Int(timeout)
-        let parameters = NWParameters(tls: tls, tcp: tcp)
+        return await answers(ip: ip, port: 443, parameters: NWParameters(tls: tls, tcp: tcp), timeout: timeout, queue: queue)
+    }
+
+    /// Opens a plain TCP connection and sends nothing.
+    nonisolated static func tcpAnswers(ip: String, port: Int, timeout: TimeInterval = 4) async -> Bool {
+        let tcp = NWProtocolTCP.Options()
+        tcp.connectionTimeout = Int(timeout)
+        return await answers(ip: ip, port: UInt16(clamping: port), parameters: NWParameters(tls: nil, tcp: tcp),
+                             timeout: timeout, queue: DispatchQueue(label: "BlockCheck.tcp"))
+    }
+
+    nonisolated private static func answers(ip: String, port: UInt16, parameters: NWParameters,
+                                            timeout: TimeInterval, queue: DispatchQueue) async -> Bool {
         parameters.preferNoProxies = true
-        let connection = NWConnection(host: NWEndpoint.Host(ip), port: 443, using: parameters)
+        let connection = NWConnection(host: NWEndpoint.Host(ip), port: NWEndpoint.Port(integerLiteral: port), using: parameters)
         let done = Mutex(false)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in

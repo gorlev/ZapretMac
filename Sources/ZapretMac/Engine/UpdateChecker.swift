@@ -18,7 +18,7 @@ nonisolated struct GitHubReleaseFetcher: ReleaseFetching {
         request.setValue("en", forHTTPHeaderField: "Accept-Language")
         let session = URLSession(configuration: .ephemeral)
         defer { session.finishTasksAndInvalidate() }
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await session.secureData(for: request)
         return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
     }
 }

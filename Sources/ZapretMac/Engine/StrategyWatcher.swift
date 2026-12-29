@@ -308,8 +308,8 @@ final class StrategyWatcher {
         }, isOnline: {
             guard let url = URL(string: "https://\(BlockCheck.unblockedHost)") else { return false }
             return await SiteCheck.fetch(url, socksPort: nil).isOK
-        }, diagnose: { host in
-            await BlockCheck.diagnose(host: host, opensDirectly: false)
+        }, diagnose: { [weak self] host in
+            await BlockCheck.diagnose(host: host, opensDirectly: false, plainPort: PlainHTTP.port(of: self?.addresses[host]))
         }, scan: { [weak self] urls in
             await self?.scan(urls) ?? []
         }, notify: { notice in

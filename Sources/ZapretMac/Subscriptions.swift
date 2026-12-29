@@ -196,7 +196,7 @@ extension AppModel {
             data = try await Task.detached { try Data(contentsOf: url) }.value
         } else {
             let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-            let (body, response) = try await URLSession.shared.data(for: request)
+            let (body, response) = try await URLSession.shared.secureData(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 throw DownloadError.status(http.statusCode)
             }
