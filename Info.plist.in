@@ -24,7 +24,7 @@
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <!-- In-app updates. SUPublicEDKey is the public half of the release key: the one
      place it lives. Empty: updates only link to the release page. -->
-<key>SUPublicEDKey</key><string></string>
+<key>SUPublicEDKey</key><string>qUw9qFSHBVNW1RgtEBJiaikzgTWfMtGG2f9+m8r12/g=</string>
 <key>SUFeedURL</key><string>https://github.com/gorlev/ZapretMac/releases/latest/download/appcast.xml</string>
 <!-- The app does its own daily check and asks before every update. -->
 <key>SUEnableAutomaticChecks</key><false/>
