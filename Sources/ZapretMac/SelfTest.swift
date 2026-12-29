@@ -969,8 +969,48 @@ enum SelfTest {
         updates.fetcher = FakeReleases(status: 0, body: "", offline: true)
         let offline = await updates.check(announce: true)
         check("being offline is a quiet failure", offline == .failed(.offline) && posted.count == 1, "\(offline)")
+        updates.fetcher = FakeReleases(status: 200, body: #"{"tag_name":"v1.1.0"}"#)
+        _ = await updates.check(announce: false)
+        updates.skipAvailable()
+        _ = await updates.check(announce: true)
+        check("a skipped version stays quiet in the daily check", updates.available == nil)
+        _ = await updates.check(announce: false)
+        check("a skipped version is offered when the person asks", updates.available?.version == "1.1.0")
+        updates.available = nil
         updates.fetcher = nil
         updates.post = post
+        checkInstaller(model: model)
+    }
+
+    /// In-app updates: nothing here downloads or installs. tools/update-test.sh does a real update.
+    private static func checkInstaller(model: AppModel) {
+        let installer = model.updates.installer
+        check("a test run never installs an update", installer.method == .releasePage(.testRun) && !installer.start() && !installer.isActive)
+        check("the app's own signature is readable", CodeSignature.running != .unknown, "\(CodeSignature.running)")
+        let info = Bundle.main.infoDictionary ?? [:]
+        check("the updater never looks or installs by itself, and sends no profile",
+              ["SUEnableAutomaticChecks", "SUAllowsAutomaticUpdates", "SUEnableSystemProfiling", "SUAllowsPackageUpdates"]
+                .allSatisfy { info[$0] as? Bool == false })
+        check("archive and feed must be signed",
+              ["SUVerifyUpdateBeforeExtraction", "SURequireSignedFeed", "SURequireFeedBundleIdentifier"].allSatisfy { info[$0] as? Bool == true })
+        let key = info["SUPublicEDKey"] as? String
+        check("the public key is empty or a real one", key?.isEmpty == true || UpdateInstall.isPublicKey(key), key ?? "missing")
+        let sparkle = Bundle.main.privateFrameworksURL.flatMap { Bundle(url: $0.appending(path: "Sparkle.framework")) }
+        let languages = Set(sparkle?.localizations ?? [])
+        check("the update window speaks every language of the app",
+              languages.isSuperset(of: ["Base", "tr", "de", "es", "it", "fr", "pt-BR", "ru"]), "\(languages.sorted())")
+        let licenses = Bundle.main.url(forResource: "Acknowledgements", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        check("the licenses of zapret and Sparkle ship", licenses.contains("bol-van") && licenses.contains("Andy Matuschak"))
+        let bypassIsOn = installer.bypassIsOn
+        installer.bypassIsOn = { true }
+        installer.saveResume()
+        check("the bypass comes back on after an update, once", installer.takeResume() == true && installer.takeResume() == nil)
+        installer.bypassIsOn = { false }
+        installer.saveResume()
+        check("a bypass that was off stays off after an update", installer.takeResume() == false)
+        installer.saveResume(now: .now - UpdateResume.limit - 1)
+        check("an update that never reopened the app is forgotten", installer.takeResume() == nil)
+        installer.bypassIsOn = bypassIsOn
     }
 
     private nonisolated struct FakeReleases: ReleaseFetching {

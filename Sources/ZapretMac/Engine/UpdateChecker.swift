@@ -23,15 +23,18 @@ nonisolated struct GitHubReleaseFetcher: ReleaseFetching {
     }
 }
 
-/// Looks for a newer version. It only says so: nothing is downloaded or installed.
+/// Looks for a newer version. It only says so: nothing is downloaded or
+/// installed until the person clicks (`UpdateInstaller`, or the release page).
 @Observable
 final class UpdateChecker {
     static let interval: TimeInterval = 24 * 60 * 60
     private static let notifiedKey = "updates.notifiedVersion"
+    private static let skippedKey = "updates.skippedVersion"
 
     /// The newer version found by the last check that got an answer.
     var available: UpdateRelease?
     private(set) var isChecking = false
+    let installer: UpdateInstaller
     /// Nil in test runs, so they never reach the network.
     @ObservationIgnored var fetcher: (any ReleaseFetching)?
     @ObservationIgnored var currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
@@ -49,7 +52,9 @@ final class UpdateChecker {
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
+        installer = UpdateInstaller(defaults: defaults)
         fetcher = Store.isOverridden ? nil : GitHubReleaseFetcher()
+        installer.onSkip = { [weak self] in self?.skipAvailable() }
     }
 
     /// `announce` posts the notification, once per version.
@@ -66,8 +71,15 @@ final class UpdateChecker {
         } catch {
             return .failed(.offline)
         }
+        // A new answer is a new try for the updater, too.
+        installer.hasFailed = false
         switch outcome {
         case .available(let release):
+            // A skipped version stays quiet; the person can still ask for it.
+            if announce, defaults.string(forKey: Self.skippedKey) == release.version {
+                available = nil
+                return outcome
+            }
             available = release
             if defaults.string(forKey: Self.notifiedKey) != release.version {
                 defaults.set(release.version, forKey: Self.notifiedKey)
@@ -79,6 +91,13 @@ final class UpdateChecker {
             break
         }
         return outcome
+    }
+
+    /// Skip This Version in the update window: no notice for it from now on.
+    func skipAvailable() {
+        guard let release = available else { return }
+        defaults.set(release.version, forKey: Self.skippedKey)
+        available = nil
     }
 
     func isDue(now: Date = .now) -> Bool {

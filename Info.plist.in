@@ -22,5 +22,21 @@
 <!-- The site check opens http:// addresses. Other downloads refuse them in code (PlainHTTP). -->
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
 <key>NSPrincipalClass</key><string>NSApplication</string>
+<!-- In-app updates. SUPublicEDKey is the public half of the release key: the one
+     place it lives. Empty: updates only link to the release page. -->
+<key>SUPublicEDKey</key><string></string>
+<key>SUFeedURL</key><string>https://github.com/gorlev/ZapretMac/releases/latest/download/appcast.xml</string>
+<!-- The app does its own daily check and asks before every update. -->
+<key>SUEnableAutomaticChecks</key><false/>
+<key>SUAllowsAutomaticUpdates</key><false/>
+<key>SUEnableSystemProfiling</key><false/>
+<!-- There is no Developer ID to fall back on, so only the release key counts:
+     for the archive before it is opened, and for the feed, with no expiry. -->
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
+<key>SURequireSignedFeed</key><true/>
+<key>SURequireFeedBundleIdentifier</key><true/>
+<key>SUSignedFeedFailureExpirationInterval</key><integer>0</integer>
+<key>SUAllowsKeyRotationBeforeExtraction</key><false/>
+<key>SUAllowsPackageUpdates</key><false/>
 <key>LSUIElement</key><true/>
 </dict></plist>

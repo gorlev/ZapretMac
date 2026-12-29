@@ -56,7 +56,9 @@ final class Prefs {
     private init() {
         if Store.isOverridden {
             let suite = "com.gorlev.zapretmac.test" + Self.slotSuffix
+            #if !UPDATE_TEST
             UserDefaults().removePersistentDomain(forName: suite)
+            #endif
             defaults = UserDefaults(suiteName: suite)!
         } else {
             defaults = .standard

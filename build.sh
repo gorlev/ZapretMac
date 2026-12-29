@@ -24,6 +24,8 @@ args=("$@")
 for (( i = 1; i <= ${#args}; i++ )); do
   [[ "${args[i]}" == --arch ]] && archs=("${args[i+1]}")
 done
+# tools/update-test.sh: the app with the hook that clicks through an update.
+[[ "${ZM_UPDATE_TEST:-}" == 1 ]] && { [[ -n "$slot" ]] || { echo "an update test build needs ZM_SLOT"; exit 1; }; scratch="$scratch-updatetest"; }
 for a in $archs; do [[ $a == arm64 || $a == x86_64 ]] || { echo "unknown architecture: $a (use arm64 or x86_64)"; exit 1; }; done
 (( ${#archs} )) && scratch="$scratch-${(j:-:)archs}"
 
@@ -71,7 +73,7 @@ app="$HOME/Applications/$name.app"
 [[ -n "$slot" ]] && app="$HOME/Library/Developer/$name/slot-$slot/$name.app"
 mkdir -p "${app:h}"
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Helpers" "$app/Contents/Library/LaunchDaemons"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Helpers" "$app/Contents/Library/LaunchDaemons" "$app/Contents/Frameworks"
 cp "$bin" "$app/Contents/MacOS/$name"
 # The root helper for Transparent mode (S-080). SMAppService registers it from
 # this LaunchDaemon plist once the person approves it in Login Items.
@@ -80,13 +82,32 @@ cp "$here/LaunchDaemon.plist" "$app/Contents/Library/LaunchDaemons/com.gorlev.za
 cp "$tpws_dir/tpws" "$app/Contents/Helpers/tpws"
 # tpws is universal; a one-architecture build keeps only its slice.
 (( ${#archs} == 1 )) && lipo -thin "$archs[1]" "$tpws_dir/tpws" -output "$app/Contents/Helpers/tpws"
+# Sparkle installs updates. Its XPC services are for sandboxed apps only, and
+# its headers are for compilers.
+sparkle="$app/Contents/Frameworks/Sparkle.framework"
+ditto "$scratch/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" "$sparkle"
+for part in XPCServices Headers PrivateHeaders Modules; do rm -rf "$sparkle/$part" "$sparkle/Versions/B/$part"; done
+sparkle_code=("$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app" "$sparkle")
+if (( ${#archs} == 1 )); then
+  for binary in Autoupdate Updater.app/Contents/MacOS/Updater Sparkle; do
+    lipo "$sparkle/Versions/B/$binary" -thin "$archs[1]" -output "$sparkle/Versions/B/$binary"
+  done
+fi
+# The licenses of what ships inside the app; Settings > About opens them.
+{ echo "ZapretMac contains zapret's tpws and Sparkle."; echo
+  echo "==== zapret, https://github.com/bol-van/zapret"; echo; cat "$here/Vendor/zapret/LICENSE.txt"; echo
+  echo "==== Sparkle, https://sparkle-project.org"; echo; cat "$scratch/artifacts/sparkle/Sparkle/LICENSE"
+} > "$app/Contents/Resources/Acknowledgements.txt"
 # Release builds drop debug symbols: they hold the absolute paths of the
 # source and build folders (your home folder, so your user name).
 if [[ $config == release ]]; then
   strip -S -x "$app/Contents/MacOS/$name" "$app/Contents/MacOS/${name}Helper" "$app/Contents/Helpers/tpws" 2>&1 | grep -v "invalidate the code signature" || true
 fi
 commit=$(cat "$here/Vendor/zapret/COMMIT" 2>/dev/null || echo unknown)
-sed -e "s/__BUILD__/$(date +%Y%m%d%H%M)/" -e "s/__ZAPRET_COMMIT__/$commit/" "$here/Info.plist.in" > "$app/Contents/Info.plist"
+# The build number only ever rises: UTC has no daylight saving time. A release
+# gives all its packages the same one (BUILD_NUMBER, tools/release.sh).
+build="${BUILD_NUMBER:-$(date -u +%Y%m%d%H%M)}"
+sed -e "s/__BUILD__/$build/" -e "s/__ZAPRET_COMMIT__/$commit/" "$here/Info.plist.in" > "$app/Contents/Info.plist"
 # The icon: Icon/AppIcon.icon -> Resources/Assets.car + AppIcon.icns, rebuilt when it changed.
 if [[ -d "$here/Icon/AppIcon.icon" ]]; then
   car="$here/Resources/Assets.car"
@@ -109,6 +130,12 @@ fi
 xattr -cr "$app"
 codesign --force --options runtime --sign "$identity" "$app/Contents/Helpers/tpws" 2>&1 | grep -v "replacing existing signature" || true
 codesign --force --options runtime --identifier com.gorlev.zapretmac.helper --sign "$identity" "$app/Contents/MacOS/${name}Helper" 2>&1 | grep -v "replacing existing signature" || true
+# Inside out: Sparkle's tools, the framework, then the app. The app itself has
+# no hardened runtime: with one, macOS would load only libraries of the same
+# team, and an ad hoc copy has no team.
+for code in $sparkle_code; do
+  codesign --force --options runtime --sign "$identity" "$code" 2>&1 | grep -v "replacing existing signature" || true
+done
 codesign --force --sign "$identity" "$app" 2>&1 | grep -v "replacing existing signature" || true
 echo "installed $app (signed: ${identity})"
 

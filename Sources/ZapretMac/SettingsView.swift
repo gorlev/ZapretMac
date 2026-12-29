@@ -345,6 +345,11 @@ struct AboutSettings: View {
         Section {
             Link("zapret on GitHub", destination: URL(string: "https://github.com/bol-van/zapret")!)
             Link("tpws options", destination: URL(string: "https://github.com/bol-van/zapret/blob/master/docs/readme.en.md#tpws")!)
+            // The licenses of zapret and Sparkle, put together by build.sh.
+            if let licenses = Bundle.main.url(forResource: "Acknowledgements", withExtension: "txt") {
+                Button("Open Source Licenses") { NSWorkspace.shared.open(licenses) }
+                    .buttonStyle(.link)
+            }
         }
         Section {
             Button("Problem Report…") { model.openReport() }

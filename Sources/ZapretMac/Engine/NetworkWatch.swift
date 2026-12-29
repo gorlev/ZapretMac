@@ -167,7 +167,13 @@ extension AppModel {
     /// "turn the bypass on when ZapretMac opens" for what it leaves alone. With
     /// saved networks it waits up to 3 seconds for the name; a network
     /// recognized later applies then.
+    ///
+    /// Right after an update the bypass comes back the way it was instead.
     func turnOnAtLaunch() async {
+        let resumed = updates.installer.takeResume()
+        #if UPDATE_TEST
+        launch(on: .unknown, resumed: resumed)
+        #endif
         guard !Store.isOverridden else { return }
         var place: NetworkSwitcher.Place? = networks.saved.isEmpty ? .unknown : nil
         for attempt in 0..<12 where place == nil {
@@ -178,15 +184,16 @@ extension AppModel {
             // No access: there will be no name to wait for.
             if attempt == 3, await networks.source.access() != .allowed { break }
         }
-        launch(on: place)
+        launch(on: place, resumed: resumed)
         guard !networks.saved.isEmpty else { return }
         await refreshNetworkAccess()
         lookAtNetwork()
     }
 
-    func launch(on place: NetworkSwitcher.Place?) {
+    func launch(on place: NetworkSwitcher.Place?, resumed: Bool? = nil) {
         let turnsOn = prefs.startOnLaunch
         var setting = networks.switcher.launched(on: place, saved: usable(networks.saved), strategy: prefs.strategyID, turnsOn: turnsOn)
+        if let resumed { setting.isOn = resumed }
         // Switched on by hand while this waited for the network.
         if engine.isOn { setting.isOn = true }
         networks.turnedOnAtLaunch = setting.isOn && !turnsOn

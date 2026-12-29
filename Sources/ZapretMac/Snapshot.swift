@@ -39,6 +39,8 @@ enum Snapshot {
             if only?.contains("update") == true, let url = UpdateCheck.pageURL(tag: "v9.9.0") {
                 model.updates.available = UpdateRelease(version: "9.9.0", url: url)
             }
+            // "installer": the notice as the download shows it, with its button.
+            if only?.contains("installer") == true { model.updates.installer.shownMethod = .inApp }
             for mode in ["light", "dark"] {
                 NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
                 for page in SidebarItem.allCases where only?.contains(page.rawValue) ?? true {

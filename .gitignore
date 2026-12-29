@@ -6,3 +6,7 @@ xcuserdata/
 .DS_Store
 .env*
 /shots/
+# The release key never goes into the repo.
+*.edkey
+*sparkle*key*
+ed25519*

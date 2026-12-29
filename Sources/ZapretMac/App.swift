@@ -18,6 +18,9 @@ struct ZapretMacApp: App {
     @State private var model: AppModel
 
     init() {
+        #if UPDATE_TEST
+        UpdateTestHook.prepare()
+        #endif
         let model = AppModel(container: Store.makeContainer())
         _model = State(initialValue: model)
         AppDelegate.model = model
@@ -184,6 +187,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The self-test needs no window, so it runs even when macOS does not
         // open one (a locked screen, restored state with no windows).
         SelfTest.runIfRequested(model: model)
+        #if UPDATE_TEST
+        UpdateTestHook.run(model: model)
+        #endif
         model.recoverFromCrash()
         // Test runs never register the person's shortcut (their prefs are a test suite anyway).
         if !Store.isOverridden { model.registerGlobalShortcut() }

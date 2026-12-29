@@ -167,6 +167,7 @@ final class AppModel {
         announcer = BypassAnnouncer(engine: engine)
         startShareMonitor()
         strategyWatch.model = self
+        updates.installer.bypassIsOn = { [weak self] in self?.engine.isOn == true }
     }
 
     private var context: ModelContext { container.mainContext }
