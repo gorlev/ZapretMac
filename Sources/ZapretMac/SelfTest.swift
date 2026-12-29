@@ -1348,6 +1348,27 @@ enum SelfTest {
         model.engine.use(fake)
         check("Turn On Bypass gives up when the engine never answers",
               await problem { try await model.turnOnAndWait(limit: .milliseconds(200)) } == .timedOut)
+        // Keep awake while Find a Strategy scans
+        do {
+            let finder = StrategyFinder()
+            let urls = SiteCheck.urls(from: "https://127.0.0.1:1")
+            let tries = [(id: "a", name: "a", arguments: ["--split-pos=2"])]
+            check("an idle finder lets the Mac sleep", !finder.isHoldingAwake)
+            finder.start(urls: urls, strategies: tries, timeout: 2)
+            check("a scan keeps the Mac awake", finder.isRunning && finder.isHoldingAwake)
+            for _ in 0..<600 where finder.isRunning { try? await Task.sleep(for: .milliseconds(100)) }
+            check("a finished scan lets the Mac sleep", finder.isDone && !finder.isHoldingAwake)
+            finder.start(urls: urls, strategies: tries, timeout: 2)
+            finder.start(urls: urls, strategies: tries, timeout: 2)
+            check("a restarted scan still keeps the Mac awake", finder.isHoldingAwake)
+            finder.stop()
+            check("a stopped scan lets the Mac sleep", !finder.isHoldingAwake)
+            let background = StrategyFinder(keepsAwake: false)
+            background.start(urls: urls, strategies: tries, timeout: 2)
+            check("a background check does not keep the Mac awake", background.isRunning && !background.isHoldingAwake)
+            background.stop()
+        }
+
         model.turnOff()
         let started = fake.handles.count
         Task {

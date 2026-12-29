@@ -34,7 +34,14 @@ final class StrategyFinder {
     private(set) var trials: [Trial] = []
     /// Every site opened without ZapretMac, in the order given. Empty until checked.
     private(set) var direct: [Direct] = []
-    private(set) var isRunning = false
+    private(set) var isRunning = false {
+        // The one place the Mac is kept awake: every way a scan ends clears isRunning.
+        didSet { activity = isRunning && keepsAwake ? activity ?? AwakeActivity() : nil }
+    }
+    /// A scan the person started keeps the Mac from idle sleep and the app from App Nap.
+    var isHoldingAwake: Bool { activity != nil }
+    @ObservationIgnored private var activity: AwakeActivity?
+    @ObservationIgnored private let keepsAwake: Bool
     /// The hosts being tested, in the order given.
     private(set) var sites: [String] = []
     private(set) var depth: ScanDepth = .quick
@@ -50,6 +57,9 @@ final class StrategyFinder {
     /// Bumped on every start, so a stopped run never touches the next one.
     private var run = 0
     @ObservationIgnored private let helpers = Helpers()
+
+    /// `keepsAwake` is false for background checks, which must not hold up sleep.
+    init(keepsAwake: Bool = true) { self.keepsAwake = keepsAwake }
 
     /// The hosts as one line, for messages.
     var site: String { sites.joined(separator: ", ") }
@@ -279,6 +289,14 @@ final class StrategyFinder {
             for await (i, outcome) in group { out[i] = outcome }
             return out
         }
+    }
+
+    /// Ends with its last reference, so it cannot outlive the finder.
+    private final class AwakeActivity {
+        // .userInitiated disables idle system sleep; the display may still sleep.
+        private let token = ProcessInfo.processInfo.beginActivity(options: .userInitiated,
+                                                                  reason: "Find a Strategy is scanning")
+        isolated deinit { ProcessInfo.processInfo.endActivity(token) }
     }
 
     /// The ports and tpws processes of the tries in flight, so parallel tries

@@ -29,7 +29,7 @@ final class StrategyWatcher {
     private(set) var isOnline = true
     @ObservationIgnored weak var model: AppModel?
     @ObservationIgnored var probe: Probe?
-    @ObservationIgnored private let scanner = StrategyFinder()
+    @ObservationIgnored private let scanner = StrategyFinder(keepsAwake: false)
     @ObservationIgnored private var network = ""
     @ObservationIgnored private var addresses: [String: URL] = [:]
     @ObservationIgnored private var candidates: [String] = []
