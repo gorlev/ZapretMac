@@ -153,7 +153,7 @@ private struct MenuBarIcon: View {
 
     var body: some View {
         Image(systemName: model.engine.menuBarSymbol)
-            .accessibilityLabel(model.engine.state.title)
+            .accessibilityLabel(Text(verbatim: "ZapretMac, \(model.engine.state.title)"))
             .onAppear { AppDelegate.openMainWindow = { openWindow(id: "main") } }
     }
 }

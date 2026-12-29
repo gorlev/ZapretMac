@@ -41,6 +41,7 @@ private struct Hero: View {
             VStack(spacing: Space.xs) {
                 Text(headline)
                     .font(.title.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Text(subline)
                     .font(.callout)
                     .foregroundStyle(failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
@@ -170,11 +171,19 @@ struct PowerButton: View {
         .animation(reduceMotion ? nil : .spring(duration: 0.35), value: state)
         .animation(.easeOut(duration: 0.15), value: hovering)
         .help(isOn ? String(localized: "Turn the bypass off (Command-B)") : String(localized: "Turn the bypass on (Command-B)"))
-        .accessibilityLabel(isOn ? String(localized: "Turn bypass off") : String(localized: "Turn bypass on"))
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityLabel(Text("Bypass"))
+        .accessibilityValue(spokenValue)
     }
 
     private var isOn: Bool { state == .running || state == .starting }
+
+    private var spokenValue: String {
+        switch state {
+        case .running: String(localized: "On")
+        case .stopped: String(localized: "Off")
+        case .starting, .failed: state.title
+        }
+    }
 
     private var fill: AnyShapeStyle {
         if isOn {
@@ -325,6 +334,8 @@ struct StrategyMenu: View {
         }
         .tint(Palette.accentText)
         .fixedSize()
+        .accessibilityLabel(Text("Strategy"))
+        .accessibilityValue(activeName)
     }
 
     private var activeName: String {
@@ -346,6 +357,7 @@ private struct CardRow<Control: View>: View {
                 .font(.body.weight(.medium))
                 .foregroundStyle(Palette.accentText)
                 .frame(width: 24)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: Space.xs) {
                     Text(title).font(.body.weight(.medium))
@@ -375,6 +387,7 @@ private struct CheckCard: View {
             HStack {
                 Label("Check a site", systemImage: "checkmark.seal")
                     .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
             }
             HStack(spacing: Space.sm) {
@@ -391,6 +404,8 @@ private struct CheckCard: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
+                // The spinner has no words of its own.
+                .accessibilityLabel(Text("Check"))
                 .disabled(model.isChecking || SiteCheck.url(from: prefs.testURL) == nil)
                 .help("Open the site with and without ZapretMac (Command-T)")
             }
@@ -416,6 +431,7 @@ private struct CheckCard: View {
                             Spacer()
                             Text("Turn the bypass on to compare").font(.callout).foregroundStyle(.tertiary)
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
                 .padding(.top, Space.xs)
@@ -486,12 +502,15 @@ private struct CheckRow: View {
                 Label("\(status) · \(ms) ms", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .monospacedDigit()
+                    // Green and the checkmark alone say that it worked.
+                    .accessibilityLabel(Text(verbatim: "\(String(localized: "works")), \(status) · \(ms) ms"))
             case .failed(let reason):
                 Label(reason, systemImage: "xmark.circle.fill")
                     .foregroundStyle(.red)
             }
         }
         .font(.callout)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -504,6 +523,7 @@ private struct RecentSitesCard: View {
         VStack(alignment: .leading, spacing: Space.md) {
             Label("Recent sites", systemImage: "clock.arrow.circlepath")
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
             FlowLayout(spacing: Space.sm) {
                 ForEach(model.engine.recentHosts, id: \.self) { host in
                     Text(host)
@@ -511,10 +531,8 @@ private struct RecentSitesCard: View {
                         .padding(.horizontal, Space.sm)
                         .padding(.vertical, Space.xs)
                         .background(.quaternary.opacity(0.6), in: Capsule())
-                        .contextMenu {
-                            Button("Add to Sites to Unblock") { model.addDomains(from: host, excluded: false) }
-                            Button("Add to Never Touch") { model.addDomains(from: host, excluded: true) }
-                        }
+                        .contextMenu { actions(host) }
+                        .accessibilityActions { actions(host) }
                 }
             }
         }
@@ -522,6 +540,11 @@ private struct RecentSitesCard: View {
         .padding(Space.lg)
         .card()
         .gridProbe("recent", area: "overview")
+    }
+
+    @ViewBuilder private func actions(_ host: String) -> some View {
+        Button("Add to Sites to Unblock") { model.addDomains(from: host, excluded: false) }
+        Button("Add to Never Touch") { model.addDomains(from: host, excluded: true) }
     }
 }
 

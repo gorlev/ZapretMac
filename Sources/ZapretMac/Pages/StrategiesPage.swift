@@ -22,13 +22,8 @@ struct StrategiesPage: View {
                                      commandLine: preset.commandLine, selected: model.prefs.strategyID == id) {
                             model.choose(strategy: id)
                         }
-                        .contextMenu {
-                            Button("Use") { model.choose(strategy: id) }
-                            Button("Copy Flags") { model.copyFlags(preset.commandLine) }
-                            Button("Duplicate and Edit…") {
-                                model.newStrategy(from: preset.options, name: String(localized: "\(preset.name) Copy"))
-                            }
-                        }
+                        .contextMenu { actions(preset) }
+                        .accessibilityActions { actions(preset) }
                     }
                 }
                 section("Yours", id: "yours", caption: "Strategies you made from tpws options.") {
@@ -38,16 +33,8 @@ struct StrategiesPage: View {
                                      selected: model.prefs.strategyID == strategy.selectionID) {
                             model.choose(strategy: strategy.selectionID)
                         }
-                        .contextMenu {
-                            Button("Use") { model.choose(strategy: strategy.selectionID) }
-                            Button("Edit…") { model.edit(strategy) }
-                            Button("Copy Flags") { model.copyFlags(strategy.commandLine) }
-                            Button("Duplicate") {
-                                model.newStrategy(from: strategy.options, name: String(localized: "\(strategy.name) Copy"))
-                            }
-                            Divider()
-                            Button("Delete", role: .destructive) { model.delete(strategy) }
-                        }
+                        .contextMenu { actions(strategy) }
+                        .accessibilityActions { actions(strategy) }
                     }
                     NewStrategyCard { model.newStrategy() }
                 }
@@ -69,11 +56,31 @@ struct StrategiesPage: View {
         }
     }
 
+    @ViewBuilder private func actions(_ preset: Preset) -> some View {
+        Button("Use") { model.choose(strategy: "preset:\(preset.id)") }
+        Button("Copy Flags") { model.copyFlags(preset.commandLine) }
+        Button("Duplicate and Edit…") {
+            model.newStrategy(from: preset.options, name: String(localized: "\(preset.name) Copy"))
+        }
+    }
+
+    @ViewBuilder private func actions(_ strategy: CustomStrategy) -> some View {
+        Button("Use") { model.choose(strategy: strategy.selectionID) }
+        Button("Edit…") { model.edit(strategy) }
+        Button("Copy Flags") { model.copyFlags(strategy.commandLine) }
+        Button("Duplicate") {
+            model.newStrategy(from: strategy.options, name: String(localized: "\(strategy.name) Copy"))
+        }
+        Divider()
+        Button("Delete", role: .destructive) { model.delete(strategy) }
+    }
+
     private func section<Content: View>(_ title: LocalizedStringKey, id: String, caption: LocalizedStringKey,
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: Space.md) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Text(caption).font(.callout).foregroundStyle(.secondary)
             }
             .gridProbe("section-\(id)", area: "strategies")
@@ -139,7 +146,7 @@ private struct StrategyCard: View {
         .help(flags)
         .accessibilityLabel(name)
         .accessibilityHint(blurb)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityValue(selected ? String(localized: "In use") : "")
     }
 
     private var flags: String {
@@ -186,5 +193,6 @@ private struct CardIcon: View {
             .frame(width: 32, height: 32)
             .background(filled ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.accent.opacity(0.14)),
                         in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .accessibilityHidden(true)
     }
 }

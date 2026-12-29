@@ -42,6 +42,9 @@ struct ShortcutRecorder: View {
                 .frame(minWidth: 96)
         }
         .help(recording ? String(localized: "Press a key combination, or Escape to cancel") : String(localized: "Click, then press a key combination"))
+        // The button alone reads as keys with no name.
+        .accessibilityLabel(Text("Global shortcut"))
+        .accessibilityValue(title)
     }
 
     private var title: String {

@@ -16,6 +16,7 @@ struct FinderSheet: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text("Find a Strategy").font(.title2.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
                     Text("ZapretMac opens the site once with each strategy. Your bypass keeps running while it tests.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -67,6 +68,7 @@ struct FinderSheet: View {
                     // tpws too, so every result would be wrong.
                     HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                            .accessibilityHidden(true)
                         Text("Scans need Transparent mode off: it sends the test connections through the running bypass too.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -83,6 +85,7 @@ struct FinderSheet: View {
                         OutcomeLabel(outcome: direct.outcome)
                     }
                     .font(.callout)
+                    .accessibilityElement(children: .combine)
                 } else if !finder.direct.isEmpty {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text("Without ZapretMac")
@@ -97,6 +100,7 @@ struct FinderSheet: View {
                                     .lineLimit(1)
                             }
                             .font(.caption)
+                            .accessibilityElement(children: .combine)
                         }
                     }
                     .font(.callout)
@@ -143,7 +147,7 @@ struct FinderSheet: View {
 
             Divider()
             HStack {
-                Text(summary)
+                Text(finder.summary)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -192,23 +196,6 @@ struct FinderSheet: View {
             let sites = finder.diagnoses.filter { $0.kind == kind }.map(\.site)
             return sites.isEmpty ? nil : (kind, sites)
         }
-    }
-
-    private var summary: String {
-        let done = finder.finishedCount
-        let total = finder.trials.count
-        if finder.isRunning {
-            // Up to three tries run at once, so count the finished ones.
-            return String(localized: "\(done) of \(total) tried…")
-        }
-        if finder.isStopped { return String(localized: "Stopped after \(done) of \(total).") }
-        guard finder.isDone else { return "" }
-        if finder.sites.count > 1 {
-            if finder.workingCount == 0 { return String(localized: "No strategy opened every site.") }
-            return String(localized: "\(finder.workingCount) strategies open every site.")
-        }
-        if finder.workingCount == 0 { return String(localized: "No strategy opened \(finder.site).") }
-        return String(localized: "\(finder.workingCount) strategies open \(finder.site).")
     }
 
     private func start() {
@@ -262,6 +249,8 @@ private struct TrialRow<Action: View>: View {
         .font(.callout)
         .frame(minHeight: 28)
         .help(siteDetails)
+        // One element per strategy; Use or Save becomes its action.
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var trailing: some View {
@@ -308,10 +297,11 @@ private struct TrialRow<Action: View>: View {
 
     @ViewBuilder private var icon: some View {
         switch trial.status {
-        case .waiting: Image(systemName: "circle.dotted").foregroundStyle(.tertiary)
-        case .testing: ProgressView().controlSize(.small)
-        case .works: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .fails: Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+        case .waiting: Image(systemName: "circle.dotted").foregroundStyle(.tertiary).accessibilityHidden(true)
+        // "Testing…" at the end of the row says it.
+        case .testing: ProgressView().controlSize(.small).accessibilityHidden(true)
+        case .works: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel(Text("works"))
+        case .fails: Image(systemName: "xmark.circle.fill").foregroundStyle(.red).accessibilityLabel(Text("fails"))
         }
     }
 }
@@ -349,6 +339,7 @@ struct BlockVerdictLine: View {
             Image(systemName: kind.symbol)
                 .foregroundStyle(color)
                 .frame(width: 16)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xs) {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text(kind.message)

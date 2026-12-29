@@ -1411,7 +1411,7 @@ enum SelfTest {
             check("a restarted scan still keeps the Mac awake", finder.isHoldingAwake)
             finder.stop()
             check("a stopped scan lets the Mac sleep", !finder.isHoldingAwake)
-            let background = StrategyFinder(keepsAwake: false)
+            let background = StrategyFinder(isBackground: true)
             background.start(urls: urls, strategies: tries, timeout: 2)
             check("a background check does not keep the Mac awake", background.isRunning && !background.isHoldingAwake)
             background.stop()
@@ -1431,6 +1431,8 @@ enum SelfTest {
               await problem { _ = try await TurnOnBypassIntent().perform() } == .failed("bind: Address already in use"), "\(model.engine.state)")
         model.engine.use(AppModel.runner(transparent: false, helper: model.helper, blockQUIC: model.prefs.blockQUIC))
         model.choose(strategy: savedStrategy)
+
+        await checkAnnouncements()
 
         // What macOS reads to find the actions, written by tools/appintents.sh.
         let metadata = Bundle.main.url(forResource: "extract", withExtension: "actionsdata", subdirectory: "Metadata.appintents")
@@ -1557,6 +1559,37 @@ enum SelfTest {
         request.timeoutInterval = 3
         let answer = try? await URLSession.shared.secureData(for: request)
         check("a secure download never follows a redirect to plain http", answer == nil)
+    }
+
+    /// VoiceOver: what is said when the bypass changes, on a fake tpws.
+    private static func checkAnnouncements() async {
+        let on = String(localized: "Bypass is on"), off = String(localized: "Bypass is off")
+        let failed = String(localized: "tpws stopped") + ". boom"
+        check("turning on is announced", Announce.bypass(from: .stopped, to: .running) == on)
+        check("turning off is announced", Announce.bypass(from: .running, to: .stopped) == off
+              && Announce.bypass(from: .failed("boom"), to: .stopped) == off)
+        check("a failure is announced with its message", Announce.bypass(from: .running, to: .failed("boom")) == failed)
+        check("no change and starting are not announced", Announce.bypass(from: .running, to: .running) == nil
+              && Announce.bypass(from: .stopped, to: .starting) == nil)
+
+        let fake = FakeTPWSRunner()
+        let engine = Engine(runner: fake)
+        var said: [String] = []
+        let announcer = BypassAnnouncer(engine: engine) { said.append($0) }
+        let command = TPWSCommand(port: 1, strategy: [], scope: .allSites, debug: false)
+        func pause() async { try? await Task.sleep(for: .milliseconds(100)) }
+        engine.start(command)
+        await pause()
+        engine.start(command)
+        await pause()
+        check("a restart that ends up on is announced once", said == [on], "\(said)")
+        fake.latest?.quit(code: 1)
+        await pause()
+        check("tpws restarted by itself is not announced", said == [on], "\(said)")
+        engine.stop()
+        await pause()
+        check("stopping the engine is announced", said == [on, off], "\(said)")
+        withExtendedLifetime(announcer) {}
     }
 
     /// Fetches a URL with no proxy. Status 0 when nothing answers.

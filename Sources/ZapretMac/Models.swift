@@ -100,6 +100,8 @@ final class AppModel {
     /// S-104: the Mac's LAN address, watched for changes.
     let shareMonitor = ShareMonitor()
     let finder = StrategyFinder()
+    /// Tells VoiceOver when the bypass turns on, off, or stops.
+    @ObservationIgnored private var announcer: BypassAnnouncer?
     /// Saved networks with their own strategy and on or off.
     let networks = NetworkWatch(defaults: Prefs.shared.defaults)
     let updates = UpdateChecker(defaults: Prefs.shared.defaults)
@@ -162,6 +164,7 @@ final class AppModel {
             if proxy.isApplied || pacServer.isRunning { Task { await self.releaseProxy() } }
             if !Store.isOverridden { Notifier.post(title: String(localized: "ZapretMac stopped"), body: reason) }
         }
+        announcer = BypassAnnouncer(engine: engine)
         startShareMonitor()
         strategyWatch.model = self
     }
@@ -580,6 +583,7 @@ final class AppModel {
             let result = await SiteCheck.run(url, port: port)
             check = result
             isChecking = false
+            if checkedURL == url { Announce.now(result.verdict(transparent: transparent)) }
             if let via = transparent ? result.direct : result.throughZapret, flags == activeStrategy.arguments {
                 strategyWatch.siteChecked(url, opened: via.isOK)
             }

@@ -60,6 +60,7 @@ struct EncryptedDNSSheet: View {
         VStack(alignment: .leading, spacing: Space.lg) {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("Set Up Encrypted DNS").font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Text("ZapretMac makes a configuration profile for \(provider.name). You review and install it in System Settings.")
                     .foregroundStyle(.secondary)
             }
@@ -115,6 +116,7 @@ struct EncryptedDNSSheet: View {
     private func warning(_ text: Text) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).frame(width: 20)
+                .accessibilityHidden(true)
             text
         }
         .font(.callout)

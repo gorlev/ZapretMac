@@ -11,11 +11,10 @@ struct QRCode: View {
 
     var body: some View {
         if let image = Self.image(for: text) {
-            Image(decorative: image, scale: 1)
+            Image(image, scale: 1, label: Text("QR code for \(text)"))
                 .interpolation(.none)
                 .resizable()
                 .frame(width: size, height: size)
-                .accessibilityLabel(Text("QR code for \(text)"))
         }
     }
 

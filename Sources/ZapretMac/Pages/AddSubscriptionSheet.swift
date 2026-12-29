@@ -130,6 +130,7 @@ private struct SuggestionRow: View {
                     Image(systemName: list.kind == .domains ? "globe" : "number")
                         .foregroundStyle(Palette.accentText)
                         .frame(width: 20)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: list.name)
                             .foregroundStyle(.primary)

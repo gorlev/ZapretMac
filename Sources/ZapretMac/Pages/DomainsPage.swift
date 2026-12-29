@@ -34,6 +34,7 @@ struct DomainsPage: View {
                             SubscriptionRow(subscription: subscription)
                                 .tag(subscription.id)
                                 .contextMenu { subscriptionMenu(subscription) }
+                                .accessibilityActions { subscriptionMenu(subscription) }
                         }
                     }
                 }
@@ -105,6 +106,7 @@ struct DomainsPage: View {
                 ForEach(model.autoSites, id: \.self) { site in
                     AutoSiteRow(site: site)
                         .contextMenu { autoMenu(site) }
+                        .accessibilityActions { autoMenu(site) }
                 }
             }
         } header: {
@@ -155,19 +157,22 @@ struct DomainsPage: View {
         ForEach(entries) { entry in
             DomainRow(entry: entry)
                 .tag(entry.id)
-                .contextMenu {
-                    Button(entry.isEnabled ? String(localized: "Turn Off") : String(localized: "Turn On")) {
-                        entry.isEnabled.toggle()
-                        model.listsChanged()
-                    }
-                    Button(showExcluded ? String(localized: "Move to Sites to Unblock") : String(localized: "Move to Never Touch")) {
-                        entry.isExcluded.toggle()
-                        model.listsChanged()
-                    }
-                    Divider()
-                    Button("Delete", role: .destructive) { delete(contextFor: entry) }
-                }
+                .contextMenu { entryMenu(entry) }
+                .accessibilityActions { entryMenu(entry) }
         }
+    }
+
+    @ViewBuilder private func entryMenu(_ entry: DomainEntry) -> some View {
+        Button(entry.isEnabled ? String(localized: "Turn Off") : String(localized: "Turn On")) {
+            entry.isEnabled.toggle()
+            model.listsChanged()
+        }
+        Button(showExcluded ? String(localized: "Move to Sites to Unblock") : String(localized: "Move to Never Touch")) {
+            entry.isExcluded.toggle()
+            model.listsChanged()
+        }
+        Divider()
+        Button("Delete", role: .destructive) { delete(contextFor: entry) }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -331,7 +336,7 @@ private struct DomainRow: View {
 
     var body: some View {
         HStack(spacing: Space.sm) {
-            Toggle("", isOn: Binding(get: { entry.isEnabled },
+            Toggle(entry.domain, isOn: Binding(get: { entry.isEnabled },
                                      set: { entry.isEnabled = $0; model.listsChanged() }))
                 .toggleStyle(.checkbox)
                 .labelsHidden()
@@ -339,8 +344,10 @@ private struct DomainRow: View {
             Image(systemName: entry.isExcluded ? "hand.raised.fill" : entry.isAddress ? "number" : "globe")
                 .foregroundStyle(entry.isEnabled ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.tertiary))
                 .frame(width: 20)
+                .accessibilityHidden(true)
             Text(entry.domain)
                 .foregroundStyle(entry.isEnabled ? .primary : .secondary)
+                .accessibilityHidden(true)
             Spacer()
         }
         .padding(.vertical, 2)
@@ -357,7 +364,7 @@ private struct SubscriptionRow: View {
 
     var body: some View {
         HStack(spacing: Space.sm) {
-            Toggle("", isOn: Binding(get: { subscription.isEnabled },
+            Toggle(subscription.displayName, isOn: Binding(get: { subscription.isEnabled },
                                      set: { model.setEnabled(subscription, $0) }))
                 .toggleStyle(.checkbox)
                 .labelsHidden()
@@ -365,10 +372,12 @@ private struct SubscriptionRow: View {
             Image(systemName: subscription.listKind == .addresses ? "number" : "link")
                 .foregroundStyle(subscription.isEnabled ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.tertiary))
                 .frame(width: 20)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(subscription.displayName)
                     .foregroundStyle(subscription.isEnabled ? .primary : .secondary)
                     .lineLimit(1)
+                    .accessibilityHidden(true)
                 status
                     .font(.caption)
                     .lineLimit(1)
@@ -423,6 +432,7 @@ private struct AutoSiteRow: View {
             Image(systemName: "wand.and.sparkles")
                 .foregroundStyle(Palette.accentText)
                 .frame(width: 20)
+                .accessibilityHidden(true)
             Text(site)
             Spacer()
             Button("Move to My List", systemImage: "plus.circle") { model.moveAutoSites([site], excluded: false) }

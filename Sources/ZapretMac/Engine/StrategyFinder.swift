@@ -36,12 +36,12 @@ final class StrategyFinder {
     private(set) var direct: [Direct] = []
     private(set) var isRunning = false {
         // The one place the Mac is kept awake: every way a scan ends clears isRunning.
-        didSet { activity = isRunning && keepsAwake ? activity ?? AwakeActivity() : nil }
+        didSet { activity = isRunning && !isBackground ? activity ?? AwakeActivity() : nil }
     }
     /// A scan the person started keeps the Mac from idle sleep and the app from App Nap.
     var isHoldingAwake: Bool { activity != nil }
     @ObservationIgnored private var activity: AwakeActivity?
-    @ObservationIgnored private let keepsAwake: Bool
+    @ObservationIgnored private let isBackground: Bool
     /// The hosts being tested, in the order given.
     private(set) var sites: [String] = []
     private(set) var depth: ScanDepth = .quick
@@ -58,8 +58,8 @@ final class StrategyFinder {
     private var run = 0
     @ObservationIgnored private let helpers = Helpers()
 
-    /// `keepsAwake` is false for background checks, which must not hold up sleep.
-    init(keepsAwake: Bool = true) { self.keepsAwake = keepsAwake }
+    /// A background check does not hold up sleep, and VoiceOver does not announce it.
+    init(isBackground: Bool = false) { self.isBackground = isBackground }
 
     /// The hosts as one line, for messages.
     var site: String { sites.joined(separator: ", ") }
@@ -148,7 +148,26 @@ final class StrategyFinder {
             }
             guard !Task.isCancelled, run == current else { return }
             isRunning = false
+            if !isBackground { Announce.now(summary) }
         }
+    }
+
+    /// How far the scan is, or what it found, in one sentence.
+    var summary: String {
+        let done = finishedCount
+        let total = trials.count
+        if isRunning {
+            // Up to three tries run at once, so count the finished ones.
+            return String(localized: "\(done) of \(total) tried…")
+        }
+        if isStopped { return String(localized: "Stopped after \(done) of \(total).") }
+        guard isDone else { return "" }
+        if sites.count > 1 {
+            if workingCount == 0 { return String(localized: "No strategy opened every site.") }
+            return String(localized: "\(workingCount) strategies open every site.")
+        }
+        if workingCount == 0 { return String(localized: "No strategy opened \(site).") }
+        return String(localized: "\(workingCount) strategies open \(site).")
     }
 
     /// nil means the try was cancelled; it goes back to waiting.

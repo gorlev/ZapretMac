@@ -110,6 +110,7 @@ struct LogPage: View {
         HStack(spacing: Space.sm) {
             Image(systemName: "terminal")
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Text(model.engine.commandLine)
                 .font(.caption.monospaced())
                 .foregroundStyle(.secondary)
@@ -147,8 +148,11 @@ private struct LogRow: View {
             Text(line.text)
                 .foregroundStyle(color)
                 .fontWeight(line.kind == .target ? .medium : .regular)
+                // Red alone marks an error.
+                .accessibilityLabel(line.kind == .error ? String(localized: "Error: \(line.text)") : line.text)
         }
         .font(.callout.monospaced())
+        .accessibilityElement(children: .combine)
     }
 
     private var color: Color {

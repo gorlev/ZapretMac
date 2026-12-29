@@ -54,6 +54,7 @@ struct WelcomeSheet: View {
                 .accessibilityHidden(true)
             Text("Welcome to ZapretMac")
                 .font(.title.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             Text("Open blocked sites in three steps.")
                 .foregroundStyle(.secondary)
         }

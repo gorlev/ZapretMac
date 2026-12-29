@@ -60,6 +60,7 @@ struct MenuBarContent: View {
     private var status: some View {
         VStack(spacing: 2) {
             Text(headline).font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 Text(subline(at: context.date))
                     .font(.callout)
@@ -169,7 +170,9 @@ struct MenuBarContent: View {
                                     @ViewBuilder control: () -> Control) -> some View {
         HStack(spacing: Space.md) {
             rowIcon(symbol)
+            // The control beside it has the same name.
             Text(title).fixedSize()
+                .accessibilityHidden(true)
             Spacer(minLength: Space.sm)
             control()
         }
@@ -181,6 +184,7 @@ struct MenuBarContent: View {
         Image(systemName: symbol)
             .foregroundStyle(Palette.accentText)
             .frame(width: Space.xl)
+            .accessibilityHidden(true)
     }
 
     // MARK: - Words
