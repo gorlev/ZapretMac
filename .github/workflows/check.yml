@@ -1,0 +1,42 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push or update makes the older run pointless.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Tests, translations, layout, and app build
+    # build.sh reads the Shortcuts metadata from the Swift Build layout,
+    # which is SwiftPM's default from Xcode 27. The macos-26 image stops at 26.x.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Unit tests
+        run: swift test --scratch-path "$RUNNER_TEMP/test-build"
+      - name: Translations
+        run: python3 tools/l10n.py check
+      - name: Layout grid
+        run: tools/grid-lint.sh
+      - name: App build
+        # A checkout gives files arbitrary times. Mark the committed icon as
+        # current so build.sh does not compile it again. With no certificate
+        # on the runner, build.sh signs ad hoc.
+        run: |
+          touch Resources/Assets.car Resources/AppIcon.icns
+          ./build.sh

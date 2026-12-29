@@ -42,6 +42,8 @@ Before you open a pull request:
 | Screenshots (UI changes) | `tools/snap.sh` | Look at the light and dark images in `/tmp/ZapretMac-shots` |
 | Translations (text changes) | `tools/l10n-extract.sh`, then `python3 tools/l10n.py check` | `PASS` |
 
+GitHub runs the unit tests, the translation and layout checks, and the build on every pull request. The self-test and screenshots need a Mac with a window session, so run those yourself.
+
 ## Text and translations
 
 ZapretMac is in eight languages. UI text is a SwiftUI literal (`Text("…")`) or `String(localized: "…")`.
