@@ -1,53 +1,52 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="128" height="128" alt="ZapretMac icon">
+<img src="docs/images/icon.png" width="112" height="112" alt="ZapretMac icon">
 
 # ZapretMac
 
-**A native macOS app for [zapret](https://github.com/bol-van/zapret)'s DPI bypass.**
-One switch, ready-made strategies, site lists, and a strategy finder, in a SwiftUI app that feels at home on your Mac.
+**Open the sites your network blocks, with one switch.**<br>
+A native Mac app for [zapret](https://github.com/bol-van/zapret)'s DPI bypass. No server, no account.
 
 [![Latest release](https://img.shields.io/github/v/release/gorlev/ZapretMac?color=0B7285&label=release)](https://github.com/gorlev/ZapretMac/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/gorlev/ZapretMac/total?color=0B7285)](https://github.com/gorlev/ZapretMac/releases)
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B-000000?logo=apple&logoColor=white)](#install)
-[![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0B7285)](LICENSE)
-[![Languages](https://img.shields.io/badge/languages-8-0B7285)](#languages)
+
+[Install](#install) · [Getting started](#getting-started) · [Privacy](#privacy-and-safety) · [Limitations](#limitations) · [Changelog](CHANGELOG.md) · [Zapret for iOS](https://github.com/gorlev/Zapret-iOS)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
-  <img src="docs/images/overview-light.png" alt="ZapretMac's Overview page: a round power switch, live counts, the active strategy, and a site check" width="860">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
+  <img src="docs/images/hero-light.webp" alt="ZapretMac on a MacBook: the strategy cards, and the menu bar panel with the bypass on" width="820">
 </picture>
 
 </div>
 
----
-
-## Contents
-
-- [What it does](#what-it-does)
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [Install](#install)
-- [Getting started](#getting-started)
-- [How it works](#how-it-works)
-- [Privacy and safety](#privacy-and-safety)
-- [Limitations](#limitations)
-- [Development](#development)
-- [Languages](#languages)
-- [Contributing](#contributing)
-- [Acknowledgements and license](#acknowledgements-and-license)
-
-> [!TIP]
-> On an iPhone or iPad? **[Zapret for iOS](https://github.com/gorlev/Zapret-iOS)** is the same app for iOS, running `tpws` as a local VPN, with a Control Center switch, a widget, and Shortcuts. Both share the strategies, site lists, Find a Strategy, and translations.
-
 ## What it does
 
-Some networks block websites with deep packet inspection (DPI): a filter reads the site name in the first packets of a connection and drops or resets it. zapret's `tpws` gets past many of these filters by splitting and reshaping those first packets, so the filter can no longer read the name. The website itself sees a normal connection.
+Some networks block websites with deep packet inspection (DPI): a filter reads the site's name in the first packets of a connection and cuts it off. zapret's `tpws` reshapes those packets so the filter finds no name, while the website sees a normal connection.
 
-On macOS, using zapret usually means a terminal, config files, and command-line flags. ZapretMac replaces all of that with a native app: it ships `tpws` inside the app bundle, runs it for you, points your Mac at it, and puts everything back when it stops.
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-dark.svg">
+  <img src="docs/images/how-light.svg" alt="Without ZapretMac, the filter reads the site's name and cuts the connection. With ZapretMac, the name passes the filter in two pieces and the site gets all of it." width="720">
+</picture>
+</div>
+
+ZapretMac has `tpws` inside. It runs it on your Mac, sends your apps through it, and puts your network settings back when it stops. There is no terminal and no config file, and traffic leaves through your own network.
 
 ## Features
+
+- **One switch** in the window and the menu bar, with a global shortcut, and through Siri, Spotlight, and Shortcuts.
+- **Ten built-in strategies** in plain words, or your own, built from `tpws` options in a form that checks them.
+- **Find a Strategy** says what kind of block you have, tests strategies on your sites, and ranks what works.
+- **All sites or your own list**, with domains, IP ranges, subscriptions to community lists, and exceptions that are never touched.
+- **Three ways in:** the system proxy, a SOCKS5 address for one browser, or [Transparent mode](#how-it-works) for every app.
+- **Fits your networks:** a Wi-Fi network can have its own strategy, or the bypass on or off.
+- **Strategy watch** notices when your strategy stops opening your sites and suggests one that works.
+- **At home on the Mac:** light and dark, full keyboard control, VoiceOver, and [eight languages](#languages).
+
+<details>
+<summary><b>All features</b></summary>
 
 **Turn it on**
 - **One switch** in the window, in the menu bar panel, or from any app with a global shortcut. A small on-screen badge confirms the change.
@@ -73,69 +72,60 @@ On macOS, using zapret usually means a terminal, config files, and command-line 
 **See what happens**
 - **Strategy watch** notices when your strategy stops opening your sites, and suggests one that works.
 - **Settings per network:** a Wi-Fi network can have its own strategy, or the bypass on or off. ZapretMac switches when you join and leave it.
-- **Check a site** opens an address directly and through `tpws`, so you can see whether the strategy helps.
+- **Check a site** opens an address directly and through `tpws`, so you can see whether the strategy helps. `http://` addresses work too, and ZapretMac says so when one leads to another site, as block pages do.
 - **Live log** of `tpws` output, filterable by site or errors, with the exact command to copy.
 - **Statistics:** how long the bypass has been running, connections, and sites seen.
+- **Problem report:** **Help → Problem Report…** makes a text with your settings, the last check and scan, and the end of the log, to copy or save. Site names, IP addresses, Wi-Fi names, and your name are taken out first, and nothing is sent by itself.
 
 **A real Mac app**
 - SwiftUI on macOS 26, with standard controls, a menu bar item, and full keyboard control: every action has a menu item and a shortcut.
-- Light and dark mode, an accent color you choose, and VoiceOver labels.
-- A welcome screen on the first launch sets things up in three steps.
+- Light and dark mode, and an accent color you choose.
+- VoiceOver labels, and announcements when the bypass turns on, turns off, or fails, and when a site check or a scan ends.
 - Opens quietly in the menu bar. The Dock icon shows only while a window is open, and closing the window keeps the bypass running (or quits, if you prefer: **Settings → General**).
 - Open at login, and start the bypass when the app opens.
 - Actions for Shortcuts, Spotlight, and Siri: turn the bypass on or off, read its status, and choose a strategy.
-- Export your settings, strategies, sites, and subscriptions to one file, and import them on another Mac.
-- Tells you when a new version is out, with a link to its release page.
+- **Backup:** export your settings, strategies, sites, and subscriptions to one file, and import them on another Mac.
 - No account, no server, no telemetry.
 
-## Screenshots
+</details>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/strategies-light.png" alt="Strategies page with the built-in strategy cards"></td>
-    <td width="50%"><img src="docs/images/finder-verdict-light.png" alt="Find a Strategy: a DNS block warning and a ranked list of working strategies with TLS 1.3 and TLS 1.2 results"></td>
+    <td width="50%"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/finder-dark.webp">
+      <img src="docs/images/finder-light.webp" alt="Find a Strategy: a DNS block warning and a ranked list of working strategies with TLS 1.3 and TLS 1.2 results">
+    </picture></td>
+    <td width="50%"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/sites-dark.webp">
+      <img src="docs/images/sites-light.webp" alt="Sites: subscriptions, automatically added sites, and a personal list">
+    </picture></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Strategies:</b> built-in and your own</sub></td>
-    <td align="center"><sub><b>Find a Strategy:</b> block diagnosis and ranked results</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/domains-auto-light.png" alt="Sites page with subscriptions, automatically added sites, a personal list, and IP ranges"></td>
-    <td width="50%" align="center">
-      <img src="docs/images/menubar-on-light.png" alt="Menu bar panel in light mode" width="45%">
-      <img src="docs/images/menubar-on-dark.png" alt="Menu bar panel in dark mode" width="45%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Sites:</b> lists, subscriptions, and IP ranges</sub></td>
-    <td align="center"><sub><b>Menu bar panel:</b> light and dark</sub></td>
+    <td align="center"><sub><b>Find a Strategy</b></sub></td>
+    <td align="center"><sub><b>Sites</b></sub></td>
   </tr>
 </table>
 
 ## Install
 
-There are two ways to get ZapretMac. Both need **macOS 26** (Tahoe) or later, on Apple silicon or Intel.
+You need **macOS 26** (Tahoe) or later, on Apple silicon or Intel. There are two ways to get ZapretMac:
 
-| | Download the app | Build from source |
+| | [Download](#option-1-download-the-app) | [Build from source](#option-2-build-from-source-all-features) |
 |---|---|---|
-| Effort | Download, drag to Applications, open | One command, with Xcode installed |
-| SOCKS5 proxy, system proxy, PAC | ✓ | ✓ |
-| Strategies, Find a Strategy, site lists, subscriptions | ✓ | ✓ |
-| Sharing with your network, menu bar, global shortcut | ✓ | ✓ |
-| **Transparent mode** | — | ✓ |
+| What you do | Drag the app to Applications | Run one command, with Xcode installed |
 | First launch | Needs one approval in System Settings | Opens normally |
+| **Transparent mode** | No | Yes, with a free Apple Development certificate |
+| Everything else | Yes | Yes |
 
-**Why the difference?** The downloadable app is signed *ad hoc*, without an Apple developer certificate. macOS asks you to approve it once, and Transparent mode's privileged helper refuses to work with it: for safety, the helper only talks to an app signed by the same developer team. When you build ZapretMac yourself, it is signed with your own certificate, so everything works.
+**Why the difference?** The download is signed *ad hoc*, without an Apple developer certificate, so macOS asks you to approve it once. Transparent mode uses a helper that runs as root, and for safety it only talks to an app signed by the same developer team. A copy you build is signed with your own certificate, so it works there.
 
 ### Option 1: Download the app
 
-1. Download the disk image for your Mac from the [latest release](https://github.com/gorlev/ZapretMac/releases/latest):
-   - `ZapretMac-…-AppleSilicon.dmg` for Macs with an M1 chip or later,
-   - `ZapretMac-…-Intel.dmg` for Macs with an Intel processor,
-   - or `ZapretMac-…-Universal.dmg`, one larger app that runs on both.
-
-   Not sure which you have? Open the Apple menu → **About This Mac** and look at *Chip* or *Processor*.
-2. Open the disk image and drag **ZapretMac** onto the **Applications** folder next to it.
+1. Download the disk image for your Mac from the [latest release](https://github.com/gorlev/ZapretMac/releases/latest). To see which Mac you have, open the Apple menu → **About This Mac**.
+   - **Chip: Apple M1 or later:** `ZapretMac-…-AppleSilicon.dmg`
+   - **Processor: Intel:** `ZapretMac-…-Intel.dmg`
+   - **Not sure:** `ZapretMac-…-Universal.dmg`, a larger app that runs on both
+2. Open it and drag **ZapretMac** onto the **Applications** folder.
 3. Open ZapretMac from Applications. macOS says it cannot verify the developer: click **Done**, open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to ZapretMac.
 
    Or run this once in Terminal instead:
@@ -146,15 +136,18 @@ There are two ways to get ZapretMac. Both need **macOS 26** (Tahoe) or later, on
 
 ### Option 2: Build from source (all features)
 
-You need **Xcode 27** or later, and an **Apple Development certificate** for Transparent mode. The certificate is free: in Xcode, open **Settings → Accounts**, add your Apple ID, then **Manage Certificates → + → Apple Development**.
-
-There is no Xcode project; ZapretMac is a Swift package with one build script.
+You need **Xcode 27** or later. For Transparent mode you also need an **Apple Development certificate**, which is free: in Xcode, open **Settings → Accounts**, add your Apple ID, then **Manage Certificates → + → Apple Development**.
 
 ```bash
 git clone https://github.com/gorlev/ZapretMac.git
 cd ZapretMac
 ./build.sh --open
 ```
+
+This installs `~/Applications/ZapretMac.app` and opens it. Run it again after a `git pull` to update.
+
+<details>
+<summary><b>What build.sh does</b></summary>
 
 `build.sh`:
 
@@ -166,21 +159,50 @@ cd ZapretMac
 
 `--open` restarts the app with the new build. Build products stay in `~/Library/Developer/ZapretMac`, outside the repository. Release builds carry no debug symbols or local folder paths; `SIGN_IDENTITY=- ./build.sh` builds an ad hoc copy like the downloadable one (add `--arch arm64`, `--arch x86_64`, or `--universal`), and `tools/release.sh` builds all three release disk images.
 
+</details>
+
 ## Getting started
 
 1. **Turn it on.** Click the round switch, or press <kbd>⌘</kbd><kbd>B</kbd>. `tpws` starts as a SOCKS5 proxy on `127.0.0.1`.
-2. **Route your traffic.** Turn on *System proxy* on the Overview page so Safari, Chrome, and other apps use it. For apps that ignore the proxy setting, use *Transparent mode* in **Settings → Advanced**.
+2. **Route your traffic.** Turn on *System proxy* on the Overview page so Safari, Chrome, and other apps use it. For apps that ignore the proxy setting, use *Transparent mode* in **Settings → Advanced**, if you built ZapretMac yourself.
 3. **Check a blocked site.** Type its address under *Check a site*. If it still does not open, use **Find a Strategy** (the magic wand on the Strategies page), save the strategy that works, and select it.
 
 To touch only some sites, switch *Sites* to **My list** and add them on the Sites page.
 
+## Privacy and safety
+
+- **Everything stays on your Mac.** There are no analytics, no account, and no server. Settings and lists live in `~/Library/Application Support/ZapretMac`.
+- **Your system is put back.** The previous proxy setting returns when the bypass stops, when the app quits, or on the next launch after a crash. Transparent mode's `pf` rules are removed the same way.
+- **The app itself connects only for** list downloads you add, the sites you test (with a DNS lookup of them), encrypted DNS, the strategy watch, and a daily check for a new release on GitHub. You can turn off the last two in **Settings → General**.
+- **Wi-Fi names** count as location in macOS, so it asks for permission when you save a Wi-Fi network. ZapretMac reads only the name, keeps it on your Mac, and never asks for your position.
+- **A problem report** goes nowhere by itself. Site names, IP addresses, Wi-Fi names, and your name are taken out before you see it.
+- **Built from source.** The repository contains no prebuilt binaries; `tpws` is compiled from the vendored zapret sources.
+
+<details>
+<summary><b>Every connection the app makes itself</b></summary>
+
+- **Lists:** the subscriptions and suggested lists you add, refreshed daily.
+- **Check a site and Find a Strategy:** the sites you type. To tell what kind of block it is, also a DNS-over-HTTPS lookup of them (Cloudflare, Google, or Quad9).
+- **Encrypted DNS:** while **Settings → Advanced** is open, `iana.org`, `example.com`, or `example.net`, to see whether this Mac's DNS lookups are encrypted, and the DNS provider you choose when you set one up.
+- **Strategy watch:** while the bypass is on, one or two sites you have checked before, about every 30 minutes. When one stops opening, it also opens `iana.org`, looks the site up over DNS-over-HTTPS, and tries your strategies on it.
+- **New release check:** once a day, GitHub's public API, with nothing about you in the request.
+
+</details>
+
+## Limitations
+
+- **TCP only.** zapret's `nfqws`, which handles UDP and QUIC, does not run on macOS. Transparent mode blocks QUIC (HTTP/3) instead, so browsers fall back to TCP.
+- **Strategies depend on your network.** What works on one provider may not work on another, which is what *Find a Strategy* is for.
+- **Automatic site list** works with *My list*, in SOCKS5 or system proxy mode, not in Transparent mode. With *All sites* every site already goes through the bypass, so there is nothing to add.
+- **DNS and IP blocks** cannot be bypassed by `tpws`. *Find a Strategy* tells you when that is the problem. For a DNS block, set up encrypted DNS in **Settings → Advanced**.
+
 ## How it works
 
 ```
-                 ┌──────────────── ZapretMac.app ────────────────┐
-  Browser ──►    │  SOCKS5 / PAC  ──►  tpws  ──►  reshaped first   │ ──►  Internet
-  Any app ──►    │  pf redirect   ──►  (zapret)   packets          │
-                 └─────────────────────────────────────────────────┘
+                 ┌─────────────────── ZapretMac.app ────────────────────┐
+  Browser ──►    │  SOCKS5 / PAC  ──►  tpws      ──►  reshaped          │  ──►  Internet
+  Any app ──►    │  pf redirect   ──►  (zapret)       first packets     │
+                 └──────────────────────────────────────────────────────┘
 ```
 
 | Mode | How traffic reaches `tpws` | Needs admin rights |
@@ -191,22 +213,10 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 
 **Transparent mode in detail.** A small helper, `ZapretMacHelper`, is registered with `SMAppService` and approved by you in **System Settings → General → Login Items**. It runs `tpws` as root and loads its rules into its own `pf` anchor, `com.apple/zapretmac`. ZapretMac never edits `/etc/pf.conf`. The rules are removed when the bypass stops, when the app quits, and on the next launch after a crash. The helper accepts connections only from a ZapretMac signed by the same team, and only runs `tpws` with arguments it has checked.
 
-## Privacy and safety
-
-- **Everything stays on your Mac.** Settings and lists live in `~/Library/Application Support/ZapretMac`. Nothing is sent anywhere, and there are no analytics.
-- **Location permission** is asked for only when you save a Wi-Fi network, because macOS counts Wi-Fi names as location. ZapretMac reads only the name, keeps it on your Mac, and never asks for your position.
-- **Network requests the app makes itself:** subscription and suggested-list downloads you add; *Check a site* and *Find a Strategy* opening the sites you type; and, for block diagnosis, a DNS-over-HTTPS lookup of those sites (Cloudflare, Google, or Quad9). While **Settings → Advanced** is open, it connects to iana.org, example.com, or example.net to see whether this Mac's DNS lookups are encrypted, and to the DNS provider you choose when you set one up. While the bypass is on, the strategy watch opens one or two sites you have checked before about every 30 minutes, and when one stops opening, it also opens iana.org, looks the site up over DNS-over-HTTPS, and tries your strategies on it; turn it off in **Settings → General**. Once a day it asks GitHub's public API for the newest version, with nothing about you in the request; turn this off in **Settings → General**.
-- **Your system is put back.** The previous proxy setting is restored when the bypass stops, the app quits, or on the next launch after a crash. Transparent mode's `pf` rules are removed the same way.
-- **`tpws` is built from source.** It is compiled from the vendored zapret sources during the build; the repository contains no prebuilt binaries.
-
-## Limitations
-
-- **TCP only.** zapret's `nfqws`, which handles UDP and QUIC, does not run on macOS. Transparent mode blocks QUIC (HTTP/3) instead, so browsers fall back to TCP.
-- **Strategies depend on your network.** What works on one provider may not work on another, which is what *Find a Strategy* is for.
-- **Automatic site list** works with *My list*, in SOCKS5 or system proxy mode, not in Transparent mode. With *All sites* every site already goes through the bypass, so there is nothing to add.
-- **DNS and IP blocks** cannot be bypassed by `tpws`. *Find a Strategy* tells you when that is the problem. For a DNS block, set up encrypted DNS in **Settings → Advanced**.
-
 ## Development
+
+<details>
+<summary><b>Code and checks</b></summary>
 
 ```
 Sources/
@@ -231,23 +241,20 @@ docs/                 product brief, user stories, design notes
 
 Test runs, snapshots, and the self-test use a store in `/tmp` and never touch your real data.
 
+Every push to `main` and every pull request runs the unit tests, the translation and layout checks, and a build on GitHub Actions.
+
+</details>
+
 ## Languages
 
-English, Türkçe, Deutsch, Español, Italiano, Français, Português (Brasil), and Русский. ZapretMac follows your Mac's language, or the language you choose for it in **System Settings → General → Language & Region → Applications**.
-
-The translations were written to read naturally in each language rather than word for word. Improvements are welcome; see [Localization/BRIEF.md](Localization/BRIEF.md) for the tone and terms.
+English, Türkçe, Deutsch, Español, Italiano, Français, Português (Brasil), and Русский. ZapretMac follows your Mac's language, or the one you choose for it in **System Settings → General → Language & Region → Applications**. To improve a translation, see [Localization/BRIEF.md](Localization/BRIEF.md) for the tone and terms.
 
 ## Contributing
 
-Bug reports, strategy reports, translations, and code are all welcome. Questions go in [Discussions](https://github.com/gorlev/ZapretMac/discussions), bugs and ideas in [Issues](https://github.com/gorlev/ZapretMac/issues/new/choose), and security problems through a [private report](SECURITY.md). Before opening a pull request, read [CONTRIBUTING.md](CONTRIBUTING.md): it lists the checks to run and how translations work.
+Bug reports, strategy reports, translations, and code are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md), ask in [Discussions](https://github.com/gorlev/ZapretMac/discussions), or open an [issue](https://github.com/gorlev/ZapretMac/issues/new/choose). A problem report from the **Help** menu makes a bug easier to find. Report security problems [privately](SECURITY.md).
 
 ## Acknowledgements and license
 
-ZapretMac has an iPhone and iPad sibling, **[Zapret for iOS](https://github.com/gorlev/Zapret-iOS)**.
+The bypass itself is the work of **[zapret](https://github.com/bol-van/zapret)** by bol-van. ZapretMac is not affiliated with the zapret project. On an iPhone or iPad, use its sibling, **[Zapret for iOS](https://github.com/gorlev/Zapret-iOS)**: both share the strategies, site lists, Find a Strategy, and translations.
 
-ZapretMac is a graphical front end for **[zapret](https://github.com/bol-van/zapret)** by **bol-van**. All of the actual bypass work is done by zapret's `tpws`. ZapretMac is not affiliated with the zapret project.
-
-ZapretMac is released under the [MIT License](LICENSE). zapret, vendored under `Vendor/zapret`, is also MIT-licensed; see [Vendor/zapret/LICENSE.txt](Vendor/zapret/LICENSE.txt).
-
-> [!NOTE]
-> ZapretMac is meant to help people reach information on networks that block it. You are responsible for following the laws and rules that apply where you use it.
+Released under the [MIT License](LICENSE). The vendored [zapret](Vendor/zapret/LICENSE.txt) is MIT-licensed too. You are responsible for following the laws that apply where you use it.
