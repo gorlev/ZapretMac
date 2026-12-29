@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
 ### Added
 
 - **Welcome screen.** The first launch opens the window and shows in a short animation how ZapretMac gets past the filter. Then it sets things up in three steps: choose the system proxy, turn the bypass on, and try a blocked site. Open it again with **Help → Welcome to ZapretMac** (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>1</kbd>). It does not appear after an update.
@@ -54,5 +56,6 @@ First public release.
 - Eight languages: English, Turkish, German, Spanish, Italian, French, Brazilian Portuguese, and Russian.
 - Disk images for Apple silicon, Intel, and both.
 
-[Unreleased]: https://github.com/gorlev/ZapretMac/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/gorlev/ZapretMac/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gorlev/ZapretMac/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/gorlev/ZapretMac/releases/tag/v1.0.0
