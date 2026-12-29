@@ -81,6 +81,8 @@ ZapretMac has `tpws` inside. It runs it on your Mac, sends your apps through it,
 - SwiftUI on macOS 26, with standard controls, a menu bar item, and full keyboard control: every action has a menu item and a shortcut.
 - Light and dark mode, and an accent color you choose.
 - VoiceOver labels, and announcements when the bypass turns on, turns off, or fails, and when a site check or a scan ends.
+- A welcome screen that shows how it works, then sets it up in three steps.
+- **Updates inside the app:** a downloaded copy shows what is new and installs it after your click. A copy you build links to the release page.
 - Opens quietly in the menu bar. The Dock icon shows only while a window is open, and closing the window keeps the bypass running (or quits, if you prefer: **Settings → General**).
 - Open at login, and start the bypass when the app opens.
 - Actions for Shortcuts, Spotlight, and Siri: turn the bypass on or off, read its status, and choose a strategy.
@@ -173,7 +175,7 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 
 - **Everything stays on your Mac.** There are no analytics, no account, and no server. Settings and lists live in `~/Library/Application Support/ZapretMac`.
 - **Your system is put back.** The previous proxy setting returns when the bypass stops, when the app quits, or on the next launch after a crash. Transparent mode's `pf` rules are removed the same way.
-- **The app itself connects only for** list downloads you add, the sites you test (with a DNS lookup of them), encrypted DNS, the strategy watch, and a daily check for a new release on GitHub. You can turn off the last two in **Settings → General**.
+- **The app itself connects only for** list downloads you add, the sites you test (with a DNS lookup of them), encrypted DNS, the strategy watch, and a daily check for a new release on GitHub, which is downloaded only when you click. You can turn off the last two in **Settings → General**.
 - **Wi-Fi names** count as location in macOS, so it asks for permission when you save a Wi-Fi network. ZapretMac reads only the name, keeps it on your Mac, and never asks for your position.
 - **A problem report** goes nowhere by itself. Site names, IP addresses, Wi-Fi names, and your name are taken out before you see it.
 - **Built from source.** The repository contains no prebuilt binaries; `tpws` is compiled from the vendored zapret sources.
@@ -186,6 +188,7 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 - **Encrypted DNS:** while **Settings → Advanced** is open, `iana.org`, `example.com`, or `example.net`, to see whether this Mac's DNS lookups are encrypted, and the DNS provider you choose when you set one up.
 - **Strategy watch:** while the bypass is on, one or two sites you have checked before, about every 30 minutes. When one stops opening, it also opens `iana.org`, looks the site up over DNS-over-HTTPS, and tries your strategies on it.
 - **New release check:** once a day, GitHub's public API, with nothing about you in the request.
+- **Update:** when you click **Update Now…**, the signed update list and the new version, both from GitHub.
 
 </details>
 
@@ -257,4 +260,4 @@ Bug reports, strategy reports, translations, and code are welcome: read [CONTRIB
 
 The bypass itself is the work of **[zapret](https://github.com/bol-van/zapret)** by bol-van. ZapretMac is not affiliated with the zapret project. On an iPhone or iPad, use its sibling, **[Zapret for iOS](https://github.com/gorlev/Zapret-iOS)**: both share the strategies, site lists, Find a Strategy, and translations.
 
-Released under the [MIT License](LICENSE). The vendored [zapret](Vendor/zapret/LICENSE.txt) is MIT-licensed too. You are responsible for following the laws that apply where you use it.
+Released under the [MIT License](LICENSE). The vendored [zapret](Vendor/zapret/LICENSE.txt) is MIT-licensed too, and so is [Sparkle](https://sparkle-project.org), which installs updates. You are responsible for following the laws that apply where you use it.
