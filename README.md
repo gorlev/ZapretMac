@@ -12,7 +12,7 @@ A native Mac app for [zapret](https://github.com/bol-van/zapret)'s DPI bypass. N
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B-000000?logo=apple&logoColor=white)](#install)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0B7285)](LICENSE)
 
-[Install](#install) · [Getting started](#getting-started) · [Privacy](#privacy-and-safety) · [Limitations](#limitations) · [Changelog](CHANGELOG.md) · [Zapret for iOS](https://github.com/gorlev/Zapret-iOS)
+[Website](https://gorlev.github.io/zapret-apple/) · [Install](#install) · [Getting started](#getting-started) · [Privacy](#privacy-and-safety) · [Limitations](#limitations) · [Changelog](CHANGELOG.md) · [Zapret for iOS](https://github.com/gorlev/Zapret-iOS)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
