@@ -111,7 +111,7 @@
       "one": "Move Site to Never Touch",
       "other": "Move Sites to Never Touch"
     },
-    "where": "Sources/ZapretMac/AutoHostlist.swift:44",
+    "where": "Sources/ZapretMac/AutoHostlist.swift:54",
     "line": "? String(localized: \"Move \\(sites.count) Sites to Never Touch\")",
     "note": "Undo menu action name (Edit > Undo <this>). The number is never shown; forms only pick singular/plural."
   },
@@ -120,7 +120,7 @@
       "one": "Move Site to My List",
       "other": "Move Sites to My List"
     },
-    "where": "Sources/ZapretMac/AutoHostlist.swift:45",
+    "where": "Sources/ZapretMac/AutoHostlist.swift:55",
     "line": ": String(localized: \"Move \\(sites.count) Sites to My List\"))",
     "note": "Undo menu action name (Edit > Undo <this>) after moving automatically added sites. The number is never shown; forms only pick singular/plural."
   },
@@ -129,7 +129,7 @@
       "one": "Delete Site",
       "other": "Delete Sites"
     },
-    "where": "Sources/ZapretMac/AutoHostlist.swift:51",
+    "where": "Sources/ZapretMac/AutoHostlist.swift:61",
     "line": "context.undoManager?.setActionName(String(localized: \"Delete \\(sites.count) Sites\"))",
     "note": "Undo menu action name: Edit menu shows 'Undo <this>'. The number is never shown; forms only pick singular/plural."
   },
@@ -509,22 +509,22 @@
   },
   "Web traffic does not reach ZapretMac. An antivirus or VPN app may be taking it over. Use the system proxy instead.": {
     "en": "Web traffic does not reach ZapretMac. An antivirus or VPN app may be taking it over. Use the system proxy instead.",
-    "where": "Sources/ZapretMac/Models.swift:458",
+    "where": "Sources/ZapretMac/Models.swift:459",
     "line": "String(localized: \"Web traffic does not reach ZapretMac. An antivirus or VPN app may be taking it over. Use the system proxy instead.\")"
   },
   "Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the SOCKS proxy again.": {
     "en": "Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the SOCKS proxy again.",
-    "where": "Sources/ZapretMac/Models.swift:509",
+    "where": "Sources/ZapretMac/Models.swift:510",
     "line": "? String(localized: \"Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the "
   },
   "Transparent mode is off because the helper is no longer installed. ZapretMac uses the SOCKS proxy again.": {
     "en": "Transparent mode is off because the helper is no longer installed. ZapretMac uses the SOCKS proxy again.",
-    "where": "Sources/ZapretMac/Models.swift:510",
+    "where": "Sources/ZapretMac/Models.swift:511",
     "line": ": String(localized: \"Transparent mode is off because the helper is no longer installed. ZapretMac uses the SOCKS proxy again.\")"
   },
   "%@ strategy": {
     "en": "%@ strategy",
-    "where": "Sources/ZapretMac/Models.swift:743",
+    "where": "Sources/ZapretMac/Models.swift:744",
     "line": "let name = trial.name.isEmpty ? String(localized: \"\\(finder.site) strategy\") : trial.name",
     "note": "Suggested name for a strategy saved from a scan; %@ is a site, e.g. discord.com."
   },
@@ -674,10 +674,10 @@
     "where": "Sources/ZapretMac/Pages/DomainsPage.swift:137",
     "line": "Toggle(\"Add blocked sites automatically\", isOn: Binding(get: { model.prefs.autoHostlist },"
   },
-  "Not available in Transparent mode yet.": {
-    "en": "Not available in Transparent mode yet.",
+  "Transparent mode uses these sites but adds no new ones.": {
+    "en": "Transparent mode uses these sites but adds no new ones.",
     "where": "Sources/ZapretMac/Pages/DomainsPage.swift:152",
-    "line": "if !model.autoHostlistAvailable { return String(localized: \"Not available in Transparent mode yet.\") }"
+    "line": "if !model.autoHostlistAvailable { return String(localized: \"Transparent mode uses these sites but adds no new ones.\") }"
   },
   "tpws adds a site after %lld failed connections within a minute.": {
     "en": {
@@ -1815,12 +1815,12 @@
   },
   "Site not found": {
     "en": "Site not found",
-    "where": "Sources/ZapretMac/SelfTest.swift:1594",
+    "where": "Sources/ZapretMac/SelfTest.swift:1604",
     "line": "check(\"macOS does not refuse an http address\", missing == .failed(String(localized: \"Site not found\")), \"\\(missing)\")"
   },
   "Sent to another site: %@": {
     "en": "Sent to another site: %@",
-    "where": "Sources/ZapretMac/SelfTest.swift:1602",
+    "where": "Sources/ZapretMac/SelfTest.swift:1612",
     "line": "away == .failed(String(localized: \"Sent to another site: \\(\"localhost\")\")), \"\\(away)\")"
   },
   "Global shortcut": {

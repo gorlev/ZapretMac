@@ -198,7 +198,7 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 - **Antivirus and VPN apps** that filter web traffic, such as Kaspersky, can take connections over before Transparent mode sees them. ZapretMac tells you when that happens; use the system proxy then.
 - **TCP only.** zapret's `nfqws`, which handles UDP and QUIC, does not run on macOS. Transparent mode blocks QUIC (HTTP/3) instead, so browsers fall back to TCP.
 - **Strategies depend on your network.** What works on one provider may not work on another, which is what *Find a Strategy* is for.
-- **Automatic site list** works with *My list*, in SOCKS5 or system proxy mode, not in Transparent mode. With *All sites* every site already goes through the bypass, so there is nothing to add.
+- **Automatic site list** works with *My list*, in SOCKS5 or system proxy mode. Transparent mode uses the sites already added, but adds no new ones. With *All sites* every site already goes through the bypass, so there is nothing to add.
 - **DNS and IP blocks** cannot be bypassed by `tpws`. *Find a Strategy* tells you when that is the problem. For a DNS block, set up encrypted DNS in **Settings → Advanced**.
 
 ## How it works

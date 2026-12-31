@@ -11,6 +11,16 @@ extension AppModel {
     /// tpws runs as root in Transparent mode and would write the file as root.
     var autoHostlistAvailable: Bool { !prefs.transparentMode }
 
+    /// The sites in the hostlist file: My list, and in Transparent mode also the
+    /// sites tpws added before. It cannot get `--hostlist-auto` there, and would
+    /// leave those sites alone.
+    var hostlistSites: [String] {
+        let mine = mergedDomains(excluded: false)
+        guard prefs.transparentMode, prefs.autoHostlist else { return mine }
+        let known = Set(mine)
+        return mine + autoSites.filter { !known.contains($0) }
+    }
+
     func setAutoHostlist(_ on: Bool) {
         guard prefs.autoHostlist != on else { return }
         prefs.autoHostlist = on

@@ -413,7 +413,7 @@
   "Remove every automatically added site. Undo with Command-Z": "Quita todos los sitios añadidos automáticamente. Puedes deshacerlo con Comando + Z",
   "Move to My List": "Mover a Mi lista",
   "Add blocked sites automatically": "Añadir sitios bloqueados automáticamente",
-  "Not available in Transparent mode yet.": "Aún no está disponible en modo transparente.",
+  "Transparent mode uses these sites but adds no new ones.": "El modo transparente usa estos sitios, pero no añade otros nuevos.",
   "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Para que las apps lo usen, activa el proxy del sistema o pon SOCKS5 127.0.0.1:%@ en el navegador.",
   "A packet with the site's name leaves this Mac in two pieces, passes the filter unread, and is whole again at the site.": "Un paquete con el nombre del sitio sale de este Mac en dos fragmentos, cruza el filtro sin que este pueda leerlo y vuelve a estar completo al llegar al sitio.",
   "tpws adds a site after %lld failed connections within a minute.": {

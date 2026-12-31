@@ -226,7 +226,7 @@ Acceptance:
 - [unit] The helper trusts one code hash; another version of the app shows "Needs an update".
 - [self] An outdated helper turns Transparent mode off and says to update it.
 - [manual] In an ad hoc copy: install, turn the mode on, open a blocked site, turn it off, remove the helper; no rules or files stay.
-Status: manual check partly done: install, update, and removal leave nothing behind; opening a blocked site still needs a Mac without a filtering antivirus
+Status: manual check partly done: install, update, and removal leave nothing behind; with the antivirus off, traffic reaches tpws; opening a blocked site there is still to be confirmed with this version
 
 ### S-084 Say when Transparent mode has no effect
 As a user with an antivirus or VPN app that takes web traffic over, I am told that Transparent mode does nothing here and can switch to the system proxy with one click.

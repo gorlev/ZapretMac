@@ -98,7 +98,7 @@
   "Move to Never Touch": "Sposta in Da escludere",
   "Add blocked sites automatically": "Aggiungi automaticamente i siti bloccati",
   "Use My List": "Usa la mia lista",
-  "Not available in Transparent mode yet.": "Non ancora disponibile in modalità trasparente.",
+  "Transparent mode uses these sites but adds no new ones.": "La modalità trasparente usa questi siti, ma non ne aggiunge di nuovi.",
   "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Perché le app lo usino, attiva il proxy di sistema o imposta SOCKS5 127.0.0.1:%@ nel browser.",
   "A packet with the site's name leaves this Mac in two pieces, passes the filter unread, and is whole again at the site.": "Un pacchetto con il nome del sito parte dal Mac diviso in due, supera il filtro senza essere letto e arriva al sito di nuovo intero.",
   "tpws adds a site after %lld failed connections within a minute.": {

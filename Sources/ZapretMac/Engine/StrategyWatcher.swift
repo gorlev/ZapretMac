@@ -167,7 +167,7 @@ final class StrategyWatcher {
         var include: Set<String> = []
         if prefs.scope == .listOnly {
             include = Set(model.mergedDomains(excluded: false))
-            if prefs.autoHostlist, !prefs.transparentMode { include.formUnion(model.autoSites) }
+            if prefs.autoHostlist { include.formUnion(model.autoSites) }
         }
         let exclude = Set(model.mergedDomains(excluded: true))
         candidates = []

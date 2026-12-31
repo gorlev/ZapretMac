@@ -338,9 +338,10 @@ final class AppModel {
     /// reads: hostlists and ipsets. Returns true when any file changed.
     @discardableResult
     func writeLists() -> Bool {
+        if prefs.transparentMode { reloadAutoSites() }
         var changed = false
         let files: [(URL, [String])] = [
-            (Store.hostlistURL, mergedDomains(excluded: false)), (Store.excludeURL, mergedDomains(excluded: true)),
+            (Store.hostlistURL, hostlistSites), (Store.excludeURL, mergedDomains(excluded: true)),
             (Store.ipsetURL, mergedAddresses(excluded: false)), (Store.ipsetExcludeURL, mergedAddresses(excluded: true)),
         ]
         for (url, entries) in files {
@@ -360,7 +361,7 @@ final class AppModel {
     /// Each list file is passed only when it has entries; the hostlist also
     /// when nothing else is in My list, so an empty My list still matches nothing.
     var command: TPWSCommand {
-        let hasDomains = !mergedDomains(excluded: false).isEmpty
+        let hasDomains = !hostlistSites.isEmpty
         let hasAddresses = !mergedAddresses(excluded: false).isEmpty
         let exclude = !mergedDomains(excluded: true).isEmpty
         let excludeAddresses = !mergedAddresses(excluded: true).isEmpty

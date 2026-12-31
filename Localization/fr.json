@@ -399,7 +399,7 @@
   "Remove every automatically added site. Undo with Command-Z": "Retirer tous les sites ajoutés automatiquement (Commande + Z pour annuler)",
   "Move to My List": "Déplacer vers ma liste",
   "Add blocked sites automatically": "Ajouter automatiquement les sites bloqués",
-  "Not available in Transparent mode yet.": "Pas encore disponible en mode transparent.",
+  "Transparent mode uses these sites but adds no new ones.": "Le mode transparent utilise ces sites, mais n’en ajoute pas de nouveaux.",
   "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Pour vos apps, activez le proxy système ou indiquez SOCKS5 127.0.0.1:%@ dans le navigateur.",
   "tpws adds a site after %lld failed connections within a minute.": {
     "one": "tpws ajoute un site après %lld échec de connexion en moins d’une minute.",

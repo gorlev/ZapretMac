@@ -1,5 +1,11 @@
 # Fix log
 
+## A blocked site opened in Transparent mode until My list got its first site
+Symptom: discord.com, added automatically, opened in Transparent mode and later stopped, with the same strategy.
+Cause: Transparent mode ignored the automatic list. An empty hostlist file means every site to tpws, which hid it; one site in My list ended that.
+Fix: in Transparent mode the hostlist file also gets the automatic sites (`hostlistSites`).
+Rule: test each mode with a site that is only in the automatic list, and with My list both empty and not.
+
 ## The helper crashed when macOS stopped it
 Symptom: a crash report for ZapretMacHelper after each helper update and removal; its cleanup on stop never ran.
 Cause: a closure in main.swift belongs to the main actor, but the signal source ran it on a global queue. Swift stops the process then. The remove script flushed the rules itself, so nothing was left behind.

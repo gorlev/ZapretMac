@@ -1323,6 +1323,14 @@ enum SelfTest {
         }
         model.reloadAutoSites()
         check("a site tpws appends later shows up", model.autoSites == samples + ["late.auto.example"], "\(model.autoSites)")
+        // Only the preference again: the list files show what the helper's tpws would read.
+        model.prefs.transparentMode = true
+        model.writeLists()
+        check("Transparent mode bypasses the sites tpws added too",
+              samples.allSatisfy { file(Store.hostlistURL).contains($0 + "\n") }, file(Store.hostlistURL))
+        model.prefs.transparentMode = false
+        model.writeLists()
+        check("without Transparent mode the hostlist has only My list again", !file(Store.hostlistURL).contains(".auto.example"))
 
         func inList(_ site: String, excluded: Bool) -> Bool { model.domains(excluded: excluded).contains { $0.domain == site } }
 

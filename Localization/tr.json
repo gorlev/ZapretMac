@@ -413,7 +413,7 @@
   "Remove every automatically added site. Undo with Command-Z": "Otomatik eklenen tüm siteleri kaldırır. Komut-Z ile geri alınabilir",
   "Move to My List": "Listeme Taşı",
   "Add blocked sites automatically": "Engellenen siteleri otomatik ekle",
-  "Not available in Transparent mode yet.": "Şeffaf modda henüz kullanılamıyor.",
+  "Transparent mode uses these sites but adds no new ones.": "Şeffaf mod bu siteleri kullanır ama yenilerini eklemez.",
   "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Sitelerin açılması için sistem proxy'sini açın ya da tarayıcınıza SOCKS5 127.0.0.1:%@ girin.",
   "A packet with the site's name leaves this Mac in two pieces, passes the filter unread, and is whole again at the site.": "Sitenin adını taşıyan paket bu Mac'ten iki parça halinde çıkar, filtre adı okuyamadan geçer ve siteye vardığında yeniden birleşir.",
   "tpws adds a site after %lld failed connections within a minute.": {
