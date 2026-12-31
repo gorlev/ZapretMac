@@ -69,6 +69,12 @@ struct MenuBarContent: View {
                     .lineLimit(2)
                     .monospacedDigit()
             }
+            if model.transparentHasNoEffect {
+                Button("Use as System Proxy") { model.useSystemProxyInstead() }
+                    .tint(Palette.accentText)
+                    .help(AppModel.transparentNoEffectText)
+                    .padding(.vertical, Space.xs)
+            }
             NetworkLine()
         }
         .padding(.horizontal, Space.lg)
@@ -204,6 +210,7 @@ struct MenuBarContent: View {
         switch model.engine.state {
         case .stopped: String(localized: "Bypass is off")
         case .starting: String(localized: "Starting…")
+        case .running where model.transparentHasNoEffect: String(localized: "Transparent mode has no effect")
         case .running: String(localized: "Bypass is on")
         case .failed: String(localized: "tpws stopped")
         }

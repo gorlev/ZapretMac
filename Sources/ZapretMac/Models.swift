@@ -93,6 +93,10 @@ final class AppModel {
     let helper = HelperClient.shared
     /// Why Transparent mode was turned off by itself (S-082), shown once in the Hero.
     var transparentNotice: String?
+    /// Whether web traffic gets to tpws in Transparent mode; another app can take it over first.
+    private(set) var transparentCheck = TransparentCheck()
+    /// What test runs answer instead of asking the network: they load no pf rules.
+    @ObservationIgnored var transparentProbe: (@Sendable () async -> TransparentCheck.Outcome)?
     let prefs = Prefs.shared
     let proxy: SystemProxy
     /// Serves the PAC file while the system proxy is in PAC mode (S-072).
@@ -445,7 +449,42 @@ final class AppModel {
         if prefs.transparentMode { switchMode(transparent: true) }
     }
 
+    /// On, but another app takes the web traffic before the pf rules see it.
+    var transparentHasNoEffect: Bool {
+        prefs.transparentMode && engine.state == .running && transparentCheck.isBypassed
+    }
+
+    static var transparentNoEffectText: String {
+        String(localized: "Web traffic does not reach ZapretMac. An antivirus or VPN app may be taking it over. Use the system proxy instead.")
+    }
+
+    /// Asks once when it is time to. The helper watch calls it every few seconds.
+    func checkTransparentTraffic(at now: Date = .now) async {
+        guard prefs.transparentMode, engine.state == .running else {
+            if transparentCheck != TransparentCheck() { transparentCheck = TransparentCheck() }
+            return
+        }
+        guard transparentCheck.isDue(at: now) else { return }
+        let had = transparentHasNoEffect
+        let outcome = if let transparentProbe {
+            await transparentProbe()
+        } else {
+            Store.isOverridden ? .unknown : await Task.detached { TransparentCheck.probe() }.value
+        }
+        // Turned off or restarted while it waited: the answer is about nothing.
+        guard prefs.transparentMode, engine.state == .running else { return }
+        transparentCheck.record(outcome, at: now)
+        if transparentHasNoEffect, !had { Announce.now(Self.transparentNoEffectText) }
+    }
+
+    /// From Transparent mode to the system proxy, with the bypass on or off as it was.
+    func useSystemProxyInstead() {
+        prefs.useSystemProxy = true
+        setTransparentMode(false)
+    }
+
     private func switchMode(transparent on: Bool) {
+        transparentCheck = TransparentCheck()
         let wasOn = engine.isOn
         prefs.transparentMode = on
         engine.use(Self.runner(transparent: on, helper: helper, blockQUIC: prefs.blockQUIC))
@@ -466,7 +505,15 @@ final class AppModel {
         let wanted = engine.isOn || failed
         switchMode(transparent: false)
         if wanted, !engine.isOn { turnOn() }
-        transparentNotice = String(localized: "Transparent mode is off because the helper is no longer installed. ZapretMac uses the SOCKS proxy again.")
+        transparentNotice = helper.state == .outdated
+            ? String(localized: "Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the SOCKS proxy again.")
+            : String(localized: "Transparent mode is off because the helper is no longer installed. ZapretMac uses the SOCKS proxy again.")
+    }
+
+    /// Removes the helper. The mode goes off first, so no rules point at a stopped tpws.
+    func removeHelper() async {
+        if prefs.transparentMode { setTransparentMode(false) }
+        await helper.unregister()
     }
 
     /// Looks at the helper's state every few seconds while Transparent mode is
@@ -479,6 +526,7 @@ final class AppModel {
                     checkHelper()
                     if engine.state == .running, helper.helperVersion == nil { await helper.checkVersion() }
                 }
+                await checkTransparentTraffic()
                 try? await Task.sleep(for: .seconds(3))
             }
         }

@@ -130,13 +130,11 @@ fi
 xattr -cr "$app"
 codesign --force --options runtime --sign "$identity" "$app/Contents/Helpers/tpws" 2>&1 | grep -v "replacing existing signature" || true
 codesign --force --options runtime --identifier com.gorlev.zapretmac.helper --sign "$identity" "$app/Contents/MacOS/${name}Helper" 2>&1 | grep -v "replacing existing signature" || true
-# Inside out: Sparkle's tools, the framework, then the app. The app itself has
-# no hardened runtime: with one, macOS would load only libraries of the same
-# team, and an ad hoc copy has no team.
+# Inside out: Sparkle's tools, the framework, then the app (tools/sign-app.sh).
 for code in $sparkle_code; do
   codesign --force --options runtime --sign "$identity" "$code" 2>&1 | grep -v "replacing existing signature" || true
 done
-codesign --force --sign "$identity" "$app" 2>&1 | grep -v "replacing existing signature" || true
+"$here/tools/sign-app.sh" "$app" "$identity" || { echo "build failed: signing"; exit 1; }
 echo "installed $app (signed: ${identity})"
 
 if [[ " $* " == *" --open "* ]]; then

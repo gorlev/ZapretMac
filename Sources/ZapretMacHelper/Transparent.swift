@@ -35,9 +35,9 @@ final class Transparent: @unchecked Sendable {
             return "refused: \(problem)"
         }
         let tpws = Paths.tpws
-        guard let team = Signing.teamID(), Signing.isSigned(tpws, identifier: "tpws", team: team) else {
-            log.error("tpws at \(tpws.path, privacy: .public) is missing or not signed by our team")
-            return "tpws is missing or not signed by ZapretMac's team"
+        if let problem = Paths.tpwsProblem() {
+            log.error("\(problem, privacy: .public): \(tpws.path, privacy: .public)")
+            return problem
         }
         _ = cleanUp(reason: "restart")
 

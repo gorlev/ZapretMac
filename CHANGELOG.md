@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Transparent mode in the downloaded app.** You no longer have to build ZapretMac yourself. **Install Helper…** in **Settings → Advanced** asks for an administrator password. The helper works only with the exact version that installed it, so ZapretMac asks you to update it after each update. Before you delete ZapretMac, remove the helper there.
+
+- **A warning when Transparent mode has no effect.** Antivirus and VPN apps can take over web traffic before ZapretMac gets it. ZapretMac now notices, says so, and offers the system proxy instead.
+
+### Fixed
+
+- Installing the helper in a downloaded copy no longer fails with "Operation not permitted".
+- The packet filter rules are removed when macOS stops the helper while Transparent mode is on.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

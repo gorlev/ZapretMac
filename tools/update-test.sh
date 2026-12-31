@@ -48,7 +48,7 @@ make_copy() { # folder, version, build number, name of this run, signing identit
   plutil -replace ZMTestStore -string "/tmp/ZapretMac-update-$slot/$4.store" "$plist"
   plutil -replace ZMTestLog -string "$work/$4.log" "$plist"
   plutil -replace ZMTestBypass -string "${6:-off}" "$plist"
-  codesign --force --sign "${5:--}" "$app" 2>/dev/null
+  "$here/sign-app.sh" "$app" "${5:--}" || exit 1
   : > "$work/$4.log"
 }
 

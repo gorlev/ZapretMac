@@ -1,5 +1,23 @@
 # Fix log
 
+## The helper crashed when macOS stopped it
+Symptom: a crash report for ZapretMacHelper after each helper update and removal; its cleanup on stop never ran.
+Cause: a closure in main.swift belongs to the main actor, but the signal source ran it on a global queue. Swift stops the process then. The remove script flushed the rules itself, so nothing was left behind.
+Fix: the handler is `@Sendable`, in `onTerminate`. `--check-stop` runs it without root, and the self-test calls that.
+Rule: look for crash reports after a real trial, even when the result looks clean.
+
+## Transparent mode was on, but no web traffic reached tpws
+Symptom: the helper ran, the pf rules were active (QUIC was refused), and blocked sites stayed blocked.
+Cause: Kaspersky's network extension opens every web connection again as root, and the rules leave root alone. It does the same with tpws's own connections, so rules that include root would loop forever.
+Fix: `TransparentCheck` connects to an address no server has; only the redirect can answer. Two misses show a warning and offer the system proxy.
+Rule: loaded rules are not proof. Measure that a connection arrives, several times and with a known answer, before calling a mode on.
+
+## A code hash alone did not identify the app
+Symptom: in a prototype, a library injected with DYLD_INSERT_LIBRARIES talked to a helper that trusts the app's code hash.
+Cause: the ad hoc app had no hardened runtime, so other code could run inside a process with the right hash.
+Fix: `tools/sign-app.sh` signs ad hoc copies with the hardened runtime and a library constraint that allows only the bundled Sparkle.
+Rule: before trusting a process by its signature, make sure no other code can get into it, and test that with an injected library.
+
 ## Snapshots used the person's own accent color
 Symptom: snapshot runs came out blue after the accent was set to Blue in the real app.
 Cause: ThemeStore read and wrote `appearance.accent` in UserDefaults.standard even when APP_STORE pointed at a test store.

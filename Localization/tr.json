@@ -676,5 +676,15 @@
   "See what is new, then install it. ZapretMac reopens by itself.": "Önce yenilikleri görün, sonra yükleyin. ZapretMac kendiliğinden yeniden açılır.",
   "Open the release page in your browser": "Sürüm sayfasını tarayıcınızda açar",
   "Encrypted DNS (%@)": "Şifreli DNS (%@)",
-  "Sends this Mac's DNS lookups to %@ over HTTPS. Made by ZapretMac. Remove this profile to go back to your network's DNS.": "Bu Mac'in DNS sorgularını HTTPS üzerinden %@ sunucusuna gönderir. ZapretMac tarafından oluşturuldu. Ağınızın DNS'ine dönmek için bu profili silin."
+  "Sends this Mac's DNS lookups to %@ over HTTPS. Made by ZapretMac. Remove this profile to go back to your network's DNS.": "Bu Mac'in DNS sorgularını HTTPS üzerinden %@ sunucusuna gönderir. ZapretMac tarafından oluşturuldu. Ağınızın DNS'ine dönmek için bu profili silin.",
+  "Could not change the helper: %@": "Yardımcı araç değiştirilemedi: %@",
+  "The installed helper works only with the ZapretMac version that installed it. Update it to use Transparent mode again.": "Yüklü yardımcı araç yalnızca onu yükleyen ZapretMac sürümüyle çalışır. Şeffaf modu yeniden kullanmak için güncelleyin.",
+  "This copy of ZapretMac was changed or is damaged. Download it again.": "ZapretMac'in bu kopyası değiştirilmiş veya bozulmuş. Yeniden indirin.",
+  "Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the SOCKS proxy again.": "ZapretMac güncellendi ama yardımcı aracı eski kaldı, bu yüzden Şeffaf mod kapatıldı. Yardımcı aracı Ayarlar > Gelişmiş bölümünden güncelleyin. ZapretMac yeniden SOCKS proxy'sini kullanıyor.",
+  "Update Helper…": "Yardımcı Aracı Güncelle…",
+  "ZapretMac wants to install the helper for Transparent mode.": "ZapretMac, Şeffaf mod için yardımcı aracı yüklemek istiyor.",
+  "ZapretMac wants to remove the helper for Transparent mode.": "ZapretMac, Şeffaf modun yardımcı aracını kaldırmak istiyor.",
+  "macOS asks for an administrator password now, and again after each ZapretMac update.": "macOS şimdi ve her ZapretMac güncellemesinden sonra yönetici parolası ister.",
+  "Transparent mode has no effect": "Şeffaf mod etkisiz",
+  "Web traffic does not reach ZapretMac. An antivirus or VPN app may be taking it over. Use the system proxy instead.": "Web trafiği ZapretMac'e ulaşmıyor. Bir antivirüs veya VPN uygulaması trafiği üstleniyor olabilir. Bunun yerine sistem proxy'sini kullanın."
 }

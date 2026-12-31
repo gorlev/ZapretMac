@@ -3,14 +3,16 @@ import Security
 import ZapretMacKit
 import os
 
-/// Accepts XPC connections only from the ZapretMac app signed by the
-/// helper's own team.
+/// Accepts XPC connections only from the ZapretMac app signed by the helper's
+/// own team or, in a downloaded copy, only from the copy that installed it.
 final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
-    private let requirement: String? = Signing.teamID().flatMap { ClientRequirement.string(teamID: $0) }
+    private let requirement: String?
+
+    init(requirement: String?) { self.requirement = requirement }
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         guard let requirement else {
-            log.error("refused a connection: the helper has no signing team")
+            log.error("refused a connection: the helper has no app to trust")
             return false
         }
         // The system checks every message against this requirement and
@@ -100,13 +102,41 @@ enum Signing {
 }
 
 enum Paths {
-    /// tpws in the same app bundle: Contents/MacOS/ZapretMacHelper -> Contents/Helpers/tpws.
-    /// Never a path the client sends.
+    private static var executable: URL {
+        (Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])).resolvingSymlinksInPath()
+    }
+
+    /// True for the helper of a downloaded copy, installed by LocalHelper's script.
+    static var isLocal: Bool { executable.path == LocalHelper.helperPath }
+
+    static var serviceName: String { isLocal ? LocalHelper.label : HelperInfo.machServiceName }
+
+    /// tpws in the same app bundle: Contents/MacOS/ZapretMacHelper -> Contents/Helpers/tpws,
+    /// or next to the installed helper. Never a path the client sends.
     static var tpws: URL {
-        let executable = (Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])).resolvingSymlinksInPath()
+        if isLocal { return URL(fileURLWithPath: LocalHelper.tpwsPath) }
         return executable.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Helpers/tpws")
     }
 
+    /// Why tpws must not run as root, or nil. In an app bundle its signature
+    /// counts; the installed one was checked by root and only root can change it.
+    static func tpwsProblem() -> String? {
+        if isLocal {
+            return onlyRootCanChange(LocalHelper.tpwsPath) && onlyRootCanChange(LocalHelper.folder)
+                ? nil : "tpws is missing, or others than root can change it"
+        }
+        guard let team = Signing.teamID(), Signing.isSigned(tpws, identifier: "tpws", team: team) else {
+            return "tpws is missing or not signed by ZapretMac's team"
+        }
+        return nil
+    }
+
+    private static func onlyRootCanChange(_ path: String) -> Bool {
+        var info = stat()
+        guard lstat(path, &info) == 0, info.st_mode & S_IFMT != S_IFLNK else { return false }
+        return info.st_uid == 0 && info.st_mode & (S_IWGRP | S_IWOTH) == 0
+    }
+
     /// Survives a helper crash, not a reboot (pf forgets its tokens on reboot too).
-    static let state = URL(fileURLWithPath: "/var/run/com.gorlev.zapretmac.helper.state")
+    static let state = URL(fileURLWithPath: "/var/run/\(serviceName).state")
 }

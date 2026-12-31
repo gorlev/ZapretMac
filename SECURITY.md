@@ -20,6 +20,7 @@ Only the [latest release](https://github.com/gorlev/ZapretMac/releases/latest) r
 Especially welcome:
 
 - **The privileged helper** (`Sources/ZapretMacHelper`): any way for another app or user to make it run commands, load `pf` rules, or run `tpws` with arguments it should refuse.
+- **The helper of a downloaded copy** (`Sources/ZapretMacKit/LocalHelper.swift`, `tools/sign-app.sh`): any way to install other files than ZapretMac's own, or to talk to the helper from other code than the app version that installed it.
 - **Network settings**: system proxy or `pf` rules left behind after ZapretMac stops, quits, or crashes.
 - **Local data**: site lists or settings exposed to other users or apps.
 

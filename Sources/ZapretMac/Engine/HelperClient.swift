@@ -3,15 +3,19 @@ import Observation
 import ServiceManagement
 import ZapretMacKit
 
-/// The root helper for Transparent mode (S-080): its install state through
-/// SMAppService, and an XPC connection to it. Registering needs the person's
-/// approval in System Settings > Login Items; test runs never register.
+/// The root helper for Transparent mode (S-080): its install state, and an XPC
+/// connection to it. A copy signed with a certificate registers it through
+/// SMAppService, approved in System Settings > Login Items. A downloaded copy
+/// is signed ad hoc and installs it with an administrator password instead
+/// (`LocalHelperInstaller`). Test runs never install either.
 @Observable
 final class HelperClient {
     static let shared = HelperClient()
 
     enum State: Equatable {
         case notInstalled, needsApproval, ready, notFound
+        /// A downloaded copy only: installed by another version of the app, which is all it trusts.
+        case outdated
     }
 
     private(set) var state: State = .notInstalled
@@ -19,6 +23,13 @@ final class HelperClient {
     private(set) var helperVersion: Int?
     /// The last error from install, remove, or the connection.
     var message: String?
+    /// The administrator prompt is open.
+    private(set) var isWorking = false
+
+    /// This copy installs the helper with a password.
+    nonisolated static let usesPassword = CodeSignature.running == .adHoc
+    /// What Settings shows; snapshots set it to see both kinds.
+    private(set) var showsPassword = HelperClient.usesPassword
 
     private var service: SMAppService { SMAppService.daemon(plistName: HelperInfo.plistName) }
 
@@ -26,7 +37,7 @@ final class HelperClient {
 
     /// Reads the state from the system. Never changes it.
     func refresh() {
-        state = testState ?? Self.state(for: service.status)
+        state = testState ?? (Self.usesPassword ? LocalHelperInstaller.state() : Self.state(for: service.status))
         if state != .ready { helperVersion = nil }
     }
 
@@ -53,14 +64,16 @@ final class HelperClient {
         case .notInstalled, .notFound: String(localized: "Not installed")
         case .needsApproval: String(localized: "Needs approval in Login Items")
         case .ready: String(localized: "Ready")
+        case .outdated: String(localized: "Needs an update")
         }
     }
 
-    var isRegistered: Bool { state == .ready || state == .needsApproval }
+    var isRegistered: Bool { state == .ready || state == .needsApproval || state == .outdated }
 
-    func register() {
+    func register() async {
         // Test, seed, and snapshot runs never change the system.
         guard !Store.isOverridden else { message = String(localized: "Test runs do not install the helper."); return }
+        if Self.usesPassword { await runAsAdministrator(LocalHelperInstaller.install); return }
         do {
             try service.register()
             message = nil
@@ -74,12 +87,22 @@ final class HelperClient {
 
     func unregister() async {
         guard !Store.isOverridden else { return }
+        if Self.usesPassword { await runAsAdministrator(LocalHelperInstaller.remove); return }
         do {
             try await service.unregister()
             message = nil
         } catch {
             message = error.localizedDescription
         }
+        refresh()
+    }
+
+    private func runAsAdministrator(_ action: @escaping @Sendable () -> String?) async {
+        guard !isWorking else { return }
+        isWorking = true
+        message = await Task.detached { action() }.value
+        isWorking = false
+        helperVersion = nil
         refresh()
     }
 
@@ -107,7 +130,7 @@ final class HelperClient {
     }
 
     nonisolated static func makeConnection() -> NSXPCConnection {
-        let connection = NSXPCConnection(machServiceName: HelperInfo.machServiceName, options: .privileged)
+        let connection = NSXPCConnection(machServiceName: usesPassword ? LocalHelper.label : HelperInfo.machServiceName, options: .privileged)
         connection.remoteObjectInterface = NSXPCInterface(with: ZapretHelperProtocol.self)
         return connection
     }
@@ -136,8 +159,9 @@ final class HelperClient {
     private var testState: State?
 
     /// Self-test and snapshot runs only: talk to `fake`, and report `state`.
-    func useFake(_ fake: any HelperCalling, state: State) {
+    func useFake(_ fake: any HelperCalling, state: State, showsPassword: Bool = false) {
         guard Store.isOverridden else { return }
+        self.showsPassword = showsPassword
         caller = fake
         helperVersion = nil
         setTestState(state)

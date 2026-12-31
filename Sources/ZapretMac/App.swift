@@ -89,9 +89,13 @@ struct ZapretMacApp: App {
                 .disabled(!model.strategyWatch.canCheckNow)
                 Divider()
                 Toggle("Use as System Proxy", isOn: Binding(
-                    get: { model.prefs.useSystemProxy },
-                    set: { model.prefs.useSystemProxy = $0; model.systemProxyChanged() }))
-                    .disabled(model.prefs.transparentMode)
+                    get: { model.prefs.useSystemProxy && !model.transparentHasNoEffect },
+                    set: { on in
+                        if model.prefs.transparentMode { model.useSystemProxyInstead(); return }
+                        model.prefs.useSystemProxy = on
+                        model.systemProxyChanged()
+                    }))
+                    .disabled(model.prefs.transparentMode && !model.transparentHasNoEffect)
                 Toggle("Add Blocked Sites Automatically", isOn: Binding(
                     get: { model.prefs.autoHostlist },
                     set: { model.setAutoHostlist($0) }))

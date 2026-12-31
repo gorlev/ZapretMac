@@ -676,5 +676,15 @@
   "If ZapretMac does not work for you, this makes a text you can send to the developer.": "Si ZapretMac ne fonctionne pas chez vous, cette fonction prépare un texte à envoyer au développeur.",
   "Update Now…": "Mettre à jour…",
   "See what is new, then install it. ZapretMac reopens by itself.": "Découvrez les nouveautés, puis installez la mise à jour. ZapretMac se rouvre tout seul.",
-  "This address uses or redirects to plain http://, which is not secure. Use an https:// address.": "Cette adresse passe par le protocole http://, directement ou après redirection, ce qui n’est pas sûr. Utilisez une adresse en https://."
+  "This address uses or redirects to plain http://, which is not secure. Use an https:// address.": "Cette adresse passe par le protocole http://, directement ou après redirection, ce qui n’est pas sûr. Utilisez une adresse en https://.",
+  "Could not change the helper: %@": "Impossible de modifier l’outil d’assistance : %@",
+  "The installed helper works only with the ZapretMac version that installed it. Update it to use Transparent mode again.": "L’outil d’assistance installé ne fonctionne qu’avec la version de ZapretMac qui l’a installé. Mettez-le à jour pour utiliser de nouveau le mode transparent.",
+  "This copy of ZapretMac was changed or is damaged. Download it again.": "Cette copie de ZapretMac a été modifiée ou est endommagée. Téléchargez-la de nouveau.",
+  "Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the SOCKS proxy again.": "Le mode transparent est désactivé, car ZapretMac a été mis à jour, mais pas son outil d’assistance. Mettez-le à jour dans Réglages > Avancé. ZapretMac utilise de nouveau le proxy SOCKS.",
+  "Update Helper…": "Mettre à jour l’outil d’assistance…",
+  "ZapretMac wants to install the helper for Transparent mode.": "ZapretMac souhaite installer l’outil d’assistance du mode transparent.",
+  "ZapretMac wants to remove the helper for Transparent mode.": "ZapretMac souhaite supprimer l’outil d’assistance du mode transparent.",
+  "macOS asks for an administrator password now, and again after each ZapretMac update.": "macOS demande un mot de passe administrateur maintenant, puis après chaque mise à jour de ZapretMac.",
+  "Transparent mode has no effect": "Le mode transparent est sans effet",
+  "Web traffic does not reach ZapretMac. An antivirus or VPN app may be taking it over. Use the system proxy instead.": "Le trafic web n’arrive pas jusqu’à ZapretMac. Un antivirus ou une app de VPN l’intercepte peut-être. Utilisez plutôt le proxy système."
 }

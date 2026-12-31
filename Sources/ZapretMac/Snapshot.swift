@@ -364,6 +364,17 @@ enum Snapshot {
                     try? await Task.sleep(for: .seconds(0.8))
                     capture(to: "\(dir)/overview-transparent-\(mode).png")
                 }
+                // Another app takes the web traffic first.
+                model.transparentProbe = { .missed }
+                await model.checkTransparentTraffic(at: .now.addingTimeInterval(1 * 3600))
+                await model.checkTransparentTraffic(at: .now.addingTimeInterval(2 * 3600))
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/overview-transparent-no-effect-\(mode).png")
+                }
+                model.transparentProbe = { .reached }
+                await model.checkTransparentTraffic(at: .now.addingTimeInterval(3 * 3600))
             }
             if only == nil || only?.contains("settings") == true {
                 let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
@@ -394,6 +405,21 @@ enum Snapshot {
                     try? await Task.sleep(for: .seconds(0.8))
                     let settings = NSApp.windows.first { $0.isVisible && $0 !== main && !$0.isSheet && $0.frame.width > 300 }
                     capture(to: "\(dir)/settings-advanced-old-helper-\(mode).png", window: settings)
+                }
+            }
+            // Settings > Advanced in a downloaded copy: the helper needs a password.
+            if only == nil || only?.contains("settings") == true {
+                let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
+                model.settingsTab = .advanced
+                for (name, state) in [("password", HelperClient.State.notInstalled), ("outdated", .outdated)] {
+                    HelperClient.shared.useFake(FakeHelperClient(), state: state, showsPassword: true)
+                    model.checkHelper()
+                    for mode in ["light", "dark"] {
+                        NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                        try? await Task.sleep(for: .seconds(0.8))
+                        let settings = NSApp.windows.first { $0.isVisible && $0 !== main && !$0.isSheet && $0.frame.width > 300 }
+                        capture(to: "\(dir)/settings-advanced-\(name)-\(mode).png", window: settings)
+                    }
                 }
             }
             // Encrypted DNS: Overview with a DNS block and its button, then the

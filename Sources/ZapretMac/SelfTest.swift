@@ -387,13 +387,22 @@ enum SelfTest {
             let allowed = runTool(helperBinary, ["--validate"] + model.command.arguments.filter { !$0.hasPrefix("--socks")
                 && !$0.hasPrefix("--port") && !$0.hasPrefix("--bind-addr") && !$0.hasPrefix("--pidfile") })
             check("the helper accepts the app's strategy and list flags", allowed.status == 0, allowed.output)
-            let requirement = runTool(helperBinary, ["--requirement"])
-            check("the helper only accepts ZapretMac signed by its team",
+            let hash = CodeSignature.hash ?? ""
+            let requirement = runTool(helperBinary, HelperClient.usesPassword ? ["--requirement", hash] : ["--requirement"])
+            check("the helper only accepts ZapretMac signed by its team, or the copy that installed it",
                   requirement.status == 0 && requirement.output.contains("identifier \"\(HelperInfo.appBundleID)\""), requirement.output)
+            check("the helper trusts a code hash only once it is installed for root",
+                  runTool(helperBinary, [LocalHelper.clientFlag, hash]).status == 2)
+            let stopped = runTool(helperBinary, ["--check-stop"])
+            check("the helper cleans up when macOS stops it", stopped.status == 0 && stopped.output.contains("stopped"), "exit \(stopped.status)")
+            // The script is only made here, never run.
+            let installScript = LocalHelperInstaller.installScript() ?? ""
+            check("this copy can make its helper's install script", CodeSignature.problem() == nil
+                  && LocalHelper.isCodeHash(hash) && installScript.contains("launchctl bootstrap"), CodeSignature.problem() ?? hash)
             HelperClient.shared.refresh()
             print("INFO helper state on this Mac: \(HelperClient.shared.state)")
             check("the app reports the helper's state without installing it",
-                  [.notInstalled, .needsApproval, .ready, .notFound].contains(HelperClient.shared.state))
+                  [.notInstalled, .needsApproval, .ready, .notFound, .outdated].contains(HelperClient.shared.state))
 
             // S-081 S-082
             // Transparent mode with a fake helper: it checks the arguments with
@@ -1133,6 +1142,17 @@ enum SelfTest {
               usesHelper() && model.engine.state == .running && fake.isRunning && fake.count("start") == startsBefore + 1,
               "\(model.engine.state), \(fake.calls)")
 
+        // Another app takes the web traffic before the pf rules see it.
+        check("Transparent mode is not called useless before it is known", !model.transparentHasNoEffect)
+        model.transparentProbe = { .missed }
+        await model.checkTransparentTraffic(at: .now.addingTimeInterval(1 * 3600))
+        await model.checkTransparentTraffic(at: .now.addingTimeInterval(2 * 3600))
+        check("two misses say that Transparent mode has no effect", model.transparentHasNoEffect)
+        model.transparentProbe = { .reached }
+        await model.checkTransparentTraffic(at: .now.addingTimeInterval(3 * 3600))
+        check("traffic that arrives again takes the warning away", !model.transparentHasNoEffect)
+        model.transparentProbe = { .unknown }
+
         // Turning off reaches the helper.
         let stopsBeforeOff = fake.count("stop")
         model.turnOff()
@@ -1154,6 +1174,16 @@ enum SelfTest {
         check("the local tpws takes connections", LocalTPWSRunner.isListening(model.prefs.port))
         model.turnOff()
         check("the notice shows once", model.transparentNotice == nil)
+
+        // A downloaded copy after an update: its helper trusts only the version before.
+        helper.useFake(FakeHelperClient(), state: .ready, showsPassword: true)
+        model.setTransparentMode(true)
+        helper.setTestState(.outdated)
+        model.checkHelper()
+        check("a helper of another version turns Transparent mode off and says to update it",
+              !model.prefs.transparentMode && model.transparentNotice?.contains("Update the helper") == true, model.transparentNotice ?? "")
+        check("Settings offers to update that helper", helper.isRegistered && helper.stateTitle == String(localized: "Needs an update"))
+        model.turnOff()
         model.turnOn()
         await waitRunning()
     }

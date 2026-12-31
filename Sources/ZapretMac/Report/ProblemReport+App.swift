@@ -46,6 +46,7 @@ extension ProblemReport {
         }
         if case .failed(let reason) = model.engine.state { report.failures.append(.init("Last failure", reason)) }
         if let error = model.proxy.lastError { report.failures.append(.init("System proxy error", error)) }
+        if model.transparentHasNoEffect { report.failures.append(.init("Transparent mode", "web traffic does not reach tpws")) }
         if let message = model.helper.message { report.failures.append(.init("Helper error", message)) }
 
         let id = model.prefs.strategyID
@@ -144,6 +145,7 @@ extension ProblemReport {
         case .notInstalled, .notFound: "not installed"
         case .needsApproval: "needs approval in Login Items"
         case .ready: "installed"
+        case .outdated: "installed by another version of the app"
         }
         guard helper.state == .ready else { return state }
         guard let version = helper.helperVersion else { return state + ", version not asked" }

@@ -53,7 +53,7 @@ ZapretMac has `tpws` inside. It runs it on your Mac, sends your apps through it,
 - **Three ways to route traffic:**
   - **SOCKS5 proxy** on `127.0.0.1`, without administrator rights. Point a browser at it.
   - **System proxy:** every app that follows the macOS proxy setting goes through it. With *My list*, a local PAC file sends only the listed sites through `tpws`. The previous proxy setting comes back when ZapretMac stops, quits, or crashes.
-  - **Transparent mode:** every app's web traffic goes through `tpws` with no proxy settings at all, over IPv4 and IPv6. It uses a small privileged helper and macOS's own packet filter (see [How it works](#how-it-works)). Available when you [build ZapretMac yourself](#option-2-build-from-source-all-features).
+  - **Transparent mode:** every app's web traffic goes through `tpws` with no proxy settings at all, over IPv4 and IPv6. It uses a small privileged helper and macOS's own packet filter (see [How it works](#how-it-works)).
 - **Share with your network:** phones and other devices on the same Wi-Fi can use the bypass through a SOCKS5 address, with a QR code to scan.
 
 **Choose a strategy**
@@ -116,10 +116,10 @@ You need **macOS 26** (Tahoe) or later, on Apple silicon or Intel. There are two
 |---|---|---|
 | What you do | Drag the app to Applications | Run one command, with Xcode installed |
 | First launch | Needs one approval in System Settings | Opens normally |
-| **Transparent mode** | No | Yes, with a free Apple Development certificate |
+| **Transparent mode** | Yes; asks for an administrator password once, and again after each update | Yes; approve it once in System Settings (needs a free Apple Development certificate) |
 | Everything else | Yes | Yes |
 
-**Why the difference?** The download is signed *ad hoc*, without an Apple developer certificate, so macOS asks you to approve it once. Transparent mode uses a helper that runs as root, and for safety it only talks to an app signed by the same developer team. A copy you build is signed with your own certificate, so it works there.
+**Why the difference?** The download is signed *ad hoc*, without an Apple developer certificate, so macOS asks you to approve it once. Transparent mode uses a helper that runs as root, and for safety it must know which app it may listen to. In a copy you build, that is an app signed with your certificate. A download has no certificate, so its helper trusts exactly the version that installed it, and has to be installed again after an update.
 
 ### Option 1: Download the app
 
@@ -166,7 +166,7 @@ This installs `~/Applications/ZapretMac.app` and opens it. Run it again after a 
 ## Getting started
 
 1. **Turn it on.** Click the round switch, or press <kbd>⌘</kbd><kbd>B</kbd>. `tpws` starts as a SOCKS5 proxy on `127.0.0.1`.
-2. **Route your traffic.** Turn on *System proxy* on the Overview page so Safari, Chrome, and other apps use it. For apps that ignore the proxy setting, use *Transparent mode* in **Settings → Advanced**, if you built ZapretMac yourself.
+2. **Route your traffic.** Turn on *System proxy* on the Overview page so Safari, Chrome, and other apps use it. For apps that ignore the proxy setting, use *Transparent mode* in **Settings → Advanced**.
 3. **Check a blocked site.** Type its address under *Check a site*. If it still does not open, use **Find a Strategy** (the magic wand on the Strategies page), save the strategy that works, and select it.
 
 To touch only some sites, switch *Sites* to **My list** and add them on the Sites page.
@@ -186,6 +186,7 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 - **Lists:** the subscriptions and suggested lists you add, refreshed daily.
 - **Check a site and Find a Strategy:** the sites you type. To tell what kind of block it is, also a DNS-over-HTTPS lookup of them (Cloudflare, Google, or Quad9).
 - **Encrypted DNS:** while **Settings → Advanced** is open, `iana.org`, `example.com`, or `example.net`, to see whether this Mac's DNS lookups are encrypted, and the DNS provider you choose when you set one up.
+- **Transparent mode:** while it is on, a connection attempt about once a minute to `192.0.2.1`, an address no server has, to see whether traffic reaches `tpws`. Nothing is sent over it.
 - **Strategy watch:** while the bypass is on, one or two sites you have checked before, about every 30 minutes. When one stops opening, it also opens `iana.org`, looks the site up over DNS-over-HTTPS, and tries your strategies on it.
 - **New release check:** once a day, GitHub's public API, with nothing about you in the request.
 - **Update:** when you click **Update Now…**, the signed update list and the new version, both from GitHub.
@@ -194,6 +195,7 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 
 ## Limitations
 
+- **Antivirus and VPN apps** that filter web traffic, such as Kaspersky, can take connections over before Transparent mode sees them. ZapretMac tells you when that happens; use the system proxy then.
 - **TCP only.** zapret's `nfqws`, which handles UDP and QUIC, does not run on macOS. Transparent mode blocks QUIC (HTTP/3) instead, so browsers fall back to TCP.
 - **Strategies depend on your network.** What works on one provider may not work on another, which is what *Find a Strategy* is for.
 - **Automatic site list** works with *My list*, in SOCKS5 or system proxy mode, not in Transparent mode. With *All sites* every site already goes through the bypass, so there is nothing to add.
@@ -215,6 +217,8 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 | Transparent | `pf` redirects outgoing TCP 80/443 to `tpws` | Once, to approve the helper |
 
 **Transparent mode in detail.** A small helper, `ZapretMacHelper`, is registered with `SMAppService` and approved by you in **System Settings → General → Login Items**. It runs `tpws` as root and loads its rules into its own `pf` anchor, `com.apple/zapretmac`. ZapretMac never edits `/etc/pf.conf`. The rules are removed when the bypass stops, when the app quits, and on the next launch after a crash. The helper accepts connections only from a ZapretMac signed by the same team, and only runs `tpws` with arguments it has checked.
+
+A downloaded copy installs the helper with an administrator password instead, into `/Library/PrivilegedHelperTools/com.gorlev.zapretmac.localhelper`, where only root can change it, with a LaunchDaemon of the same name. It accepts connections only from the exact app version that installed it, by its code hash. Before you delete ZapretMac, click **Remove Helper** in **Settings → Advanced** to remove both.
 
 ## Development
 

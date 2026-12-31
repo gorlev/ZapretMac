@@ -57,6 +57,11 @@ private struct Hero: View {
                     .disabled(model.proxy.isBusy)
                     .padding(.vertical, Space.xs)
                 }
+                if model.transparentHasNoEffect {
+                    Button("Use as System Proxy") { model.useSystemProxyInstead() }
+                        .tint(Palette.accentText)
+                        .padding(.vertical, Space.xs)
+                }
                 NetworkLine()
                 // S-104: the address other devices use while sharing.
                 if model.engine.state == .running, let shared = model.sharedProxyText {
@@ -93,6 +98,7 @@ private struct Hero: View {
         switch model.engine.state {
         case .stopped: String(localized: "Bypass is off")
         case .starting: String(localized: "Starting…")
+        case .running where model.transparentHasNoEffect: String(localized: "Transparent mode has no effect")
         case .running: String(localized: "Bypass is on")
         case .failed: String(localized: "tpws stopped")
         }
@@ -106,6 +112,8 @@ private struct Hero: View {
             String(localized: "Click the switch to open blocked sites with \(model.activeStrategy.name).")
         case .starting:
             String(localized: "Starting tpws on port \(String(model.prefs.port)).")
+        case .running where model.transparentHasNoEffect:
+            AppModel.transparentNoEffectText
         case .running where model.prefs.transparentMode:
             String(localized: "Every app's web traffic now goes through \(model.activeStrategy.name). No proxy settings needed.")
         case .running where needsProxy:

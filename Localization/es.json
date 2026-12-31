@@ -676,5 +676,15 @@
   "See what is new, then install it. ZapretMac reopens by itself.": "Consulta las novedades y después instala la actualización. ZapretMac se vuelve a abrir solo.",
   "Open the release page in your browser": "Abre la página de la versión en tu navegador",
   "Encrypted DNS (%@)": "DNS cifrado (%@)",
-  "Sends this Mac's DNS lookups to %@ over HTTPS. Made by ZapretMac. Remove this profile to go back to your network's DNS.": "Envía las consultas DNS de este Mac a %@ mediante HTTPS. Creado por ZapretMac. Elimina este perfil para volver al DNS de tu red."
+  "Sends this Mac's DNS lookups to %@ over HTTPS. Made by ZapretMac. Remove this profile to go back to your network's DNS.": "Envía las consultas DNS de este Mac a %@ mediante HTTPS. Creado por ZapretMac. Elimina este perfil para volver al DNS de tu red.",
+  "Could not change the helper: %@": "No se pudo cambiar la herramienta auxiliar: %@",
+  "The installed helper works only with the ZapretMac version that installed it. Update it to use Transparent mode again.": "La herramienta auxiliar instalada solo funciona con la versión de ZapretMac que la instaló. Actualízala para volver a usar el modo transparente.",
+  "This copy of ZapretMac was changed or is damaged. Download it again.": "Esta copia de ZapretMac está modificada o dañada. Descárgala de nuevo.",
+  "Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the SOCKS proxy again.": "El modo transparente se desactivó porque ZapretMac se actualizó, pero su herramienta auxiliar no. Actualízala en Ajustes > Avanzado. ZapretMac vuelve a usar el proxy SOCKS.",
+  "Update Helper…": "Actualizar herramienta auxiliar…",
+  "ZapretMac wants to install the helper for Transparent mode.": "ZapretMac quiere instalar la herramienta auxiliar del modo transparente.",
+  "ZapretMac wants to remove the helper for Transparent mode.": "ZapretMac quiere eliminar la herramienta auxiliar del modo transparente.",
+  "macOS asks for an administrator password now, and again after each ZapretMac update.": "macOS pide una contraseña de administrador ahora y después de cada actualización de ZapretMac.",
+  "Transparent mode has no effect": "El modo transparente no tiene efecto",
+  "Web traffic does not reach ZapretMac. An antivirus or VPN app may be taking it over. Use the system proxy instead.": "El tráfico web no llega a ZapretMac. Puede que lo esté gestionando un antivirus o una app de VPN. Usa el proxy del sistema."
 }

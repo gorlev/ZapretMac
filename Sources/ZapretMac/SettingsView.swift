@@ -267,13 +267,19 @@ struct AdvancedSettings: View {
             }
             HStack {
                 if !helper.isRegistered {
-                    Button("Install Helper…") { helper.register() }
+                    Button("Install Helper…") { Task { await helper.register() } }
+                } else if helper.state == .outdated {
+                    Button("Update Helper…") { Task { await helper.register() } }
                 }
-                Button("Open Login Items…") { helper.openSystemSettingsLoginItems() }
+                // A helper installed with a password needs no approval there, but can be turned off there.
+                if !helper.showsPassword || helper.state == .ready {
+                    Button("Open Login Items…") { helper.openSystemSettingsLoginItems() }
+                }
                 if helper.isRegistered {
                     Button("Remove Helper") { confirmRemove = true }
                 }
             }
+            .disabled(helper.isWorking)
         } header: {
             HStack(spacing: Space.xs) {
                 Text("Transparent mode")
@@ -285,12 +291,24 @@ struct AdvancedSettings: View {
                     .foregroundStyle(.secondary)
                 Text("The bypass cannot handle QUIC, a newer kind of connection that browsers use. Blocking it makes them use one that the bypass can handle. Other apps that use UDP port 443, such as some VPNs, are blocked too.")
                     .foregroundStyle(.secondary)
+                if model.transparentHasNoEffect {
+                    Text(AppModel.transparentNoEffectText)
+                        .foregroundStyle(.primary)
+                }
                 if helper.needsUpdate {
                     Text("The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or remove the helper and install it again.")
                         .foregroundStyle(.primary)
                 }
                 if helper.state != .ready, !helper.isRegistered {
                     Text("Install the helper to use Transparent mode.")
+                        .foregroundStyle(.secondary)
+                }
+                if helper.state == .outdated {
+                    Text("The installed helper works only with the ZapretMac version that installed it. Update it to use Transparent mode again.")
+                        .foregroundStyle(.primary)
+                }
+                if helper.showsPassword, helper.state != .ready {
+                    Text("macOS asks for an administrator password now, and again after each ZapretMac update.")
                         .foregroundStyle(.secondary)
                 }
                 if helper.state == .needsApproval {
@@ -303,7 +321,7 @@ struct AdvancedSettings: View {
             }
         }
         .confirmationDialog("Remove the helper?", isPresented: $confirmRemove) {
-            Button("Remove Helper", role: .destructive) { Task { await helper.unregister() } }
+            Button("Remove Helper", role: .destructive) { Task { await model.removeHelper() } }
         } message: {
             Text("Transparent mode stops working until you install it again.")
         }
@@ -322,7 +340,7 @@ struct AdvancedSettings: View {
         if helper.needsUpdate { return "exclamationmark.circle" }
         return switch helper.state {
         case .ready: "checkmark.circle.fill"
-        case .needsApproval: "exclamationmark.circle"
+        case .needsApproval, .outdated: "exclamationmark.circle"
         case .notInstalled: "circle.dashed"
         case .notFound: "questionmark.circle"
         }

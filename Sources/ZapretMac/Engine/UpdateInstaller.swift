@@ -126,16 +126,38 @@ extension UpdateInstaller: SPUUpdaterDelegate {
 /// that says so.
 nonisolated enum CodeSignature {
     static let running: CopySignature = {
-        var code: SecCode?
-        var file: SecStaticCode?
-        var info: CFDictionary?
-        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
-              SecCodeCopyStaticCode(code, [], &file) == errSecSuccess, let file,
-              SecCodeCopySigningInformation(file, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
-              let info = info as? [String: Any], info[kSecCodeInfoIdentifier as String] != nil else { return .unknown }
+        guard let info = info(), info[kSecCodeInfoIdentifier as String] != nil else { return .unknown }
         let flags = (info[kSecCodeInfoFlags as String] as? NSNumber)?.uint32Value ?? 0
         return CopySignature(isAdHoc: SecCodeSignatureFlags(rawValue: flags).contains(.adhoc),
                              hasCertificate: (info[kSecCodeInfoCertificates as String] as? [Any])?.isEmpty == false,
                              teamID: info[kSecCodeInfoTeamIdentifier as String] as? String)
     }()
+
+    /// The code hash of the running app, which differs for every build.
+    static let hash: String? = (info()?[kSecCodeInfoUnique as String] as? Data)?.map { String(format: "%02x", $0) }.joined()
+
+    /// Nil when the app on disk is still the one that runs, with every part of it unchanged.
+    static func problem() -> String? {
+        guard let file = file(), let hash, let text = ClientRequirement.string(codeHash: hash) else { return "no signature" }
+        var requirement: SecRequirement?
+        guard SecRequirementCreateWithString(text as CFString, [], &requirement) == errSecSuccess else { return "no requirement" }
+        let flags = SecCSFlags(rawValue: kSecCSCheckNestedCode | kSecCSStrictValidate)
+        let status = SecStaticCodeCheckValidity(file, flags, requirement)
+        return status == errSecSuccess ? nil : (SecCopyErrorMessageString(status, nil) as String? ?? "error \(status)")
+    }
+
+    private static func info() -> [String: Any]? {
+        var info: CFDictionary?
+        guard let file = file(),
+              SecCodeCopySigningInformation(file, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess else { return nil }
+        return info as? [String: Any]
+    }
+
+    private static func file() -> SecStaticCode? {
+        var code: SecCode?
+        var file: SecStaticCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+              SecCodeCopyStaticCode(code, [], &file) == errSecSuccess else { return nil }
+        return file
+    }
 }

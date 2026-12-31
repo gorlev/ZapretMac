@@ -218,6 +218,25 @@ Acceptance:
 - [manual] Killing ZapretMac while on leaves no ZapretMac pf rules after the next launch.
 Status: done
 
+### S-083 Transparent mode in a downloaded copy
+As a user who downloaded ZapretMac, I install the helper with an administrator password and use Transparent mode without building the app.
+Depends: S-080
+Acceptance:
+- [unit] The install script refuses a file that changed after the check, and keeps the installed one.
+- [unit] The helper trusts one code hash; another version of the app shows "Needs an update".
+- [self] An outdated helper turns Transparent mode off and says to update it.
+- [manual] In an ad hoc copy: install, turn the mode on, open a blocked site, turn it off, remove the helper; no rules or files stay.
+Status: manual check partly done: install, update, and removal leave nothing behind; opening a blocked site still needs a Mac without a filtering antivirus
+
+### S-084 Say when Transparent mode has no effect
+As a user with an antivirus or VPN app that takes web traffic over, I am told that Transparent mode does nothing here and can switch to the system proxy with one click.
+Depends: S-081
+Acceptance:
+- [unit] Two missed probes in a row count; no network does not.
+- [self] The warning appears and goes away with the traffic.
+- [manual] With Kaspersky filtering web traffic, the warning shows; without it, it does not.
+Status: manual check partly done: the warning shows with Kaspersky; still to see that it stays away without it
+
 ## M9 What zapret still has for the Mac
 
 The rest of zapret that runs on macOS, compared feature by feature with tpws's options (`Vendor/zapret/tpws/tpws.c`), blockcheck.sh, `ipset/`, and docs/bsd.en.md. Stories that depend on nothing come first.
