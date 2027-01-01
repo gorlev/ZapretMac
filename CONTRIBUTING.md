@@ -38,6 +38,7 @@ Before you open a pull request:
 | Build | `./build.sh` | No warnings |
 | Unit tests | `swift test --scratch-path ~/Library/Developer/ZapretMac/test-build` | All pass |
 | Self-test | `tools/selftest.sh` | `SELFTEST PASS` |
+| Force-quit test | `tools/guard-test.sh` | `GUARD TEST PASS` |
 | Layout | `tools/grid-lint.sh` | `PASS` |
 | Screenshots (UI changes) | `tools/snap.sh` | Look at the light and dark images in `/tmp/ZapretMac-shots` |
 | Translations (text changes) | `tools/l10n-extract.sh`, then `python3 tools/l10n.py check` | `PASS` |

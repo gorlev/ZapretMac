@@ -174,7 +174,7 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 ## Privacy and safety
 
 - **Everything stays on your Mac.** There are no analytics, no account, and no server. Settings and lists live in `~/Library/Application Support/ZapretMac`.
-- **Your system is put back.** The previous proxy setting returns when the bypass stops, when the app quits, or on the next launch after a crash. If you entered ZapretMac's address in System Settings yourself, it is turned off and on together with the bypass. Transparent mode's `pf` rules are removed the same way.
+- **Your system is put back.** The previous proxy setting returns when the bypass stops, when the app quits, and also when it crashes or is force-quit. If you entered ZapretMac's address in System Settings yourself, it is turned off and on together with the bypass. Transparent mode's `pf` rules are removed the same way.
 - **The app itself connects only for** list downloads you add, the sites you test (with a DNS lookup of them), encrypted DNS, the strategy watch, and a daily check for a new release on GitHub, which is downloaded only when you click. You can turn off the last two in **Settings → General**.
 - **Wi-Fi names** count as location in macOS, so it asks for permission when you save a Wi-Fi network. ZapretMac reads only the name, keeps it on your Mac, and never asks for your position.
 - **A problem report** goes nowhere by itself. Site names, IP addresses, Wi-Fi names, and your name are taken out before you see it.
@@ -242,6 +242,7 @@ docs/                 product brief, user stories, design notes
 |---|---|
 | Unit tests | `swift test --scratch-path ~/Library/Developer/ZapretMac/test-build` |
 | Self-test (the app's real functions against a temporary store) | `tools/selftest.sh` |
+| Force-quit test (no proxy is left behind) | `tools/guard-test.sh` |
 | `tpws` and its [retry](Vendor/zapret/PATCHES.md), against a pretend filter | `tools/tpws-test.py` |
 | Screenshots of every page, light and dark | `tools/snap.sh` |
 | Layout grid | `tools/grid-lint.sh` |

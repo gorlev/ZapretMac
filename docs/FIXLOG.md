@@ -1,5 +1,11 @@
 # Fix log
 
+## No site opened after ZapretMac was force-quit
+Symptom: the system proxy stayed on after a crash or force quit, and the internet was gone until the next launch.
+Cause: a killed app runs no code, so nothing put the settings back.
+Fix: while the bypass runs, a second process waits on a pipe from the app. When the pipe closes without a word, it puts the settings back (`ProxyGuard`).
+Rule: test it with `tools/guard-test.sh`, which kills a real copy of the app on a pretend `networksetup`.
+
 ## The bypass showed as on after it was turned off
 Symptom: turned off within a moment of turning it on, the app said running, tpws was gone, and the system proxy stayed set.
 Cause: the engine asked whether the port was ready, was stopped while it waited, and then marked itself running (`Engine.start`).
@@ -11,7 +17,6 @@ Symptom: with the system proxy, the internet was gone until ZapretMac ran again.
 Cause: the SOCKS proxy was entered by hand in System Settings > Network. The app undid only what it had set, so apps kept connecting to 127.0.0.1:1088, where nothing listened ("Connection refused" in the system log). A service renamed while on was left the same way: restoring by its old name failed and stopped there.
 Fix: when the bypass stops, at quit, and at launch, every service that still points to tpws's port is turned off (`pauseManual`), and comes back with the bypass (`resumeManual`).
 Rule: look at the Mac's real settings, not only at what the app remembers. To see who changed a proxy, read `authd` and `configd` in the system log.
-Left: after a force quit the proxy stays on until the next launch.
 
 ## Some connections hang in Transparent mode (open)
 Symptom: pages sometimes stall. 14 of 400 connections to port 443 never connected, while port 853 on the same address and tpws's own port had none.

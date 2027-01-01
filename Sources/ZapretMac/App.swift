@@ -12,8 +12,16 @@ import ZapretMacKit
 //   APP_ACCENT=<id> ZapretMac      run with another accent from Theme.all (UI/Theme.swift)
 //   APP_GRID=1 ZapretMac           draw the 8 pt grid and the layout probes over the window
 //   TPWS_PATH=<file> ZapretMac     use another tpws binary
+//   NETWORKSETUP_PATH=<file> ZapretMac   with APP_STORE: a pretend networksetup (tools/guard-test.sh)
+//   ZapretMac --proxy-guard        started by the app itself (Engine/ProxyGuard.swift)
 
 @main
+enum Launcher {
+    static func main() {
+        if ProxyGuard.requested { ProxyGuard.run() } else { ZapretMacApp.main() }
+    }
+}
+
 struct ZapretMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model: AppModel

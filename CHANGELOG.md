@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - The internet no longer stops working after you turn the bypass off or quit, when you entered ZapretMac's proxy in System Settings yourself. ZapretMac turns that proxy off with the bypass, and on again with it.
 - Turning the bypass off right after turning it on no longer leaves it shown as on, with the system proxy still set.
+- The internet keeps working when ZapretMac crashes or is force-quit: the earlier proxy settings come back at once, not at the next launch.
 - The system proxy is also turned off when a network service was renamed while the bypass was on.
 - **Add blocked sites automatically** works with the system proxy. Before, unlisted sites never went through `tpws`, so it could not notice that they were blocked.
 - Transparent mode also covers the sites ZapretMac added automatically. Before, they stopped opening there once My list had a site.

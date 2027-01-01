@@ -101,6 +101,8 @@ final class AppModel {
     /// The self-test swaps in one with a pretend `networksetup`.
     var proxy: SystemProxy
     private var proxyWork: Task<Void, Never>?
+    /// Puts the proxy settings back when the app is force-quit or crashes.
+    private let proxyGuard = ProxyGuard()
     /// Serves the PAC file while the system proxy is in PAC mode (S-072).
     let pacServer = PACServer()
     /// S-104: the Mac's LAN address, watched for changes.
@@ -163,8 +165,7 @@ final class AppModel {
 
     init(container: ModelContainer) {
         self.container = container
-        proxy = SystemProxy(defaults: Prefs.shared.defaults,
-                            networksetup: Store.isOverridden ? SystemProxy.noNetworksetup : nil)
+        proxy = SystemProxy(defaults: Prefs.shared.defaults, networksetup: SystemProxy.testNetworksetup)
         engine = Engine(runner: Self.runner(transparent: Prefs.shared.transparentMode, helper: HelperClient.shared,
                                             blockQUIC: Prefs.shared.blockQUIC))
         engine.onFailure = { [weak self] reason in
@@ -609,11 +610,15 @@ final class AppModel {
         proxyWork = Task {
             await previous?.value
             if engine.isOn, !prefs.transparentMode {
+                // Before any change. Test runs have no settings to guard unless they bring a pretend Mac.
+                if !Store.isOverridden { proxyGuard.start(port: prefs.port) }
+                else if SystemProxy.testProgram != nil { proxyGuard.start(port: prefs.port, suite: Prefs.testSuite) }
                 if !prefs.useSystemProxy { await proxy.resumeManual(port: prefs.port) } else if !proxy.isApplied { await applyProxy() }
             } else {
                 // tpws is no SOCKS proxy now: apps get their own settings back.
                 if proxy.isApplied || pacServer.isRunning { await releaseProxy() }
                 await proxy.pauseManual(port: prefs.port)
+                if !engine.isOn || prefs.transparentMode { proxyGuard.stop() }
             }
         }
     }
@@ -625,6 +630,7 @@ final class AppModel {
     func releaseProxyNow() {
         proxy.restoreNow()
         proxy.pauseManualNow(port: prefs.port)
+        proxyGuard.stop()
     }
 
     /// Puts the old proxy settings back, then stops serving the PAC file.
@@ -644,7 +650,13 @@ final class AppModel {
     /// At launch: put back a proxy left pointing at a dead tpws by a crash.
     func recoverFromCrash() {
         guard !engine.isOn else { return }
-        if proxy.isApplied { proxy.restoreNow() }
+        let previous = proxyWork
+        proxyWork = Task {
+            await previous?.value
+            await ProxyGuard.waitForEarlier()
+            proxy.reload()
+            if proxy.isApplied { proxy.restoreNow() }
+        }
         settleProxy()
     }
 

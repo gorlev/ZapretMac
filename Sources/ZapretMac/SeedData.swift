@@ -33,7 +33,8 @@ enum SeedData {
         try? "# Community list\nrutracker.org\nrutor.info\nnnmclub.to\nlinkedin.com\nmedium.com\nsoundcloud.com\nproton.me\nsignal.org\n"
             .write(to: community, atomically: true, encoding: .utf8)
         Task { _ = await model.addSubscription(url: community, name: "Community", excluded: false) }
-        model.prefs.useSystemProxy = false
+        // tools/guard-test.sh brings a pretend networksetup for it.
+        model.prefs.useSystemProxy = SystemProxy.testProgram != nil && ProcessInfo.processInfo.environment["APP_SYSTEM_PROXY"] == "1"
         model.turnOn()
         // A little real traffic, so the log and the stats have something.
         Task {

@@ -51,11 +51,12 @@ final class Prefs {
 
     /// ZM_SLOT=<n>: a parallel worker's test runs get their own defaults and port.
     static var slotNumber: Int { Int(ProcessInfo.processInfo.environment["ZM_SLOT"] ?? "") ?? 0 }
+    static var testSuite: String { "com.gorlev.zapretmac.test" + slotSuffix }
     static var slotSuffix: String { slotNumber == 0 ? "" : ".slot\(slotNumber)" }
 
     private init() {
         if Store.isOverridden {
-            let suite = "com.gorlev.zapretmac.test" + Self.slotSuffix
+            let suite = Self.testSuite
             #if !UPDATE_TEST
             UserDefaults().removePersistentDomain(forName: suite)
             #endif

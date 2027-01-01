@@ -5,8 +5,8 @@ import ZapretMacKit
 /// Points the Mac's proxy settings (System Settings > Network > Proxies) at
 /// tpws: the SOCKS proxy for every site, or an automatic proxy
 /// configuration (PAC) for only the listed ones. Puts back what was there
-/// before. The previous settings are saved, so a crash or forced quit is
-/// undone on the next launch.
+/// before. The previous settings are saved, so `ProxyGuard` can undo a crash
+/// or forced quit, or else the next launch.
 ///
 /// A person can also enter tpws's address in System Settings. Nothing answers
 /// there once the bypass stops, and then no site opens at all, so that proxy
@@ -56,6 +56,9 @@ final class SystemProxy {
         get { defaults.stringArray(forKey: pausedKey) ?? [] }
         set { if newValue.isEmpty { defaults.removeObject(forKey: pausedKey) } else { defaults.set(newValue, forKey: pausedKey) } }
     }
+
+    /// Reads the saved state again: the guard of a crashed app may have put the settings back.
+    func reload() { isApplied = saved != nil }
 
     /// SOCKS mode with no `pacURL`, PAC mode with one. Applying while
     /// applied switches the mode and keeps the settings saved the first time.
@@ -215,6 +218,19 @@ final class SystemProxy {
 
     /// For test runs: a Mac with no network services, so nothing is read or changed.
     nonisolated static let noNetworksetup: Networksetup = { _ in (0, "") }
+
+    /// What a test run uses in place of `networksetup`: the program in
+    /// NETWORKSETUP_PATH, or nothing. nil in the real app.
+    static var testNetworksetup: Networksetup? {
+        guard Store.isOverridden else { return nil }
+        guard let path = testProgram else { return noNetworksetup }
+        return { run(path, $0) }
+    }
+
+    static var testProgram: String? {
+        guard let path = ProcessInfo.processInfo.environment["NETWORKSETUP_PATH"], !path.isEmpty else { return nil }
+        return path
+    }
 
     nonisolated private static func run(_ path: String, _ arguments: [String]) -> (status: Int32, output: String) {
         let process = Process()
