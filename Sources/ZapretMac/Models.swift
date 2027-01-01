@@ -603,8 +603,6 @@ final class AppModel {
     }
 
     func systemProxyChanged() {
-        // Choosing the system proxy settles it: Transparent mode stays off.
-        if prefs.useSystemProxy, prefs.transparentReturn != .paused { prefs.transparentReturn = .none }
         guard engine.isOn, !prefs.transparentMode else { return }
         Task {
             if prefs.useSystemProxy { await applyProxy() } else { await releaseProxy() }

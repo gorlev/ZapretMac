@@ -1242,7 +1242,8 @@ enum SelfTest {
         prefs.useSystemProxy = false
         helper.setTestState(.ready)
         model.checkHelper()
-        check("choosing the system proxy keeps Transparent mode off", !prefs.transparentMode && model.transparentNotice == nil)
+        check("the system proxy used meanwhile does not keep Transparent mode off", prefs.transparentMode && model.transparentNotice == nil)
+        model.setTransparentMode(false)
 
         // A scan pauses it.
         guard let url = URL(string: "https://example.com"), let closed = URL(string: "http://127.0.0.1:9") else { return }

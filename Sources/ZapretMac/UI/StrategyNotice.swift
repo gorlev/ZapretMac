@@ -24,7 +24,7 @@ extension StrategyWatch.Notice {
         case .nothingFound(let sites, _):
             String(localized: "None of your strategies opens \(Self.list(sites)). A thorough scan tries many more.")
         case .transparent(let sites):
-            String(localized: "ZapretMac could not open \(Self.list(sites)). It cannot look for another strategy in Transparent mode.")
+            String(localized: "ZapretMac could not open \(Self.list(sites)). In Transparent mode it does not look for another strategy by itself.")
         case .switched(let sites, let from, let to):
             String(localized: "\(from.name) stopped opening \(Self.list(sites)), so the bypass now uses \(to.name).")
         case .working(let sites):

@@ -451,15 +451,19 @@ private struct CheckCard: View {
                 } else if let kind = model.checkDiagnosis {
                     BlockVerdictLine(kind: kind).tint(Palette.accentText)
                 }
-                HStack(alignment: .firstTextBaseline) {
-                    Text(result.verdict(transparent: model.checkTransparent))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    if !(result.throughZapret?.isOK ?? result.direct.isOK) {
-                        Button("Find a Strategy…") { model.openFinder() }
-                            .tint(Palette.accentText)
-                            .help("Try every strategy on this site (Shift-Command-T)")
+                // No strategy helps against a DNS or address block: the line above says what does.
+                let isBlocked = !(result.throughZapret?.isOK ?? result.direct.isOK)
+                if !isBlocked || ![.dns, .ip].contains(model.checkDiagnosis) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(result.verdict(transparent: model.checkTransparent))
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        if isBlocked {
+                            Button("Find a Strategy…") { model.openFinder() }
+                                .tint(Palette.accentText)
+                                .help("Try every strategy on this site (Shift-Command-T)")
+                        }
                     }
                 }
             } else {
