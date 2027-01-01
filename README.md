@@ -12,7 +12,7 @@ A native Mac app for [zapret](https://github.com/bol-van/zapret)'s DPI bypass. N
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B-000000?logo=apple&logoColor=white)](#install)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0B7285)](LICENSE)
 
-[Website](https://gorlev.github.io/zapret-apple/) · [Install](#install) · [Getting started](#getting-started) · [Privacy](#privacy-and-safety) · [Limitations](#limitations) · [Changelog](CHANGELOG.md) · [Zapret for iOS](https://github.com/gorlev/Zapret-iOS)
+[Website](https://gorlev.github.io/zapret-apple/) · [Türkçe](https://gorlev.github.io/zapret-apple/tr/) · [Install](#install) · [Getting started](#getting-started) · [No internet?](#no-internet) · [Uninstall](#uninstall) · [Privacy](#privacy-and-safety) · [Limitations](#limitations) · [Changelog](CHANGELOG.md) · [Zapret for iOS](https://github.com/gorlev/Zapret-iOS)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
@@ -112,7 +112,7 @@ ZapretMac has `tpws` inside. It runs it on your Mac, sends your apps through it,
 
 You need **macOS 26** (Tahoe) or later, on Apple silicon or Intel. There are two ways to get ZapretMac:
 
-| | [Download](#option-1-download-the-app) | [Build from source](#option-2-build-from-source-all-features) |
+| | [Download](#option-1-download-the-app) | [Build from source](#option-2-build-from-source) |
 |---|---|---|
 | What you do | Drag the app to Applications | Run one command, with Xcode installed |
 | First launch | Needs one approval in System Settings | Opens normally |
@@ -136,7 +136,9 @@ You need **macOS 26** (Tahoe) or later, on Apple silicon or Intel. There are two
    xattr -dr com.apple.quarantine /Applications/ZapretMac.app
    ```
 
-### Option 2: Build from source (all features)
+<a name="option-2-build-from-source-all-features"></a>
+
+### Option 2: Build from source
 
 You need **Xcode 27** or later. For Transparent mode you also need an **Apple Development certificate**, which is free: in Xcode, open **Settings → Accounts**, add your Apple ID, then **Manage Certificates → + → Apple Development**.
 
@@ -166,15 +168,52 @@ This installs `~/Applications/ZapretMac.app` and opens it. Run it again after a 
 ## Getting started
 
 1. **Turn it on.** Click the round switch, or press <kbd>⌘</kbd><kbd>B</kbd>. `tpws` starts as a SOCKS5 proxy on `127.0.0.1`.
-2. **Route your traffic.** Turn on *System proxy* on the Overview page so Safari, Chrome, and other apps use it. For apps that ignore the proxy setting, use *Transparent mode* in **Settings → Advanced**.
+2. **Route your traffic.** Keep *System proxy* on, on the Overview page, so Safari, Chrome, and other apps use the bypass. For apps that ignore the proxy setting, use *Transparent mode*: in **Settings → Advanced**, click **Install Helper…**, then turn the mode on.
 3. **Check a blocked site.** Type its address under *Check a site*. If it still does not open, use **Find a Strategy** (the magic wand on the Strategies page), save the strategy that works, and select it.
 
 To touch only some sites, switch *Sites* to **My list** and add them on the Sites page.
 
+**Discord:** the site and the chat can open, but ZapretMac does not help voice channels and calls. They use UDP, which the bypass cannot handle.
+
+## No internet?
+
+After a power cut, or if anything else went wrong, your Mac may still send its traffic to ZapretMac while ZapretMac is not running. Then no site opens.
+
+- **Open ZapretMac again.** It puts your earlier proxy settings back.
+- **Or turn the proxy off yourself:** open **System Settings → Network**, click the network you use, then **Details… → Proxies**, and turn off **SOCKS proxy**. If you use *My list*, turn off **Automatic proxy configuration** too.
+
+To have this happen by itself after a restart, turn on **Open at login** in **Settings → General**.
+
+## Uninstall
+
+Do these steps in order, before you delete the app.
+
+1. **Turn the bypass off.** Your earlier proxy settings come back.
+2. **Remove the helper**, if you ever used Transparent mode: **Settings → Advanced → Remove Helper**. A downloaded copy asks for an administrator password.
+3. **Remove the encrypted DNS profile**, if you added one: **System Settings → General → Device Management**, select **Encrypted DNS (…)**, and remove it.
+4. Turn off **Open at login** in **Settings → General**.
+5. Quit ZapretMac and move it to the Trash. A downloaded copy is in `/Applications`, a copy you built in `~/Applications`.
+
+To also delete your settings, strategies, and site lists, run this in Terminal:
+
+```bash
+rm -rf ~/Library/Application\ Support/ZapretMac ~/Library/Caches/com.gorlev.zapretmac ~/Library/HTTPStorages/com.gorlev.zapretmac ~/Library/HTTPStorages/com.gorlev.zapretmac.binarycookies
+defaults delete com.gorlev.zapretmac
+```
+
+**If you only drag the app to the Trash,** these stay behind:
+
+- the Transparent-mode helper, installed on your Mac with administrator rights,
+- the encrypted DNS profile, which keeps changing the DNS of the whole Mac,
+- your settings and lists, in the folders above,
+- the proxy setting, if the bypass did not stop properly (see [No internet?](#no-internet)).
+
+To remove the helper or the profile later, install ZapretMac again and follow the steps above.
+
 ## Privacy and safety
 
 - **Everything stays on your Mac.** There are no analytics, no account, and no server. Settings and lists live in `~/Library/Application Support/ZapretMac`.
-- **Your system is put back.** The previous proxy setting returns when the bypass stops, when the app quits, and also when it crashes or is force-quit. If you entered ZapretMac's address in System Settings yourself, it is turned off and on together with the bypass. Transparent mode's `pf` rules are removed the same way.
+- **Your system is put back.** The previous proxy setting returns when the bypass stops, when the app quits, and also when it crashes or is force-quit. After a power cut, see [No internet?](#no-internet). If you entered ZapretMac's address in System Settings yourself, it is turned off and on together with the bypass. Transparent mode's `pf` rules are removed the same way.
 - **The app itself connects only for** list downloads you add, the sites you test (with a DNS lookup of them), encrypted DNS, the strategy watch, and a daily check for a new release on GitHub, which is downloaded only when you click. You can turn off the last two in **Settings → General**.
 - **Wi-Fi names** count as location in macOS, so it asks for permission when you save a Wi-Fi network. ZapretMac reads only the name, keeps it on your Mac, and never asks for your position.
 - **A problem report** goes nowhere by itself. Site names, IP addresses, Wi-Fi names, and your name are taken out before you see it.
@@ -196,6 +235,7 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 ## Limitations
 
 - **Antivirus and VPN apps** that filter web traffic, such as Kaspersky, can take connections over before Transparent mode sees them. ZapretMac tells you when that happens; use the system proxy then.
+- **No Discord voice or calls.** Discord's site and chat can open, but voice channels and calls use UDP, which ZapretMac does not help. The same goes for other calls and games that use UDP.
 - **TCP only.** zapret's `nfqws`, which handles UDP and QUIC, does not run on macOS. Transparent mode blocks QUIC (HTTP/3) instead, so browsers fall back to TCP.
 - **Strategies depend on your network.** What works on one provider may not work on another, which is what *Find a Strategy* is for.
 - **Automatic site list** works with *My list*, in every mode: SOCKS5, system proxy, and Transparent mode. With *All sites* every site already goes through the bypass, so there is nothing to add.
@@ -213,12 +253,12 @@ To touch only some sites, switch *Sites* to **My list** and add them on the Site
 | Mode | How traffic reaches `tpws` | Needs admin rights |
 |---|---|---|
 | SOCKS5 | Apps you configure connect to `127.0.0.1:<port>` | No |
-| System proxy | macOS proxy settings, set with `networksetup`; with *My list*, a local PAC file | Once, to change the network settings |
-| Transparent | `pf` redirects outgoing TCP 80/443 to `tpws` | Once, to approve the helper |
+| System proxy | macOS proxy settings, set with `networksetup`; with *My list*, a local PAC file | Only if macOS asks for it |
+| Transparent | `pf` redirects outgoing TCP 80/443 to `tpws` | To approve the helper once; a downloaded copy asks again after each update |
 
-**Transparent mode in detail.** A small helper, `ZapretMacHelper`, is registered with `SMAppService` and approved by you in **System Settings → General → Login Items**. It runs `tpws` as root and loads its rules into its own `pf` anchor, `com.apple/zapretmac`. ZapretMac never edits `/etc/pf.conf`. The rules are removed when the bypass stops, when the app quits, and on the next launch after a crash. The helper accepts connections only from a ZapretMac signed by the same team, and only runs `tpws` with arguments it has checked.
+**Transparent mode in detail.** In a copy you build, a small helper, `ZapretMacHelper`, is registered with `SMAppService` and approved by you in **System Settings → General → Login Items**. It runs `tpws` as root and loads its rules into its own `pf` anchor, `com.apple/zapretmac`. ZapretMac never edits `/etc/pf.conf`. The rules are removed when the bypass stops, when the app quits, and on the next launch after a crash. The helper accepts connections only from a ZapretMac signed by the same team, and only runs `tpws` with arguments it has checked.
 
-A downloaded copy installs the helper with an administrator password instead, into `/Library/PrivilegedHelperTools/com.gorlev.zapretmac.localhelper`, where only root can change it, with a LaunchDaemon of the same name. It accepts connections only from the exact app version that installed it, by its code hash. Before you delete ZapretMac, click **Remove Helper** in **Settings → Advanced** to remove both.
+A downloaded copy installs the helper with an administrator password instead, into `/Library/PrivilegedHelperTools/com.gorlev.zapretmac.localhelper`, where only root can change it, with a LaunchDaemon of the same name. It accepts connections only from the exact app version that installed it, by its code hash. Before you delete ZapretMac, click **Remove Helper** in **Settings → Advanced** to remove both (see [Uninstall](#uninstall)).
 
 ## Development
 
