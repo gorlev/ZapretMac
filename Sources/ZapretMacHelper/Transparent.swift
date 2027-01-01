@@ -42,7 +42,7 @@ final class Transparent: @unchecked Sendable {
         _ = cleanUp(reason: "restart")
 
         return lock.withLock { () -> String? in
-            if HelperArguments.wantsAutoList(arguments), !Paths.makeAutoList(for: uid) {
+            if HelperArguments.wantsAutoList(arguments), !Paths.makeAutoList() {
                 return "could not make the file for automatically added sites"
             }
             let process = Process()
@@ -66,6 +66,9 @@ final class Transparent: @unchecked Sendable {
             guard Self.waitForPort(port, process: process) else {
                 stopLocked()
                 return "tpws did not start listening on port \(port)"
+            }
+            if HelperArguments.wantsAutoList(arguments), !Paths.shareAutoList(with: uid) {
+                log.error("the app cannot read the automatically added sites")
             }
             let rules = PFRules.anchorText(port: port, blockQUIC: blockQUIC)
             if let error = Self.pfctl(["-a", HelperInfo.anchor, "-f", "-"], input: rules).error {

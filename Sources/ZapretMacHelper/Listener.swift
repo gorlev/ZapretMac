@@ -141,15 +141,19 @@ enum Paths {
 
     static let autoList = HelperInfo.autoListPath(service: serviceName)
 
-    /// A new, empty file for the automatic list. Only the person who runs the
-    /// app can read it; a link left at the path is removed, never followed.
-    static func makeAutoList(for uid: uid_t) -> Bool {
+    /// A new, empty file for the automatic list. A link left at the path is
+    /// removed, never followed.
+    static func makeAutoList() -> Bool {
         unlink(autoList)
         let fd = open(autoList, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
         guard fd >= 0 else { return false }
-        defer { close(fd) }
-        return fchown(fd, uid, 0) == 0
+        close(fd)
+        return true
     }
+
+    /// Lets the person who runs the app, and nobody else, read the file. Only
+    /// once tpws listens: with --user=root it makes root the owner as it starts.
+    static func shareAutoList(with uid: uid_t) -> Bool { lchown(autoList, uid, 0) == 0 }
 
     /// Survives a helper crash, not a reboot (pf forgets its tokens on reboot too).
     static let state = URL(fileURLWithPath: "/var/run/\(serviceName).state")

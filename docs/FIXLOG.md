@@ -1,5 +1,11 @@
 # Fix log
 
+## Sites added in Transparent mode worked but never showed up in the app
+Symptom: a blocked site opened after three tries, the automatic list stayed empty, and a restart forgot the site.
+Cause: with --user=root, tpws gives its automatic list file to root as it starts. The helper had made the app's user the owner before that.
+Fix: the helper changes the owner once tpws listens (`shareAutoList`).
+Rule: the fake helper runs tpws as the user, so it cannot show file owner problems. Check owner and mode in the real trial.
+
 ## Blocked sites were never added automatically with the system proxy
 Symptom: the option was on, a blocked site was reloaded many times, and the automatic list stayed empty.
 Cause: with My list the PAC file sends unlisted sites directly. tpws adds a site only after it sees it fail, and it never saw one.
