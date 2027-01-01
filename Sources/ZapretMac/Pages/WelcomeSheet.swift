@@ -19,6 +19,8 @@ struct WelcomeSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: Page
     @FocusState private var addressFocused: Bool
+    /// The login item's state is not observable: read on appear and after a change.
+    @State private var opensAtLogin = false
     private let sample: Sample?
 
     init(sample: Sample? = nil) {
@@ -129,16 +131,37 @@ struct WelcomeSheet: View {
             .card()
             .gridProbe("steps", area: "welcome")
             .padding(.horizontal, Space.margin)
+            footer
+        }
+    }
+
+    /// What is not a step: opening at login, and where the app goes when closed.
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: Space.md) {
+            Toggle(isOn: Binding(get: { opensAtLogin }, set: {
+                model.launchAtLogin = $0
+                opensAtLogin = model.launchAtLogin
+            })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Open at login")
+                    Text("After a restart or power cut, sites may not open until ZapretMac runs.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .toggleStyle(.checkbox)
+            .onAppear { opensAtLogin = model.launchAtLogin }
             if model.prefs.keepInMenuBar {
                 Label("ZapretMac stays in the menu bar when you close its window.", systemImage: model.engine.menuBarSymbol)
-                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(Space.margin)
-            } else {
-                Spacer().frame(height: Space.margin)
             }
         }
+        .font(.callout)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Space.lg)
+        .gridProbe("footer", area: "welcome")
+        .padding(Space.margin)
     }
 
     // MARK: - Steps
@@ -195,24 +218,45 @@ struct WelcomeSheet: View {
                     .disabled(!canCheck)
                 }
                 if let result = currentCheck {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(result.verdict(transparent: model.checkTransparent))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: Space.sm)
-                        if !opens {
-                            Button("Find a Strategy…") {
-                                model.findAfterWelcome = true
-                                dismiss()
-                            }
-                        }
-                    }
+                    checkOutcome(result)
                 }
             }
             .padding(.leading, StepRow<EmptyView>.textInset)
             .padding(.trailing, Space.lg)
             .padding(.bottom, Space.lg)
+        }
+    }
+
+    /// What the check found. A site that stays blocked shows its kind of block
+    /// once known, and offers a strategy search only when a strategy can help.
+    @ViewBuilder private func checkOutcome(_ result: SiteCheck.Result) -> some View {
+        if !opens && model.isDiagnosingCheck {
+            HStack(spacing: Space.sm) {
+                ProgressView().controlSize(.small)
+                Text("Finding out what kind of block it is…").foregroundStyle(.secondary)
+            }
+            .font(.callout)
+        } else if !opens, let kind = model.checkDiagnosis, kind != .none {
+            HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+                BlockVerdictLine(kind: kind).tint(Palette.accentText)
+                if kind.strategyCanHelp { findButton }
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline) {
+                Text(result.verdict(transparent: model.checkTransparent))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: Space.sm)
+                if !opens { findButton }
+            }
+        }
+    }
+
+    private var findButton: some View {
+        Button("Find a Strategy…") {
+            model.findAfterWelcome = true
+            dismiss()
         }
     }
 

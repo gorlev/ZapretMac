@@ -821,8 +821,10 @@ final class AppModel {
     // MARK: - Login item
 
     var launchAtLogin: Bool {
-        get { SMAppService.mainApp.status == .enabled }
+        get { !Store.isOverridden && SMAppService.mainApp.status == .enabled }
         set {
+            // Test and snapshot runs never register a real login item.
+            guard !Store.isOverridden else { return }
             do {
                 if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             } catch {

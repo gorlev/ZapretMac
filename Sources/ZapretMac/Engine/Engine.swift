@@ -56,7 +56,7 @@ final class Engine {
     private func launch(_ command: TPWSCommand) {
         stop()
         guard runner.isAvailable else {
-            state = .failed(String(localized: "tpws is missing from the app. Rebuild it with ./build.sh."))
+            state = .failed(String(localized: "tpws is missing from the app. Download ZapretMac again."))
             return
         }
         generation += 1

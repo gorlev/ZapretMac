@@ -95,9 +95,23 @@ enum Snapshot {
             if only == nil || only?.contains("extras") == true || only?.contains("welcome") == true {
                 let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
                 for _ in 0..<100 where model.isChecking { try? await Task.sleep(for: .milliseconds(100)) }
-                for state in ["intro", "still", "contrast", "done", "start"] {
-                    if state == "start" { model.turnOff() }
-                    welcome = .init(page: ["done", "start"].contains(state) ? .steps : .intro,
+                let saved = (check: model.check, url: model.checkedURL, diagnosis: model.checkDiagnosis,
+                             transparent: model.checkTransparent)
+                for state in ["intro", "still", "contrast", "done", "dns", "start"] {
+                    if state == "dns" {
+                        // A site that stays blocked because of the provider's DNS answers.
+                        let failed = SiteCheck.Outcome.failed("Timed out")
+                        model.checkedURL = SiteCheck.url(from: model.prefs.testURL)
+                        model.check = SiteCheck.Result(direct: failed, throughZapret: failed)
+                        model.checkDiagnosis = .dns
+                        model.checkTransparent = false
+                    }
+                    if state == "start" {
+                        (model.check, model.checkedURL, model.checkDiagnosis, model.checkTransparent)
+                            = (saved.check, saved.url, saved.diagnosis, saved.transparent)
+                        model.turnOff()
+                    }
+                    welcome = .init(page: ["done", "dns", "start"].contains(state) ? .steps : .intro,
                                     isStill: state == "still", isHighContrast: state == "contrast")
                     model.showWelcome = true
                     try? await Task.sleep(for: .seconds(0.8))

@@ -150,7 +150,7 @@ struct DomainsPage: View {
 
     private var autoNote: String {
         if !model.autoHostlistAvailable { return String(localized: "Update the helper in Settings > Advanced to add sites in Transparent mode.") }
-        return String(localized: "tpws adds a site after \(TPWSCommand.AutoHostlist.defaultFailThreshold) failed connections within a minute.")
+        return String(localized: "Most blocked sites are added on your first visit, if your strategy opens them.")
     }
 
     @ViewBuilder private func rows(_ entries: [DomainEntry]) -> some View {
