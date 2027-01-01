@@ -9,6 +9,7 @@ With `--hostlist-auto`, tpws counts a failure only when the server resets the co
 and adds a site after three. On Linux, nfqws sees retransmitted packets and notices sooner. A proxy does not see packets.
 
 So tpws keeps the first TLS request of a site that is in no list. If the server resets or closes the connection,
-or sends nothing for one second (up to three on slow connections), tpws connects again and sends
-the same request with desync. The client only waits a little longer. If a TLS handshake comes back, the site is blocked and goes
+or sends nothing for 0.2 seconds (longer on slow connections), tpws connects again and sends
+the same request with desync. A silent first connection stays open beside the second, and the one that replies first is used.
+So a site that is only slow is not added, and still opens if the strategy breaks it. The client only waits a little longer. If a TLS handshake comes back, the site is blocked and goes
 into the automatic list at once. If not, the failure counts as before. Excluded sites and plain HTTP are not retried.

@@ -16,10 +16,11 @@
 #define DEFAULT_MAX_ORPHAN_TIME	5
 #define DEFAULT_TCP_USER_TIMEOUT_LOCAL	10
 #define DEFAULT_TCP_USER_TIMEOUT_REMOTE	20
-// ZapretMac: how long a server may stay silent after a TLS ClientHello, ms. slow servers get RETRY_RTT connect times
-#define RETRY_WAIT_MIN	1000
+// ZapretMac: how long a server may stay silent after a TLS ClientHello before the second try starts beside the first, ms.
+// slow servers get RETRY_RTT connect times
+#define RETRY_WAIT_MIN	200
 #define RETRY_WAIT_MAX	3000
-#define RETRY_RTT	4
+#define RETRY_RTT	3
 #define RETRY_MAX_LEN	65536
 
 int event_loop(const int *listen_fd, size_t listen_fd_ct);
@@ -104,6 +105,10 @@ struct tproxy_conn
 	uint8_t *retry_data;
 	size_t retry_len;
 	uint64_t retry_at; // ms, when to give up waiting for a reply. 0 - the second connection is being made
+	struct tproxy_conn *first; // the silent first remote leg, kept while the second one is tried. the one that replies first stays
+	bool first_stale; // the client sent more data, only the second leg has it
+	// first remote leg : its local leg, while it is not the partner
+	struct tproxy_conn *first_of;
 	// remote leg : when connect() was called and how long it took, ms
 	uint64_t connect_start, connect_time;
 

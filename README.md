@@ -67,7 +67,7 @@ ZapretMac has `tpws` inside. It runs it on your Mac, sends your apps through it,
 - **All sites or My list.** *Never Touch* keeps banks, or sites a strategy breaks, out of the bypass.
 - **Domains and IP ranges** side by side. Paste many at once, import text files, and undo any change.
 - **Subscriptions** to zapret-style host lists and IP lists by URL (gzip too), refreshed daily. Well-known community lists are one click away.
-- **Add blocked sites automatically:** when a site does not answer within about a second, `tpws` tries again with the strategy. If that works, the page opens and the site goes into its own list. Plain `http://` sites are added after three failed connections within a minute. You can review the list, move entries, or clear it.
+- **Add blocked sites automatically:** when a site does not answer within a fraction of a second, `tpws` also tries it with the strategy. If that works, the page opens and the site goes into its own list. Plain `http://` sites are added after three failed connections within a minute. You can review the list, move entries, or clear it.
 
 **See what happens**
 - **Strategy watch** notices when your strategy stops opening your sites, and suggests one that works.

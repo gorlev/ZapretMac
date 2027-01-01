@@ -250,6 +250,7 @@ static ssize_t send_buffers_send(send_buffer_t *sb_array, int count, int fd, siz
 // ZapretMac: retry with desync
 // A site that is not in the lists gets its TLS ClientHello unchanged. If the server resets the connection
 // or stays silent, the same request goes out again over a new connection, this time with desync.
+// A silent first connection stays open: a slow server that is not blocked replies there first, and wins.
 // The client sees only a slower reply. If the second try is answered the site goes to the auto hostlist.
 static int retry_pending = 0;
 
@@ -1384,6 +1385,7 @@ static bool handle_epoll(tproxy_conn_t *conn, struct tailhead *conn_list, uint32
 			if (rd>0)
 			{
 				bool bFirst = !conn->remote && !conn->trd;
+				if (conn->first) conn->first_stale = true;
 				bs = rd;
 				wr = send_segment(conn, buf, sizeof(buf), &bs);
 				if (!conn->remote && wr>=0) retry_remember(conn, buf, bs, bFirst);
@@ -1430,16 +1432,28 @@ static void close_tcp_conn(struct tailhead *conn_list, struct tailhead *close_li
 		conn->state = CONN_CLOSED;
 		TAILQ_REMOVE(conn_list, conn, conn_ptrs);
 		TAILQ_INSERT_TAIL(close_list, conn, conn_ptrs);
+		if (conn->first_of)
+		{
+			conn->first_of->first = NULL;
+			conn->first_of = NULL;
+		}
+		if (conn->first) close_tcp_conn(conn_list, close_list, conn->first);
 	}
 }
 
 
 // ZapretMac: retry with desync
-// conn = local leg. replaces its remote leg with a new connection
-static bool retry_connect(struct tailhead *conn_list, struct tailhead *close_list, tproxy_conn_t *conn)
+static void retry_close(struct tailhead *conn_list, struct tailhead *close_list, tproxy_conn_t *remote)
+{
+	struct linger lin = { .l_onoff=1, .l_linger=0 };
+	if (setsockopt(remote->fd,SOL_SOCKET,SO_LINGER,&lin,sizeof(lin))<0)
+		DLOG_PERROR("setsockopt (SO_LINGER)");
+	close_tcp_conn(conn_list, close_list, remote);
+}
+// conn = local leg. gives it a new remote leg. bKeep - the old one may still reply
+static bool retry_connect(struct tailhead *conn_list, struct tailhead *close_list, tproxy_conn_t *conn, bool bKeep)
 {
 	tproxy_conn_t *old = conn->partner, *remote;
-	struct linger lin = { .l_onoff=1, .l_linger=0 };
 	int fd;
 
 	VPRINT("no reply from %s. trying again with desync\n", conn->track.hostname);
@@ -1461,13 +1475,15 @@ static bool retry_connect(struct tailhead *conn_list, struct tailhead *close_lis
 		free_conn(remote);
 		return false;
 	}
-	if (old)
+	old->partner = NULL;
+	if (bKeep)
 	{
-		old->partner = NULL;
-		if (setsockopt(old->fd,SOL_SOCKET,SO_LINGER,&lin,sizeof(lin))<0)
-			DLOG_PERROR("setsockopt (SO_LINGER)");
-		close_tcp_conn(conn_list, close_list, old);
+		conn->first = old;
+		conn->first_stale = false;
+		old->first_of = conn;
 	}
+	else
+		retry_close(conn_list, close_list, old);
 	conn->partner = remote;
 	remote->partner = conn;
 	TAILQ_INSERT_HEAD(conn_list, remote, conn_ptrs);
@@ -1476,12 +1492,42 @@ static bool retry_connect(struct tailhead *conn_list, struct tailhead *close_lis
 	conn->track.b_retry = true;
 	return true;
 }
-// conn = remote leg that failed. true - it was replaced, the client did not notice
-static bool retry_failed(struct tailhead *conn_list, struct tailhead *close_list, tproxy_conn_t *conn)
+// conn = local leg. goes back to its first remote leg and closes the second
+static bool retry_undo(struct tailhead *conn_list, struct tailhead *close_list, tproxy_conn_t *conn)
 {
-	return conn->remote && !conn->trd && conn_partner_alive(conn) && conn->partner->state==CONN_AVAILABLE &&
-		conn->partner->retry_data && conn->partner->retry_at && conn_bytes_unread(conn)<=0 &&
-		retry_connect(conn_list, close_list, conn->partner);
+	tproxy_conn_t *first = conn->first, *second = conn->partner;
+
+	VPRINT("back to the connection without desync for %s\n", conn->track.hostname);
+	conn->first = NULL;
+	first->first_of = NULL;
+	if (second)
+	{
+		second->partner = NULL;
+		retry_close(conn_list, close_list, second);
+	}
+	conn->partner = first;
+	first->partner = conn;
+	retry_forget(conn);
+	conn->track.b_host_matches = conn->track.b_retry = false;
+	return epoll_set_flow_pair(first);
+}
+// conn = remote leg that failed or is silent. true - another one took over, the client did not notice
+static bool retry_failed(struct tailhead *conn_list, struct tailhead *close_list, tproxy_conn_t *conn, bool bSilent)
+{
+	if (!conn->remote || conn->trd || !conn_partner_alive(conn) || conn->partner->state!=CONN_AVAILABLE || conn_bytes_unread(conn)>0)
+		return false;
+	if (conn->partner->first)
+		return !conn->partner->first_stale && retry_undo(conn_list, close_list, conn->partner);
+	return conn->partner->retry_data && conn->partner->retry_at && retry_connect(conn_list, close_list, conn->partner, bSilent);
+}
+// conn = first remote leg with an event while the second one is tried. true - it is the partner again, go on with the event
+static bool retry_first_event(struct tailhead *conn_list, struct tailhead *close_list, tproxy_conn_t *conn)
+{
+	tproxy_conn_t *local = conn->first_of;
+	if (conn_bytes_unread(conn)>0 && !local->first_stale && !(local->partner && local->partner->trd))
+		return retry_undo(conn_list, close_list, local);
+	retry_close(conn_list, close_list, conn);
+	return false;
 }
 // conn = local leg. its new remote leg is connected
 static bool retry_send(tproxy_conn_t *conn)
@@ -1506,7 +1552,7 @@ static void retry_silent(struct tailhead *conn_list, struct tailhead *close_list
 		{
 			// old remote leg goes to the close list. do not step on it
 			if (cnext && cnext==c->partner) cnext = TAILQ_NEXT(cnext,conn_ptrs);
-			if (!conn_partner_alive(c) || !retry_failed(conn_list, close_list, c->partner))
+			if (!conn_partner_alive(c) || !retry_failed(conn_list, close_list, c->partner, true))
 				retry_forget(c);
 		}
 	}
@@ -1793,7 +1839,7 @@ int event_loop(const int *listen_fd, size_t listen_fd_ct)
 			{
 				DBGPRINT("\nEVENT mask %08X fd=%d remote=%d fd_partner=%d\n",events[i].events,conn->fd,conn->remote,conn_partner_alive(conn) ? conn->partner->fd : 0);
 
-				if (conn->state != CONN_CLOSED)
+				if (conn->state != CONN_CLOSED && (!conn->first_of || retry_first_event(&conn_list,&close_list,conn)))
 				{
 					if (events[i].events & (EPOLLHUP|EPOLLERR))
 					{
@@ -1807,7 +1853,7 @@ int event_loop(const int *listen_fd, size_t listen_fd_ct)
 							default: se=NULL;
 						}
 						VPRINT("Socket fd=%d (partner_fd=%d, remote=%d) %s so_error=%d (%s)\n",conn->fd,conn->partner ? conn->partner->fd : 0,conn->remote,se,errn,strerror(errn));
-						if (retry_failed(&conn_list,&close_list,conn)) continue;
+						if (retry_failed(&conn_list,&close_list,conn,false)) continue;
 						proxy_remote_conn_ack(conn,errn);
 						read_all_and_buffer(conn,3);
 						if (errn==ECONNRESET && conn_partner_alive(conn))
@@ -1829,6 +1875,7 @@ int event_loop(const int *listen_fd, size_t listen_fd_ct)
 						if (!check_connection_attempt(conn, efd))
 						{
 							VPRINT("Connection attempt failed for fd=%d\n", conn->fd);
+							if (retry_failed(&conn_list,&close_list,conn,false)) continue;
 							conn_close_both(&conn_list,&close_list,conn);
 							continue;
 						}
@@ -1841,7 +1888,7 @@ int event_loop(const int *listen_fd, size_t listen_fd_ct)
 					if (events[i].events & EPOLLRDHUP)
 					{
 						DBGPRINT("EPOLLRDHUP\n");
-						if (retry_failed(&conn_list,&close_list,conn)) continue;
+						if (retry_failed(&conn_list,&close_list,conn,false)) continue;
 						read_all_and_buffer(conn,2);
 						if (!conn->remote && params.tamper) hup_out(&conn->track,(struct sockaddr*)&conn->client);
 
@@ -1902,6 +1949,9 @@ int event_loop(const int *listen_fd, size_t listen_fd_ct)
 							conn_close_with_partner_check(&conn_list,&close_list,conn);
 							continue;
 						}
+						// the second connection replied
+						if (conn->remote && conn->trd && conn_partner_alive(conn) && conn->partner->first)
+							retry_close(&conn_list,&close_list,conn->partner->first);
 						if ((conn->state == CONN_RDHUP) && conn_partner_alive(conn) && !conn->partner->bShutdown && !conn_has_unsent(conn))
 						{
 							DBGPRINT("conn fd=%d has no unsent. shutting down partner.\n", conn->fd);

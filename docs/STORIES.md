@@ -250,7 +250,7 @@ Acceptance:
 - [snap] The Sites page shows the automatic section with its count and the actions.
 - [unit] Transparent mode: the helper accepts the option only without a file and fills in its own, which only root can replace.
 - [self] A site in the helper's file reaches the app's list; a deleted one does not come back.
-- [tpws-test] A site that is reset, closed, or silent opens on the first visit (silent: in about a second) and is added once; a site that is not blocked, is excluded, or fails both ways is not.
+- [tpws-test] A site that is reset, closed, or silent opens on the first visit (silent: in under half a second) and is added once; a site that is not blocked, even a slow one, is excluded, or fails both ways is not.
 Status: done
 
 ### S-101 Find out what kind of block it is

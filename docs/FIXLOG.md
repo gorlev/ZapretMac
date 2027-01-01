@@ -1,5 +1,11 @@
 # Fix log
 
+## Some connections hang in Transparent mode (open)
+Symptom: pages sometimes stall. 14 of 400 connections to port 443 never connected, while port 853 on the same address and tpws's own port had none.
+Seen: the hanging sockets have no local port yet, so they wait in a network extension before pf and tpws. With ZapretMac off, port 443 had none and port 80 had 2 of 400. Kaspersky's system extension was loaded, with its protection paused.
+Not proven: that Kaspersky causes it. Measure again on a Mac without it.
+Rule: measure tpws with Transparent mode off. With it on, the traffic goes through two copies, and connect times and failures mislead.
+
 ## Sites added in Transparent mode worked but never showed up in the app
 Symptom: a blocked site opened after three tries, the automatic list stayed empty, and a restart forgot the site.
 Cause: with --user=root, tpws gives its automatic list file to root as it starts. The helper had made the app's user the owner before that.

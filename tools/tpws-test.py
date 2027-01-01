@@ -56,7 +56,11 @@ def serve():
             if kind == b"silent":
                 while c.recv(65536): pass
                 return c.close()
-            if b"slow" in first: time.sleep(0.6)
+            # "fragile-" is a slow server that is not blocked and cannot take a request in pieces.
+            if b"fragile-" in first and not re.search(rb"fragile-[a-z0-9]+\.test", first):
+                c.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                return c.close()
+            if b"slow-" in first or b"fragile-" in first: time.sleep(0.6)
             with context.wrap_socket(c, server_side=True) as t:
                 t.recv(65536)
                 t.sendall(b"HTTP/1.0 200 OK\r\nContent-Length: %d\r\n\r\n" % len(BODY) + BODY)
@@ -98,27 +102,29 @@ def main():
     try:
         ok, t = get("open.test")
         check("a site that is not blocked opens and is not added", ok and not added(), f"{ok} {added()}")
-        ok, t = get("slow.test")
+        ok, t = get("slow-abcdefgh.test")
         check("a slow site opens and is not added", ok and not added(), f"{ok} {added()}")
+        ok, t = get("fragile-abcdefghijk.test")
+        check("a slow site that the strategy breaks opens and is not added", ok and not added(), f"{ok} {added()}")
         ok, t = get("listed-silent.test")
-        check("a site in the list opens at once and is not added again", ok and t < 0.9 and not added(), f"{ok} {t:.2f} {added()}")
+        check("a site in the list opens at once and is not added again", ok and t < 0.2 and not added(), f"{ok} {t:.2f} {added()}")
         ok, t = get("a-reset.test")
-        check("a reset site opens on the first visit, at once", ok and t < 0.9 and "a-reset.test" in added(), f"{ok} {t:.2f} {added()}")
+        check("a reset site opens on the first visit, at once", ok and t < 0.2 and "a-reset.test" in added(), f"{ok} {t:.2f} {added()}")
         ok, t = get("a-close.test")
-        check("a closed site opens on the first visit, at once", ok and t < 0.9 and "a-close.test" in added(), f"{ok} {t:.2f} {added()}")
+        check("a closed site opens on the first visit, at once", ok and t < 0.2 and "a-close.test" in added(), f"{ok} {t:.2f} {added()}")
         ok, t = get("a-silent.test")
-        check("a silent site opens on the first visit, in about a second", ok and 0.9 < t < 2 and "a-silent.test" in added(), f"{ok} {t:.2f} {added()}")
+        check("a silent site opens on the first visit, in under half a second", ok and 0.2 < t < 0.5 and "a-silent.test" in added(), f"{ok} {t:.2f} {added()}")
         ok, t = get("a-silent.test")
-        check("the next visit has no wait", ok and t < 0.9, f"{ok} {t:.2f}")
+        check("the next visit has no wait", ok and t < 0.2, f"{ok} {t:.2f}")
         ok, t = get("dead-whatever-strategy.test", 4)
         check("a site that fails both ways fails and is not added", not ok and "dead-whatever-strategy.test" not in added(), f"{ok} {added()}")
         ok, t = get("excluded-reset.test")
         check("an excluded site is left alone", not ok and "excluded-reset.test" not in added(), f"{ok} {added()}")
 
         kinds = ["silent", "reset", "close"]
-        sites = [f"n{i}-{kinds[i % 3]}.test" for i in range(45)] + [f"free{i}.test" for i in range(15)]
+        sites = [f"n{i}-{kinds[i % 3]}.test" for i in range(45)] + [f"free{i}.test" for i in range(10)] + [f"slow-abcdefree{i}.test" for i in range(10)] + [f"fragile-abcdefgfree{i}.test" for i in range(10)]
         with concurrent.futures.ThreadPoolExecutor(30) as pool: results = list(pool.map(lambda s: get(s, 12), sites))
-        check("60 sites at once all open whole", all(ok for ok, _ in results), [s for s, r in zip(sites, results) if not r[0]])
+        check("75 sites at once all open whole", all(ok for ok, _ in results), [s for s, r in zip(sites, results) if not r[0]])
         now = added()
         check("the blocked ones are each added once, the others never", sorted(now) == sorted(set(now)) and set(sites[:45]) <= set(now) and not any("free" in s for s in now), now)
         with concurrent.futures.ThreadPoolExecutor(10) as pool: results = list(pool.map(lambda _: get("same-silent.test"), range(10)))
