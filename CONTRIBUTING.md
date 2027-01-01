@@ -20,7 +20,7 @@ cd ZapretMac
 ./build.sh --open
 ```
 
-See [Build from source](README.md#option-2-build-from-source-all-features) for signing, and [Development](README.md#development) for how the code is laid out.
+See [Build from source](README.md#option-2-build-from-source) for signing, and [Development](README.md#development) for how the code is laid out.
 
 ## Making a change
 
@@ -39,6 +39,8 @@ Before you open a pull request:
 | Unit tests | `swift test --scratch-path ~/Library/Developer/ZapretMac/test-build` | All pass |
 | Self-test | `tools/selftest.sh` | `SELFTEST PASS` |
 | Force-quit test | `tools/guard-test.sh` | `GUARD TEST PASS` |
+| `tpws` (changes in `Vendor/zapret`) | `tools/tpws-test.py` | `TPWS TEST PASS` |
+| Updates (changes to the updater or signing) | `ZM_SLOT=1 tools/update-test.sh` | `UPDATE TEST PASS` |
 | Layout | `tools/grid-lint.sh` | `PASS` |
 | Screenshots (UI changes) | `tools/snap.sh` | Look at the light and dark images in `/tmp/ZapretMac-shots` |
 | Translations (text changes) | `tools/l10n-extract.sh`, then `python3 tools/l10n.py check` | `PASS` |

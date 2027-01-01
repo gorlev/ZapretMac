@@ -150,6 +150,8 @@ cd ZapretMac
 
 This installs `~/Applications/ZapretMac.app` and opens it. Run it again after a `git pull` to update.
 
+**Used the download before?** First click **Remove Helper** in its **Settings → Advanced**, if you installed the helper, and delete the app from `/Applications`. A copy you build has its own helper and cannot remove that one. Your settings and lists stay.
+
 <details>
 <summary><b>What build.sh does</b></summary>
 
@@ -213,7 +215,7 @@ To remove the helper or the profile later, install ZapretMac again and follow th
 ## Privacy and safety
 
 - **Everything stays on your Mac.** There are no analytics, no account, and no server. Settings and lists live in `~/Library/Application Support/ZapretMac`.
-- **Your system is put back.** The previous proxy setting returns when the bypass stops, when the app quits, and also when it crashes or is force-quit. After a power cut, see [No internet?](#no-internet). If you entered ZapretMac's address in System Settings yourself, it is turned off and on together with the bypass. Transparent mode's `pf` rules are removed the same way.
+- **Your system is put back.** The previous proxy setting returns when the bypass stops, when the app quits, and also when it crashes or is force-quit. If macOS wants a password for that, ZapretMac asks before it quits, and opens again once after a crash to ask. After a power cut, see [No internet?](#no-internet). If you entered ZapretMac's address in System Settings yourself, it is turned off and on together with the bypass. Transparent mode's `pf` rules are removed the same way.
 - **The app itself connects only for** list downloads you add, the sites you test (with a DNS lookup of them), encrypted DNS, the strategy watch, and a daily check for a new release on GitHub, which is downloaded only when you click. You can turn off the last two in **Settings → General**.
 - **Wi-Fi names** count as location in macOS, so it asks for permission when you save a Wi-Fi network. ZapretMac reads only the name, keeps it on your Mac, and never asks for your position.
 - **A problem report** goes nowhere by itself. Site names, IP addresses, Wi-Fi names, and your name are taken out before you see it.
@@ -256,7 +258,7 @@ To remove the helper or the profile later, install ZapretMac again and follow th
 | System proxy | macOS proxy settings, set with `networksetup`; with *My list*, a local PAC file | Only if macOS asks for it |
 | Transparent | `pf` redirects outgoing TCP 80/443 to `tpws` | To approve the helper once; a downloaded copy asks again after each update |
 
-**Transparent mode in detail.** In a copy you build, a small helper, `ZapretMacHelper`, is registered with `SMAppService` and approved by you in **System Settings → General → Login Items**. It runs `tpws` as root and loads its rules into its own `pf` anchor, `com.apple/zapretmac`. ZapretMac never edits `/etc/pf.conf`. The rules are removed when the bypass stops, when the app quits, and on the next launch after a crash. The helper accepts connections only from a ZapretMac signed by the same team, and only runs `tpws` with arguments it has checked.
+**Transparent mode in detail.** In a copy you build, a small helper, `ZapretMacHelper`, is registered with `SMAppService` and approved by you in **System Settings → General → Login Items**. It runs `tpws` as root and loads its rules into its own `pf` anchor, `com.apple/zapretmac`. ZapretMac never edits `/etc/pf.conf`. The rules are removed when the bypass stops, when the app quits, and as soon as it crashes. The helper accepts connections only from a ZapretMac signed by the same team, and only runs `tpws` with arguments it has checked.
 
 A downloaded copy installs the helper with an administrator password instead, into `/Library/PrivilegedHelperTools/com.gorlev.zapretmac.localhelper`, where only root can change it, with a LaunchDaemon of the same name. It accepts connections only from the exact app version that installed it, by its code hash. Before you delete ZapretMac, click **Remove Helper** in **Settings → Advanced** to remove both (see [Uninstall](#uninstall)).
 
@@ -285,7 +287,9 @@ docs/                 product brief, user stories, design notes
 | Force-quit test (no proxy is left behind) | `tools/guard-test.sh` |
 | `tpws` and its [retry](Vendor/zapret/PATCHES.md), against a pretend filter | `tools/tpws-test.py` |
 | Screenshots of every page, light and dark | `tools/snap.sh` |
+| In-app update, end to end with a throwaway key | `ZM_SLOT=1 tools/update-test.sh` |
 | Layout grid | `tools/grid-lint.sh` |
+| Alignment, measured in the screenshots | `swift tools/check-layout.swift /tmp/ZapretMac-shots/*-layout.json` |
 | Translations | `python3 tools/l10n.py check` |
 
 Test runs, snapshots, and the self-test use a store in `/tmp` and never touch your real data.

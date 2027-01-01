@@ -14,7 +14,7 @@ None is Strong, so nothing was changed. Pick one to do it in its own commit.
 
 Signals: end of milestone; five stories changed the finder in parallel; FinderSheet.swift and Models.swift took most merge conflicts; three of four new fix-log entries are about running tpws processes (leftover process, unbounded exit wait, readiness).
 
-1. **A seam for running tpws** (now Strong). Engine, StrategyFinder, the dry run, and the self-test's stray-process check each start `Process` with the bundled binary, each with its own stop/kill/wait rules. One `TPWSRunner` (start → handle with port, pid file, output stream; stop with a bounded wait) would own those rules once. Not done unattended because it touches the running bypass; do it as the first step of M8, which adds a root helper that also runs tpws.
+1. **A seam for running tpws** (now Strong). Engine, StrategyFinder, the dry run, and the self-test's stray-process check each start `Process` with the bundled binary, each with its own stop/kill/wait rules. One `TPWSRunner` (start → handle with port, pid file, output stream; stop with a bounded wait) would own those rules once. It touches the running bypass, so do it as the first step of M8, which adds a root helper that also runs tpws.
 2. **Split AppModel** (Medium, unchanged): the finder state (finderDraft, rememberScan, joined scans) now adds to it; a `FinderModel` beside `StrategyFinder` would take it out.
 3. **Split FinderSheet.swift** (Medium): input, results list, row, and footer into separate views; it is the file every finder story edits.
 
@@ -29,3 +29,10 @@ Three stories merged with only test and snapshot conflicts. One real cross-story
 The tpws runner seam landed first and made Transparent mode a runner swap (`LocalTPWSRunner` / `HelperTPWSRunner`) with no change to Engine's logic. A unit test cross-checks that every argument list the app can build passes the helper's validator.
 - Medium: Engine.start/stop block the main thread while the helper answers (up to 12 s / 5 s). Make `TPWSRunner.start`/`TPWSHandle.stop` async before adding anything else that waits on XPC.
 - Medium (unchanged): one SelfTest file per story to stop the merge conflicts.
+
+# Check-in, 1.2.0 (2027-01-01)
+
+Largest files: SelfTest.swift (2141 lines), Models.swift (977), Snapshot.swift (772), OverviewPage.swift (597). Of the proposals above, only the tpws runner seam is done. Still open, in this order:
+- Medium: `HelperTPWSRunner` still blocks the main thread while it starts and stops tpws through the helper.
+- Medium: split AppModel. Turning on and off, the system proxy, and the return of Transparent mode meet in Models.swift, and most of the fixes in 1.2 were there. Moving those three out together comes before S-119.
+- Medium: one SelfTest file per story.

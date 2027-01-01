@@ -44,4 +44,4 @@ Read every string aloud. If you would not say it to a colleague, it is wrong. "D
 
 Run `python3 tools/l10n.py check <code>` and fix everything it reports until it prints PASS.
 
-Report back: the 5–10 strings you departed from the English on most, old and new, one line each, with the reason. Then any string you were unsure about and why. Nothing else.
+In the pull request, name the strings where you moved furthest from the English, and any you are unsure about.

@@ -109,11 +109,10 @@ Rule: when a peer cleans up on disconnect, the connection's lifetime is the feat
 
 ## Transparent mode verified on the real Mac (2026-11-25)
 Not a bug: the first end-to-end run. With the helper approved, turning the mode on ran tpws as root (`--user=root --port=1088`), released the system proxy, and a `curl --noproxy '*' https://example.com` was redirected by pf to 127.0.0.1:1088 (netstat showed the Mac's LAN address connected to tpws's port) and got 200. Turning it off stopped the root tpws, brought back the user's SOCKS tpws and PAC proxy, and no further connections were redirected.
-Note: the running helper predates S-105, so it still had no IPv6 bind; macOS restarts it with the new binary after the app is reinstalled and the helper re-registered or the Mac restarts.
 Rule: a feature that changes the system is done only after one real run on a real Mac, with the before-state recorded and restored.
 
 ## Transparent mode could not start in 1.0.0
 Symptom: turning Transparent mode on failed; pfctl refused the helper's rules.
 Cause: the rules had filter lines before the redirects. pf wants translation rules (`rdr`) ahead of filter rules (`pass`, `block`) and rejects the whole file otherwise.
-Fix: `TransparentMode` writes every `rdr` line first. `pfctl -nf` accepts the new rules; a run with the real helper is still to be done.
+Fix: `TransparentMode` writes every `rdr` line first. `pfctl -nf` accepts the new rules, and the mode has since run with the real helper.
 Rule: after changing the pf rules, parse them with `pfctl -nf` before shipping; a test that only compares text does not catch the order.

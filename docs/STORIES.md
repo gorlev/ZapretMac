@@ -1,6 +1,8 @@
 # ZapretMac stories
 
-Snapshot pages: overview, overview-off, strategies, editor, domains, log, settings-general, settings-appearance, settings-about.
+Done stories say what was asked for then; details may have changed since. Features without a story here (welcome screen, updates in the app, strategy watch, settings per network, encrypted DNS, backup, Shortcuts, problem report, VoiceOver, blocking QUIC) are in the [changelog](../CHANGELOG.md).
+
+The names under Screens are files that `tools/snap.sh` writes to `/tmp/ZapretMac-shots`.
 
 ## M1 Core loop (done)
 
@@ -9,7 +11,7 @@ As the user, I click the round switch (or press Command-B) and tpws starts as a 
 Screens: overview-light.png, overview-off-light.png
 Acceptance:
 - [self] Turning on starts tpws; a site opens through it; turning off stops it.
-- [snap] On: teal switch, "Bypass is on", stats count up. Off: grey switch, dashes.
+- [snap] On: teal switch, "Bypass is on", one line of live counts. Off: grey switch, no counts.
 Status: done
 
 ### S-002 Pick a built-in strategy
@@ -69,7 +71,7 @@ Acceptance:
 - [manual] The menu shows the state, the switch, the strategy and sites pickers.
 Status: done
 
-## M3 Find what works
+## M3 Find what works (done)
 
 ### S-020 Find a working strategy for a blocked site
 As the user, I type a blocked site in Find Strategy and ZapretMac tries each built-in strategy in turn, then shows which ones open it, fastest first, with a button to use one.
@@ -88,7 +90,7 @@ Acceptance:
 - [snap] The menu bar icon is shield-with-exclamation in the failed state.
 Status: done
 
-## M4 Speed
+## M4 Speed (done)
 
 ### S-030 Reopen on the page I left
 As the user, I quit and reopen ZapretMac and it shows the same sidebar page.
@@ -103,7 +105,7 @@ Acceptance:
 - [manual] Copy Flags puts the command line on the clipboard.
 Status: done
 
-## M5 Language
+## M5 Language (done)
 
 ### S-040 Use ZapretMac in my language
 As a user whose Mac is set to Turkish, German, Spanish, Italian, French, Brazilian Portuguese, or Russian, I see every label, menu, and message written naturally in that language; English stays the base.
@@ -113,7 +115,7 @@ Acceptance:
 - [manual] A native speaker reads it as written in the language, not translated.
 Status: done
 
-## M6 Find what works, like blockcheck
+## M6 Find what works, like blockcheck (done)
 
 blockcheck.sh skips nfqws on macOS (`SKIP_PKTWS=1` for Darwin) and runs only its tpws tests, so its whole tpws matrix applies here. Its macOS rules: `--oob` and `--disorder` together are tested only on Linux ("other systems retransmit oob byte without URG tcp flag and poison tcp stream"), `--mss` only on Linux, `--fix-seg` only on Linux.
 
@@ -163,7 +165,7 @@ Acceptance:
 - [snap] Turning on both toggles shows an orange warning under them.
 Status: done
 
-## M7 System
+## M7 System (done)
 
 ### S-070 Subscribe to a community site list
 As the user, I paste the address of a hostlist (a text file with one domain per line, gzip allowed, like zapret's own lists) under Sites > Subscriptions; ZapretMac downloads it and uses it with My list.
@@ -226,7 +228,7 @@ Acceptance:
 - [unit] The helper trusts one code hash; another version of the app shows "Needs an update".
 - [self] An outdated helper turns Transparent mode off and says to update it.
 - [manual] In an ad hoc copy: install, turn the mode on, open a blocked site, turn it off, remove the helper; no rules or files stay.
-Status: manual check partly done: install, update, and removal leave nothing behind; with the antivirus off, traffic reaches tpws; opening a blocked site there is still to be confirmed with this version
+Status: done
 
 ### S-084 Say when Transparent mode has no effect
 As a user with an antivirus or VPN app that takes web traffic over, I am told that Transparent mode does nothing here and can switch to the system proxy with one click.
@@ -237,13 +239,13 @@ Acceptance:
 - [manual] With Kaspersky filtering web traffic, the warning shows; without it, it does not.
 Status: manual check partly done: the warning shows with Kaspersky; still to see that it stays away without it
 
-## M9 What zapret still has for the Mac
+## M9 What zapret still has for the Mac (done)
 
 The rest of zapret that runs on macOS, compared feature by feature with tpws's options (`Vendor/zapret/tpws/tpws.c`), blockcheck.sh, `ipset/`, and docs/bsd.en.md. Stories that depend on nothing come first.
 
 ### S-100 Let tpws build the site list by itself
-As the user, I turn on "Add blocked sites automatically" under Sites; tpws notices sites whose connections the filter breaks (several failures in a short time) and adds them to an "Added automatically" list that the bypass then uses, so I do not have to know which sites are blocked.
-Notes: tpws `--hostlist-auto=<file>`, `--hostlist-auto-fail-threshold` (default 3), `--hostlist-auto-fail-time` (default 60 s), `--hostlist-auto-debug=<log>`; zapret calls this MODE_FILTER=autohostlist. The app shows the file's sites as their own section, where I can move one to My list or Never Touch, delete it, or clear the list. Transparent mode: the helper refuses `--hostlist-auto` today because tpws would write the file as root; the helper owns the file (root-written under its own folder) and hands its contents to the app over XPC, or the mode is off there with a clear note — decide in the UX pass.
+As the user, I turn on "Add blocked sites automatically" under Sites; tpws notices sites whose connections the filter breaks and adds them to an "Added automatically" list that the bypass then uses, so I do not have to know which sites are blocked.
+Notes: tpws `--hostlist-auto=<file>`, `--hostlist-auto-fail-threshold` (default 3), `--hostlist-auto-fail-time` (default 60 s), `--hostlist-auto-debug=<log>`; zapret calls this MODE_FILTER=autohostlist. The app shows the file's sites as their own section, where I can move one to My list or Never Touch, delete it, or clear the list. Our tpws also retries a blocked site at once and adds it on the first visit (`Vendor/zapret/PATCHES.md`); the threshold is left for plain HTTP and retries that fail. In Transparent mode the helper owns the file and hands its contents to the app over XPC.
 Acceptance:
 - [unit] With the option on, the tpws arguments carry `--hostlist-auto=` with the threshold and time in every profile; off, they do not.
 - [self] A local test server that resets connections for one host gets that host into the automatic list after the threshold, and the app shows it.
@@ -367,18 +369,23 @@ Status: to do
 As the user, I see which file to download without being puzzled by the zip files, which are only for updates inside the app. The notes have the first-open steps in Turkish too.
 Status: to do
 
+### S-118 Checks that need a person
+- [manual] On a standard (not administrator) account: turn on, open a site, quit. Cancel the password at quit and see the alert; crash the app and see it open again.
+- [manual] Run Find a Strategy in Transparent mode and see the mode come back.
+- [manual] With the antivirus removed, no warning about Transparent mode shows (S-084).
+- [manual] Cut the power with the system proxy on, start the Mac, open a site.
+- [manual] Use the whole app with VoiceOver and with the keyboard only.
+- [manual] Why some connections hang in Transparent mode with Kaspersky installed (FIXLOG).
+Status: to do. Done on 2027-01-01: after an update, Update Helper… brings Transparent mode back.
+
 ### S-119 Changing the port never leaves a dead proxy
 As the user, if I cancel the password while changing the port or switching to Transparent mode with the bypass on, sites still open.
 Notes: only on Macs that want a password for network settings. `portChanged` restarts tpws before the proxy moves; do it in the order `turnOff` uses.
 Status: to do
 
-### S-118 Checks that need a person
-- [manual] On such an account: cancel the password at quit and see the alert; crash the app and see it open again.
-- [manual] After an update, click Update Helper… and see Transparent mode come back. Run Find a Strategy in Transparent mode.
-- [manual] On a standard (not administrator) account: turn on, quit, open a site.
-- [manual] Cut the power with the system proxy on, start the Mac, open a site.
-- [manual] Use the whole app with VoiceOver and with the keyboard only.
-- [manual] Why some connections hang in Transparent mode with Kaspersky installed (FIXLOG).
+### S-120 A copy I build removes the helper of the download
+As the user who changes from the download to a copy I built, Settings offers to remove the old helper. Today it stays, unused but started by macOS, until someone removes it by hand.
+Notes: the two have different labels and paths (`LocalHelper`), and each copy looks only for its own.
 Status: to do
 
 ## Dropped

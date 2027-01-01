@@ -1,5 +1,7 @@
 # ZapretMac
 
+The plan for version 1.0, kept as it was written. What ZapretMac does today is in the [README](../README.md); what comes next is in [STORIES.md](STORIES.md).
+
 An open-source native Mac app that runs zapret's `tpws` DPI-bypass engine with one switch, for people who want blocked sites to open without touching the terminal.
 
 ## Replaces
@@ -33,6 +35,6 @@ zapret's own option set and `blockcheck.sh` presets; no GUI reference.
 Native macOS 26 (Liquid Glass sidebar and toolbar) with a teal accent and one large status "shield" control on Overview.
 
 ## Not in version one
-- Transparent pf redirection mode (needs root + a privileged helper)
+- Transparent pf redirection mode (needs root + a privileged helper): added later, S-080 to S-084
 - nfqws / UDP / QUIC bypass (not supported by zapret on macOS)
-- Automatic blockcheck strategy search
+- Automatic blockcheck strategy search: added later, S-020 and S-090
