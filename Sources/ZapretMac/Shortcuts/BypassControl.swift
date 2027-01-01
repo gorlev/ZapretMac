@@ -8,6 +8,7 @@ nonisolated enum BypassActionError: Error, Equatable, CustomLocalizedStringResou
     case stopped
     case timedOut
     case strategyMissing
+    case stillOn
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -16,6 +17,7 @@ nonisolated enum BypassActionError: Error, Equatable, CustomLocalizedStringResou
         case .stopped: "The bypass was turned off before it was ready."
         case .timedOut: "The bypass did not start in time. The log in ZapretMac may say why."
         case .strategyMissing: "This strategy is no longer in ZapretMac."
+        case .stillOn: "The bypass is still on, because macOS needs an administrator password to put this Mac's proxy settings back."
         }
     }
 }
@@ -47,6 +49,8 @@ extension AppModel {
     func turnOffAndWait(limit: Duration = actionLimit) async throws {
         turnOff()
         let deadline = ContinuousClock.now + limit
+        while isTurningOff, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(50)) }
+        guard !engine.isOn else { throw BypassActionError.stillOn }
         while proxy.isApplied, proxy.isBusy || proxy.lastError == nil, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
         }

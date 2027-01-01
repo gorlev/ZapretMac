@@ -8,6 +8,9 @@ import ZapretMacKit
 /// While the bypass runs, a second copy of this program waits on a pipe from
 /// the app. The pipe closes when the app ends, however it ends. An app that
 /// quits normally says so first, and then the guard has nothing to do.
+///
+/// A Mac can want an administrator password for the change. The guard has no
+/// window to explain that in, so it opens the app again, which asks at launch.
 final class ProxyGuard {
     private static let flag = "--proxy-guard"
     private static let allDone = Data("done".utf8)
@@ -64,9 +67,35 @@ final class ProxyGuard {
         flock(lock, LOCK_EX)
         let proxy = SystemProxy(defaults: defaults, networksetup: SystemProxy.testNetworksetup)
         let port = defaults.integer(forKey: "port")
-        proxy.restoreNow()
-        proxy.pauseManualNow(port: port > 0 ? port : startPort)
+        let isBack = proxy.restoreNow() && proxy.pauseManualNow(port: port > 0 ? port : startPort)
+        // The app that opens waits for the lock, so let go of it first.
+        let opens = !isBack && shouldReopen(defaults)
         defaults.synchronize()
+        close(lock)
+        if opens { reopen() }
+    }
+
+    private static let reopenedKey = "proxyGuard.reopenedAt"
+
+    /// Once: an app that crashes again right away stays closed.
+    static func shouldReopen(_ defaults: UserDefaults, now: Date = .now) -> Bool {
+        if let last = defaults.object(forKey: reopenedKey) as? Date, abs(now.timeIntervalSince(last)) < 600 { return false }
+        defaults.set(now, forKey: reopenedKey)
+        return true
+    }
+
+    /// The proxy settings are back, so the next crash may open the app again.
+    static func forgetReopening(_ defaults: UserDefaults) { defaults.removeObject(forKey: reopenedKey) }
+
+    private static func reopen() {
+        let app = Bundle.main.bundlePath
+        // Test runs open nothing; their pretend networksetup notes it.
+        guard !Store.isOverridden else { _ = SystemProxy.testAnswer(["-reopen", app]); return }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        process.arguments = [app]
+        try? process.run()
+        process.waitUntilExit()
     }
 
     // MARK: - The next launch

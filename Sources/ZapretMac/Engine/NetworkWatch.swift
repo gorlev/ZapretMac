@@ -67,7 +67,7 @@ final class NetworkWatch {
 }
 
 extension AppModel {
-    private var bypassSetting: BypassSetting { BypassSetting(strategy: prefs.strategyID, isOn: engine.isOn) }
+    private var bypassSetting: BypassSetting { BypassSetting(strategy: prefs.strategyID, isOn: isWantedOn) }
 
     /// Built in, or one of the person's own that still exists.
     func strategyExists(_ id: String) -> Bool {
@@ -93,7 +93,7 @@ extension AppModel {
         if networks.generalStrategy != nil { networks.saveGeneral() }
         if changed { prefs.strategyID = strategy }
         networks.saveGeneral()
-        if setting.isOn != engine.isOn {
+        if setting.isOn != isWantedOn {
             if setting.isOn { turnOn() } else { turnOff() }
         } else if changed {
             restartIfRunning()

@@ -37,6 +37,7 @@ enum SelfTest {
             // no real process is started or killed.
             await checkEngineWithFakeRunner()
             await checkProxyIsNotLeftBehind(model)
+            await checkProxyNeedsPassword(model)
 
             // The page is remembered in real runs only.
             let savedPage = UserDefaults.standard.string(forKey: "sidebar.page")
@@ -1725,6 +1726,138 @@ enum SelfTest {
         let detail = "\(mac.summary), \(model.engine.state), \(model.proxy.lastError ?? "no error"), \(mac.changes)"
         fresh()
         check("nothing is saved once the proxy is back", !model.proxy.isApplied && !mac.isOn("Wi-Fi 2"), detail)
+
+        model.prefs.useSystemProxy = false
+        model.prefs.autoHostlist = auto
+        model.proxy = real
+        UserDefaults().removePersistentDomain(forName: suite)
+    }
+
+    /// A Mac that changes its proxy settings only with an administrator password:
+    /// tpws never goes away under a proxy that still points to it.
+    private static func checkProxyNeedsPassword(_ model: AppModel) async {
+        let suite = "com.gorlev.zapretmac.test.password" + Prefs.slotSuffix
+        UserDefaults().removePersistentDomain(forName: suite)
+        guard let defaults = UserDefaults(suiteName: suite) else { return }
+        let real = model.proxy, auto = model.prefs.autoHostlist, port = model.prefs.port
+        let mac = FakeNetworkSettings()
+        func fresh() {
+            model.proxy = SystemProxy(defaults: defaults, networksetup: { mac.run($0) }, askAdmin: { mac.askAdmin($0) })
+        }
+        func wait(until done: () -> Bool) async {
+            for _ in 0..<250 where !done() { try? await Task.sleep(for: .milliseconds(20)) }
+        }
+        func on() async { mac.refuses = false; model.turnOn(); await model.proxySettled(); mac.refuses = true }
+        var asked = 0
+        /// Password prompts since the last look.
+        func prompts() -> Int { defer { asked = mac.prompts }; return mac.prompts - asked }
+        var detail: String { "\(mac.summary), \(model.engine.state), \(model.proxy.lastError ?? "no error")" }
+        fresh()
+        model.prefs.useSystemProxy = true
+        model.prefs.autoHostlist = true
+
+        // Turning off.
+        await on()
+        model.turnOff()
+        await wait { mac.prompts == 1 }
+        check("tpws runs while macOS asks for a password", model.engine.state == .running && mac.isOn("Wi-Fi"), detail)
+        mac.password = false
+        await model.proxySettled()
+        check("a cancelled password keeps the bypass on", model.engine.state == .running && model.isWantedOn && model.proxy.isApplied, detail)
+        check("and says why", model.proxy.lastError?.contains("password") == true, detail)
+        check("and asks only once", prompts() == 1)
+        var said: BypassActionError?
+        do { try await model.turnOffAndWait() } catch { said = error as? BypassActionError }
+        check("the Turn Off action says the bypass is still on", said == .stillOn, detail)
+        mac.password = true
+        model.turnOff()
+        await model.proxySettled()
+        check("with the password the bypass turns off", model.engine.state == .stopped && !mac.isOn("Wi-Fi") && !model.proxy.isApplied
+              && model.proxy.lastError == nil, detail)
+
+        // Quick clicks while the prompt is open: the last one counts.
+        for end in ["off", "on"] {
+            await on()
+            _ = prompts()
+            mac.password = nil
+            model.toggle()
+            await wait { mac.prompts > asked }
+            model.toggle()
+            if end == "off" { model.toggle() }
+            mac.password = true
+            await model.proxySettled()
+            check("quick clicks end with the bypass \(end)", model.engine.isOn == (end == "on") && mac.isOn("Wi-Fi") == (end == "on"), detail)
+        }
+        model.turnOff()
+        await model.proxySettled()
+
+        // Set by hand in System Settings.
+        model.prefs.useSystemProxy = false
+        await on()
+        mac.set("Wi-Fi", server: "127.0.0.1", port: port, on: true)
+        mac.password = false
+        model.turnOff()
+        await model.proxySettled()
+        check("a proxy set by hand keeps the bypass on too", model.engine.state == .running && mac.isOn("Wi-Fi"), detail)
+        mac.set("Wi-Fi", server: "", port: 0, on: false)
+        model.turnOff()
+        check("with no proxy to put back, turning off is immediate", model.engine.state == .stopped, detail)
+        await model.proxySettled()
+        model.prefs.useSystemProxy = true
+
+        // Quitting.
+        await on()
+        _ = prompts()
+        var answers: [QuitFlow.Answer] = [], quits = 0
+        let quit = QuitFlow(ask: {
+            let answer = answers.isEmpty ? .keepOpen : answers.removeFirst()
+            if answer == .tryAgain { mac.password = true }
+            return answer
+        }, quit: { quits += 1 })
+        func quitAndWait(answers wanted: [QuitFlow.Answer]) async -> Bool {
+            answers = wanted
+            mac.password = false
+            let now = quit.mayQuit(model, sessionEnds: false)
+            _ = quit.mayQuit(model, sessionEnds: false)
+            await wait { prompts() > 0 }
+            await model.proxySettled()
+            await wait { quits > 0 || model.proxy.lastError == nil }
+            return now
+        }
+        let atOnce = await quitAndWait(answers: [.keepOpen])
+        check("quitting waits for the password", !atOnce && quits == 0, detail)
+        check("keeping the app open keeps the bypass on", model.engine.state == .running && model.proxy.isApplied, detail)
+        check("a logout never waits for a password", quit.mayQuit(model, sessionEnds: true) && prompts() == 0 && model.proxy.isApplied, detail)
+        _ = await quitAndWait(answers: [.quitAnyway])
+        check("Quit Anyway quits, and the old settings stay saved", quits == 1 && model.proxy.isApplied, "\(quits), \(detail)")
+        quits = 0
+        _ = await quitAndWait(answers: [.tryAgain])
+        check("Try Again quits with the proxy put back", quits == 1 && !model.proxy.isApplied && !mac.isOn("Wi-Fi"), "\(quits), \(detail)")
+        check("then the next quit asks nothing", quit.mayQuit(model, sessionEnds: false))
+        let event = NSAppleEventDescriptor(eventClass: AEEventClass(kCoreEventClass), eventID: AEEventID(kAEQuitApplication), targetDescriptor: nil,
+                                           returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+        check("an ordinary quit is no logout", !QuitFlow.sessionEnds(event) && !QuitFlow.sessionEnds(nil))
+        event.setAttribute(NSAppleEventDescriptor(typeCode: kAEShutDown), forKeyword: AEKeyword(kAEQuitReason))
+        check("a shutdown is known by its quit event", QuitFlow.sessionEnds(event))
+
+        // The launch after a crash.
+        await on()
+        model.engine.stop()
+        fresh()
+        _ = prompts()
+        mac.password = false
+        model.recoverFromCrash()
+        await model.proxySettled()
+        check("the launch after a crash asks for the password once", prompts() == 1)
+        check("Cancel there keeps the old settings saved", model.proxy.isApplied && model.proxy.lastError?.contains("password") == true, detail)
+        mac.password = true
+        fresh()
+        model.recoverFromCrash()
+        await model.proxySettled()
+        check("the password there puts the proxy back", !model.proxy.isApplied && !mac.isOn("Wi-Fi"), detail)
+        check("a crash opens the app again", ProxyGuard.shouldReopen(defaults))
+        check("but not a second time right after", !ProxyGuard.shouldReopen(defaults))
+        check("a crash much later opens it again", ProxyGuard.shouldReopen(defaults, now: .now + 3600))
 
         model.prefs.useSystemProxy = false
         model.prefs.autoHostlist = auto

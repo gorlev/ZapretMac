@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SystemConfiguration
 import ZapretMacKit
 
 /// Points the Mac's proxy settings (System Settings > Network > Proxies) at
@@ -15,7 +16,8 @@ import ZapretMacKit
 final class SystemProxy {
     private(set) var isApplied = false
     private(set) var isBusy = false
-    private(set) var lastError: String?
+    /// Shown as it is. The app replaces it when it can say what to do.
+    var lastError: String?
     /// The network services last changed. People can rename them, so a problem report takes them out.
     private(set) var serviceNames: [String] = []
     /// The mode in use while applied.
@@ -24,18 +26,23 @@ final class SystemProxy {
     /// Runs `networksetup` with the arguments. The self-test passes a pretend one.
     typealias Networksetup = @Sendable ([String]) -> (status: Int32, output: String)
 
+    /// Runs the commands once more after one administrator password.
+    typealias AskAdmin = @Sendable ([[String]]) -> (status: Int32, output: String)
+
     private let defaults: UserDefaults
     private let networksetup: Networksetup
-    /// Only the real one may ask for an administrator.
-    private let canAskAdmin: Bool
+    private let askAdmin: AskAdmin
+    private let isReal: Bool
     private let savedKey = "systemProxy.saved"
     private let pausedKey = "systemProxy.paused"
 
     /// With no `networksetup`, changes the Mac's own settings.
-    init(defaults: UserDefaults, networksetup: Networksetup? = nil) {
+    /// Only then may macOS ask for a password; test runs bring their own answer.
+    init(defaults: UserDefaults, networksetup: Networksetup? = nil, askAdmin: AskAdmin? = nil) {
         self.defaults = defaults
         self.networksetup = networksetup ?? { Self.run("/usr/sbin/networksetup", $0) }
-        canAskAdmin = networksetup == nil
+        isReal = networksetup == nil
+        self.askAdmin = askAdmin ?? (networksetup == nil ? Self.askAdministrator : Self.neverAsks)
         isApplied = defaults.data(forKey: savedKey) != nil
     }
 
@@ -112,35 +119,49 @@ final class SystemProxy {
     }
 
     /// At quit: blocks until the proxy is back, without an admin prompt. What
-    /// macOS refuses stays saved for the next launch.
-    func restoreNow() {
-        guard let previous = saved else { return }
+    /// macOS refuses stays saved for the next launch. False when it was refused.
+    @discardableResult
+    func restoreNow() -> Bool {
+        guard let previous = saved else { return true }
         var refused = false
         for command in ProxyCommands.restore(Self.existing(previous, networksetup)) where Self.failed(networksetup(command)) {
             refused = true
         }
-        guard !refused else { return }
+        guard !refused else { return false }
         saved = nil
         isApplied = false
         mode = nil
+        return true
     }
 
-    /// The bypass stopped: turns off every SOCKS proxy still set to tpws's port.
-    func pauseManual(port: Int) async {
+    /// Whether a service sends apps to tpws's port, whoever set it. Quick
+    /// enough to ask on a click.
+    func points(to port: Int) -> Bool {
+        isReal ? Self.settingsPoint(to: port) : !Self.pointing(to: port, networksetup).isEmpty
+    }
+
+    /// The bypass stops: turns off every SOCKS proxy still set to tpws's port.
+    /// False when macOS refused.
+    func pauseManual(port: Int) async -> Bool {
         let run = networksetup
         let services = await Task.detached { Self.pointing(to: port, run) }.value
-        guard !services.isEmpty else { return }
+        guard !services.isEmpty else { return true }
         serviceNames = services
         isBusy = true
         defer { isBusy = false }
-        if let error = await runAll(ProxyCommands.pause(services: services)) { lastError = error } else { paused = services }
+        if let error = await runAll(ProxyCommands.pause(services: services)) { lastError = error; return false }
+        paused = services
+        return true
     }
 
     /// `pauseManual` at quit: blocks, without an admin prompt.
-    func pauseManualNow(port: Int) {
-        let services = Self.pointing(to: port, networksetup)
+    @discardableResult
+    func pauseManualNow(port: Int) -> Bool {
+        let pointing = Self.pointing(to: port, networksetup)
+        let services = pointing
             .filter { service in !ProxyCommands.pause(services: [service]).contains { Self.failed(networksetup($0)) } }
         if !services.isEmpty { paused = services }
+        return services.count == pointing.count
     }
 
     /// The bypass runs again: turns the paused proxies back on, except those
@@ -190,6 +211,20 @@ final class SystemProxy {
         }
     }
 
+    /// The same question to the saved network settings, without starting a program.
+    nonisolated private static func settingsPoint(to port: Int) -> Bool {
+        guard let preferences = SCPreferencesCreate(nil, "ZapretMac" as CFString, nil),
+              let set = SCNetworkSetCopyCurrent(preferences),
+              let services = SCNetworkSetCopyServices(set) as? [SCNetworkService] else { return false }
+        return services.contains { service in
+            guard let proxies = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies),
+                  let settings = SCNetworkProtocolGetConfiguration(proxies) as? [String: Any] else { return false }
+            return ProxyState(enabled: settings[kSCPropNetProxiesSOCKSEnable as String] as? Int == 1,
+                              server: settings[kSCPropNetProxiesSOCKSProxy as String] as? String ?? "",
+                              port: settings[kSCPropNetProxiesSOCKSPort as String] as? Int ?? 0).points(to: port)
+        }
+    }
+
     nonisolated private static func failed(_ result: (status: Int32, output: String)) -> Bool {
         result.status != 0 || result.output.localizedCaseInsensitiveContains("error")
             || result.output.localizedCaseInsensitiveContains("admin")
@@ -198,18 +233,26 @@ final class SystemProxy {
     /// Runs each command as the user. If macOS refuses, runs them all once
     /// more with one administrator prompt. Returns an error message, or nil.
     private func runAll(_ commands: [[String]]) async -> String? {
-        let networksetup = networksetup, canAskAdmin = canAskAdmin
+        let networksetup = networksetup, askAdmin = askAdmin
         return await Task.detached {
             guard commands.contains(where: { Self.failed(networksetup($0)) }) else { return nil }
-            guard canAskAdmin else { return "refused" }
-            let script = commands.map { command in
-                (["/usr/sbin/networksetup"] + command).map(Self.shellQuote).joined(separator: " ")
-            }.joined(separator: " && ")
-            let apple = "do shell script \"\(script.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\" with administrator privileges"
-            let result = Self.run("/usr/bin/osascript", ["-e", apple])
+            let result = askAdmin(commands)
             if result.status == 0 { return nil }
-            return result.output.contains("-128") ? String(localized: "Cancelled.") : String(localized: "Could not change the proxy: \(result.output.trimmingCharacters(in: .whitespacesAndNewlines))")
+            return result.output.contains("-128") ? Self.cancelled : String(localized: "Could not change the proxy: \(result.output.trimmingCharacters(in: .whitespacesAndNewlines))")
         }.value
+    }
+
+    /// What `lastError` says after Cancel in the password prompt.
+    nonisolated static var cancelled: String { String(localized: "Cancelled.") }
+
+    nonisolated private static let neverAsks: AskAdmin = { _ in (1, "refused") }
+
+    nonisolated private static let askAdministrator: AskAdmin = { commands in
+        let script = commands.map { command in
+            (["/usr/sbin/networksetup"] + command).map(shellQuote).joined(separator: " ")
+        }.joined(separator: " && ")
+        let apple = "do shell script \"\(script.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\" with administrator privileges"
+        return run("/usr/bin/osascript", ["-e", apple])
     }
 
     nonisolated private static func shellQuote(_ s: String) -> String {
@@ -225,6 +268,22 @@ final class SystemProxy {
         guard Store.isOverridden else { return nil }
         guard let path = testProgram else { return noNetworksetup }
         return { run(path, $0) }
+    }
+
+    /// That program also answers for the person: with a password or Cancel.
+    static var testAskAdmin: AskAdmin? {
+        guard Store.isOverridden, let path = testProgram else { return nil }
+        return { commands in
+            guard run(path, ["-ask-password"]).status == 0 else { return (1, "User canceled. (-128)") }
+            let failure = commands.lazy.map { run(path, ["-with-password"] + $0) }.first { failed($0) }
+            return failure ?? (0, "")
+        }
+    }
+
+    /// And it is told, or asked, what a real run would show or open.
+    static func testAnswer(_ arguments: [String]) -> String? {
+        guard Store.isOverridden, let path = testProgram else { return nil }
+        return run(path, arguments).output.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     static var testProgram: String? {

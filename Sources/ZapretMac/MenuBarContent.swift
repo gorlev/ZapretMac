@@ -78,6 +78,13 @@ struct MenuBarContent: View {
                     .padding(.vertical, Space.xs)
             }
             NetworkLine()
+            if let error = model.proxy.lastError {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Space.xs)
+            }
         }
         .padding(.horizontal, Space.lg)
     }

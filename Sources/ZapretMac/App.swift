@@ -177,6 +177,7 @@ private struct MenuBarIcon: View {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static var model: AppModel?
     static var openMainWindow: (() -> Void)?
+    private static let quit = QuitFlow()
     /// When the launch work below was done. Shortcuts actions wait for it.
     static var launchedAt: Date?
     static var isLaunched: Bool { launchedAt != nil }
@@ -232,10 +233,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `keepInMenuBar` off, closing the main window quits (MenuBarMode).
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
+    /// The proxy goes back before the app ends. macOS can want a password for
+    /// that, and then the app stays open until the person has answered.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let model = Self.model else { return .terminateNow }
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        return Self.quit.mayQuit(model, sessionEnds: QuitFlow.sessionEnds(event)) ? .terminateNow : .terminateCancel
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         GlobalHotKey.shared.unregister()
         Self.model?.strategyWatch.stop()
-        Self.model?.releaseProxyNow()
+        Self.model?.endProxyGuard()
         // In Transparent mode this waits (at most a few seconds) for the helper
         // to remove the pf rules and stop tpws before the app exits.
         Self.model?.engine.stop()

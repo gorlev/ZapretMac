@@ -99,6 +99,11 @@ final class AppModel {
     /// The self-test swaps in one with a pretend `networksetup`.
     var proxy: SystemProxy
     private var proxyWork: Task<Void, Never>?
+    /// The person turned the bypass off, and tpws still runs until the Mac's
+    /// proxy settings are back: macOS may be asking for a password.
+    private(set) var isTurningOff = false
+    /// The proxy is about to point to tpws, or does from now on.
+    @ObservationIgnored private var isPointingProxy = false
     /// Puts the proxy settings back when the app is force-quit or crashes.
     private let proxyGuard = ProxyGuard()
     /// Serves the PAC file while the system proxy is in PAC mode (S-072).
@@ -163,7 +168,8 @@ final class AppModel {
 
     init(container: ModelContainer) {
         self.container = container
-        proxy = SystemProxy(defaults: Prefs.shared.defaults, networksetup: SystemProxy.testNetworksetup)
+        proxy = SystemProxy(defaults: Prefs.shared.defaults, networksetup: SystemProxy.testNetworksetup,
+                            askAdmin: SystemProxy.testAskAdmin)
         engine = Engine(runner: Self.runner(transparent: Prefs.shared.transparentMode, helper: HelperClient.shared,
                                             blockQUIC: Prefs.shared.blockQUIC))
         engine.onFailure = { [weak self] reason in
@@ -385,8 +391,11 @@ final class AppModel {
     /// The person's own switch, so they have seen why Transparent mode is off.
     func toggle() {
         if prefs.transparentReturn == .notice { prefs.transparentReturn = .seen }
-        if engine.isOn { turnOff() } else { turnOn() }
+        if isWantedOn { turnOff() } else { turnOn() }
     }
+
+    /// On, and not waiting to be turned off.
+    var isWantedOn: Bool { engine.isOn && !isTurningOff }
 
     // MARK: - Global shortcut (S-073)
 
@@ -412,19 +421,32 @@ final class AppModel {
 
     /// The global shortcut: the same switch as Command-B, plus a HUD that says which way it went.
     func globalShortcutPressed() {
-        let wasOn = engine.isOn
+        let wasOn = isWantedOn
         toggle()
-        BypassHUD.shared.show(state: wasOn ? .stopped : .running)
+        guard isTurningOff else { BypassHUD.shared.show(state: wasOn ? .stopped : .running); return }
+        // macOS may refuse: show how it ended.
+        Task {
+            await proxySettled()
+            BypassHUD.shared.show(state: engine.state)
+        }
     }
 
     func turnOn() {
+        isTurningOff = false
+        proxy.lastError = nil
         writeLists()
         engine.start(command)
         settleProxy()
     }
 
+    /// tpws stops at once when no app is sent to it. Otherwise the Mac's proxy
+    /// settings go back first, and it keeps running when macOS refuses that.
     func turnOff() {
-        engine.stop()
+        proxy.lastError = nil
+        let isInUse = !prefs.transparentMode && engine.isOn
+            && (proxy.isApplied || proxy.isBusy || isPointingProxy || proxy.points(to: prefs.port))
+        isTurningOff = isInUse
+        if !isInUse { engine.stop() }
         settleProxy()
     }
 
@@ -492,7 +514,7 @@ final class AppModel {
 
     private func switchMode(transparent on: Bool) {
         transparentCheck = TransparentCheck()
-        let wasOn = engine.isOn
+        let wasOn = isWantedOn
         prefs.transparentMode = on
         engine.use(Self.runner(transparent: on, helper: helper, blockQUIC: prefs.blockQUIC))
         if wasOn {
@@ -662,30 +684,86 @@ final class AppModel {
         proxyWork = Task {
             await previous?.value
             // No app is sent to tpws before it listens; that can take a while (`TPWSPortWait`).
-            while engine.state == .starting, !prefs.transparentMode { try? await Task.sleep(for: .milliseconds(50)) }
-            if engine.isOn, !prefs.transparentMode {
+            while engine.state == .starting, !isTurningOff, !prefs.transparentMode { try? await Task.sleep(for: .milliseconds(50)) }
+            if isWantedOn, !prefs.transparentMode {
+                isPointingProxy = true
+                defer { isPointingProxy = false }
                 // Before any change. Test runs have no settings to guard unless they bring a pretend Mac.
                 if !Store.isOverridden { proxyGuard.start(port: prefs.port) }
                 else if SystemProxy.testProgram != nil { proxyGuard.start(port: prefs.port, suite: Prefs.testSuite) }
                 if !prefs.useSystemProxy { await proxy.resumeManual(port: prefs.port) } else if !proxy.isApplied { await applyProxy() }
             } else {
-                // tpws is no SOCKS proxy now: apps get their own settings back.
-                if proxy.isApplied || pacServer.isRunning { await releaseProxy() }
-                await proxy.pauseManual(port: prefs.port)
-                if !engine.isOn || prefs.transparentMode { proxyGuard.stop() }
+                // tpws is no SOCKS proxy now, or stops next: apps get their own settings back.
+                let isBack = await releaseProxyAsking()
+                if isTurningOff {
+                    isTurningOff = false
+                    if isBack { engine.stop() } else { sayStillOn() }
+                } else if !isBack {
+                    proxy.lastError = proxyLeftText
+                }
+                if isBack { ProxyGuard.forgetReopening(prefs.defaults) }
+                // A proxy that stays behind still needs its guard.
+                if isBack, !engine.isOn || prefs.transparentMode { proxyGuard.stop() }
             }
         }
+    }
+
+    /// Puts back every setting that points to tpws, with a password prompt if
+    /// macOS wants one. False when it was refused; nothing more is asked then.
+    private func releaseProxyAsking() async -> Bool {
+        if proxy.isApplied || pacServer.isRunning {
+            await releaseProxy()
+            guard !proxy.isApplied else { return false }
+        }
+        return await proxy.pauseManual(port: prefs.port)
+    }
+
+    /// Turning off was refused: tpws still runs, so sites still open.
+    private func sayStillOn() {
+        guard engine.isOn else { proxy.lastError = proxyLeftText; return }
+        let reason = proxy.lastError ?? SystemProxy.cancelled
+        let text = reason == SystemProxy.cancelled
+            ? String(localized: "The bypass is still on. Turning it off changes this Mac's proxy settings, and macOS needs an administrator password for that. Turn it off again to enter the password.")
+            : String(localized: "The bypass is still on. \(reason)")
+        proxy.lastError = text
+        Announce.now(text)
+        // From the menu bar or a shortcut there is often no window to read it in.
+        if !Store.isOverridden, !NSApp.windows.contains(where: { $0.canBecomeMain && $0.isVisible }) {
+            Notifier.post(title: String(localized: "Bypass is on"), body: text)
+        }
+    }
+
+    /// For a proxy that still points to tpws while no SOCKS tpws runs. nil while one does.
+    private var proxyLeftText: String? {
+        guard !engine.isOn || prefs.transparentMode else { return nil }
+        return String(localized: "Sites may not open, because this Mac's proxy settings still point to ZapretMac. Turn the bypass on or off, and enter an administrator password when macOS asks for it.")
     }
 
     /// Waits for the proxy changes asked for so far.
     func proxySettled() async { await proxyWork?.value }
 
-    /// At quit, before tpws stops: no app is left with a proxy that does not answer.
-    func releaseProxyNow() {
-        proxy.restoreNow()
-        proxy.pauseManualNow(port: prefs.port)
-        proxyGuard.stop()
+    /// At quit, before tpws stops: no app is left with a proxy that does not
+    /// answer. Never asks for a password; false when macOS wants one.
+    @discardableResult
+    func releaseProxyNow() -> Bool { proxy.restoreNow() && proxy.pauseManualNow(port: prefs.port) }
+
+    /// The same with a password prompt, after the changes asked for so far.
+    func releaseProxyToQuit() async -> Bool {
+        let previous = proxyWork
+        let work = Task {
+            await previous?.value
+            while proxy.isBusy { try? await Task.sleep(for: .milliseconds(50)) }
+            return await releaseProxyAsking()
+        }
+        proxyWork = Task { _ = await work.value }
+        return await work.value
     }
+
+    /// The person kept the app open after the proxy could not be put back.
+    func staysOpen() { proxy.lastError = proxyLeftText }
+
+    /// The app ends the normal way, so the guard has nothing to do.
+    func endProxyGuard() { proxyGuard.stop() }
 
     /// Puts the old proxy settings back, then stops serving the PAC file.
     private func releaseProxy() async {
