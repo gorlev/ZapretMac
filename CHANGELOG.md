@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.0] - 2027-01-01
+
 ### Added
 
 - **Transparent mode in the downloaded app.** You no longer have to build ZapretMac yourself. **Install Helper…** in **Settings → Advanced** asks for an administrator password. The helper works only with the exact version that installed it, so ZapretMac asks you to update it after each update. Before you delete ZapretMac, remove the helper there.
@@ -89,6 +91,7 @@ First public release.
 - Eight languages: English, Turkish, German, Spanish, Italian, French, Brazilian Portuguese, and Russian.
 - Disk images for Apple silicon, Intel, and both.
 
-[Unreleased]: https://github.com/gorlev/ZapretMac/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/gorlev/ZapretMac/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/gorlev/ZapretMac/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/gorlev/ZapretMac/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/gorlev/ZapretMac/releases/tag/v1.0.0
