@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Add blocked sites automatically** works with the system proxy. Before, unlisted sites never went through `tpws`, so it could not notice that they were blocked.
 - Transparent mode also covers the sites ZapretMac added automatically. Before, they stopped opening there once My list had a site.
 - Installing the helper in a downloaded copy no longer fails with "Operation not permitted".
 - The packet filter rules are removed when macOS stops the helper while Transparent mode is on.

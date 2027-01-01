@@ -569,8 +569,10 @@ final class AppModel {
     // MARK: - System proxy mode (S-072)
 
     /// My list sends only the listed sites through the system proxy, with a
-    /// PAC file; All sites sends everything to the SOCKS proxy.
-    var proxyMode: ProxyMode { prefs.scope == .listOnly ? .pac : .socks }
+    /// PAC file; All sites sends everything to the SOCKS proxy. So does adding
+    /// sites automatically: tpws must see a site fail before it can add it, and
+    /// it leaves sites outside the lists unchanged.
+    var proxyMode: ProxyMode { prefs.scope == .listOnly && !prefs.autoHostlist ? .pac : .socks }
 
     /// The PAC script for the enabled lists and the current port.
     func pacScript() -> String {

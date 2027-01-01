@@ -52,7 +52,7 @@ ZapretMac has `tpws` inside. It runs it on your Mac, sends your apps through it,
 - **One switch** in the window, in the menu bar panel, or from any app with a global shortcut. A small on-screen badge confirms the change.
 - **Three ways to route traffic:**
   - **SOCKS5 proxy** on `127.0.0.1`, without administrator rights. Point a browser at it.
-  - **System proxy:** every app that follows the macOS proxy setting goes through it. With *My list*, a local PAC file sends only the listed sites through `tpws`. The previous proxy setting comes back when ZapretMac stops, quits, or crashes.
+  - **System proxy:** every app that follows the macOS proxy setting goes through it. With *My list*, a local PAC file sends only the listed sites through `tpws`. With *Add blocked sites automatically* on, every site goes through `tpws`, which changes only the listed ones and adds a site after three failed connections within a minute. The previous proxy setting comes back when ZapretMac stops, quits, or crashes.
   - **Transparent mode:** every app's web traffic goes through `tpws` with no proxy settings at all, over IPv4 and IPv6. It uses a small privileged helper and macOS's own packet filter (see [How it works](#how-it-works)).
 - **Share with your network:** phones and other devices on the same Wi-Fi can use the bypass through a SOCKS5 address, with a QR code to scan.
 

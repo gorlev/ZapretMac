@@ -1,5 +1,11 @@
 # Fix log
 
+## Blocked sites were never added automatically with the system proxy
+Symptom: the option was on, a blocked site was reloaded many times, and the automatic list stayed empty.
+Cause: with My list the PAC file sends unlisted sites directly. tpws adds a site only after it sees it fail, and it never saw one.
+Fix: with the option on, the system proxy is the SOCKS proxy (`proxyMode`); tpws leaves unlisted sites unchanged.
+Rule: two options that work alone need a check together. To see tpws learn a site, resolve a name to 192.0.2.1 while Transparent mode is on.
+
 ## A blocked site opened in Transparent mode until My list got its first site
 Symptom: discord.com, added automatically, opened in Transparent mode and later stopped, with the same strategy.
 Cause: Transparent mode ignored the automatic list. An empty hostlist file means every site to tpws, which hid it; one site in My list ended that.

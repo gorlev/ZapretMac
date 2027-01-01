@@ -1291,6 +1291,7 @@ enum SelfTest {
         let pidBefore = model.engine.pid
         model.setAutoHostlist(true)
         await waitRunning()
+        check("with the option on, the system proxy sends every site to tpws, so it can see one fail", model.proxyMode == .socks)
         let arguments = model.command.arguments
         let profiles = StrategyProfiles.split(model.activeStrategy.arguments).count
         check("with the option on, every profile gets the automatic list with threshold and time",
