@@ -17,12 +17,22 @@ public enum HelperInfo {
     public static let appBundleID = "com.gorlev.zapretmac"
     /// Raised when the XPC protocol changes, so the app can tell an old helper.
     /// An installed helper keeps running after an app update, until it is
-    /// installed again or the Mac restarts. 2 added `blockQUIC`.
-    public static let protocolVersion = 2
+    /// installed again or the Mac restarts. 2 added `blockQUIC`,
+    /// 3 the automatic list.
+    public static let protocolVersion = 3
 
     /// Only call `startTransparent(port:arguments:blockQUIC:reply:)` when this
     /// is true: an older helper does not know the method.
     public static func canBlockQUIC(version: Int) -> Bool { version >= 2 }
+
+    /// An older helper refuses `HelperArguments.autoList`.
+    public static func canAddSites(version: Int) -> Bool { version >= 3 }
+
+    /// Where the helper's tpws writes the sites it adds (S-100): in a folder
+    /// people cannot change, so root never writes into their files. The app
+    /// reads it; the helper makes it new at every start.
+    public static func autoListPath(service: String) -> String { "/var/run/\(service).hostlist-auto" }
+
     /// macOS's own pf.conf loads `rdr-anchor "com.apple/*"` and `anchor "com.apple/*"`,
     /// so a sub-anchor there needs no change to /etc/pf.conf.
     public static let anchor = "com.apple/zapretmac"
@@ -85,14 +95,15 @@ public enum HelperArguments {
     /// Flags from tpws.c's option table that change how traffic is split or
     /// which sites a profile applies to. Not here on purpose: --user, --uid,
     /// --daemon, --pidfile, --port, --bind-*, --socks, --enable-pf, --maxfiles,
-    /// --connect-bind-addr, --dry-run, --version, --help, and --hostlist-auto*
-    /// (tpws would write those files as root).
+    /// --connect-bind-addr, --dry-run, --version, --help, --hostlist-auto-debug,
+    /// and --hostlist-auto with a file (tpws would write it as root).
     public static let allowed: [String: Value] = [
         "hostcase": .none, "hostspell": .required, "hostdot": .none, "hostnospace": .none,
         "hostpad": .required, "domcase": .none, "split-http-req": .required, "split-tls": .required,
         "split-pos": .required, "split-any-protocol": .optional, "disorder": .optional,
         "oob": .optional, "oob-data": .required, "methodspace": .none, "methodeol": .none,
         "hosttab": .none, "unixeol": .none, "tlsrec": .required, "tlsrec-pos": .required,
+        "hostlist-auto": .none, "hostlist-auto-fail-threshold": .required, "hostlist-auto-fail-time": .required,
         "hostlist": .path, "hostlist-domains": .required, "hostlist-exclude": .path,
         "hostlist-exclude-domains": .required, "ipset": .path, "ipset-ip": .required,
         "ipset-exclude": .path, "ipset-exclude-ip": .required,
@@ -106,6 +117,21 @@ public enum HelperArguments {
         "remote-rcvbuf": .required, "remote-sndbuf": .required,
         "local-tcp-user-timeout": .required, "remote-tcp-user-timeout": .required,
     ]
+
+    /// Asks for the automatic list without naming a file: the helper fills in its own.
+    public static let autoList = "--hostlist-auto"
+
+    public static func wantsAutoList(_ arguments: [String]) -> Bool { arguments.contains(autoList) }
+
+    /// The arguments tpws gets, with the helper's file for the automatic list.
+    public static func fillingAutoList(in arguments: [String], path: String) -> [String] {
+        arguments.map { $0 == autoList ? "\(autoList)=\(path)" : $0 }
+    }
+
+    /// For a helper that cannot add sites.
+    public static func withoutAutoList(_ arguments: [String]) -> [String] {
+        arguments.filter { !$0.hasPrefix(autoList) }
+    }
 
     /// Folders a list file may be in: the app's data folder for the person
     /// who runs the app, and the /tmp folders of test runs.

@@ -58,7 +58,8 @@ nonisolated struct HelperTPWSRunner: TPWSRunner {
             // it lacks would drop the connection, so ask first.
             guard let version = await caller.version() else { return nil }
             let quic = HelperInfo.canBlockQUIC(version: version) ? blockQUIC : nil
-            return (version, await caller.startTransparent(port: port, arguments: arguments, blockQUIC: quic))
+            let known = HelperInfo.canAddSites(version: version) ? arguments : HelperArguments.withoutAutoList(arguments)
+            return (version, await caller.startTransparent(port: port, arguments: known, blockQUIC: quic))
         }
         guard case .some(.some(let started)) = reply else {
             throw Failure(message: String(localized: "The helper did not answer."))

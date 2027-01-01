@@ -18,8 +18,8 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
         // The system checks every message against this requirement and
         // invalidates the connection when the client does not meet it.
         connection.setCodeSigningRequirement(requirement)
-        let home = Self.home(of: connection.effectiveUserIdentifier)
-        let service = HelperService(connectionID: ObjectIdentifier(connection), home: home)
+        let uid = connection.effectiveUserIdentifier
+        let service = HelperService(connectionID: ObjectIdentifier(connection), home: Self.home(of: uid), uid: uid)
         connection.exportedInterface = NSXPCInterface(with: ZapretHelperProtocol.self)
         connection.exportedObject = service
         let id = ObjectIdentifier(connection)
@@ -45,10 +45,12 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
 final class HelperService: NSObject, ZapretHelperProtocol, Sendable {
     let connectionID: ObjectIdentifier
     let home: String
+    let uid: uid_t
 
-    init(connectionID: ObjectIdentifier, home: String) {
+    init(connectionID: ObjectIdentifier, home: String, uid: uid_t) {
         self.connectionID = connectionID
         self.home = home
+        self.uid = uid
     }
 
     func version(reply: @escaping @Sendable (Int) -> Void) {
@@ -65,7 +67,7 @@ final class HelperService: NSObject, ZapretHelperProtocol, Sendable {
     }
 
     func startTransparent(port: Int, arguments: [String], blockQUIC: Bool, reply: @escaping @Sendable (String?) -> Void) {
-        reply(Transparent.shared.start(port: port, arguments: arguments, blockQUIC: blockQUIC, home: home, owner: connectionID))
+        reply(Transparent.shared.start(port: port, arguments: arguments, blockQUIC: blockQUIC, home: home, uid: uid, owner: connectionID))
     }
 
     func stopTransparent(reply: @escaping @Sendable (String?) -> Void) {
@@ -135,6 +137,18 @@ enum Paths {
         var info = stat()
         guard lstat(path, &info) == 0, info.st_mode & S_IFMT != S_IFLNK else { return false }
         return info.st_uid == 0 && info.st_mode & (S_IWGRP | S_IWOTH) == 0
+    }
+
+    static let autoList = HelperInfo.autoListPath(service: serviceName)
+
+    /// A new, empty file for the automatic list. Only the person who runs the
+    /// app can read it; a link left at the path is removed, never followed.
+    static func makeAutoList(for uid: uid_t) -> Bool {
+        unlink(autoList)
+        let fd = open(autoList, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        return fchown(fd, uid, 0) == 0
     }
 
     /// Survives a helper crash, not a reboot (pf forgets its tokens on reboot too).

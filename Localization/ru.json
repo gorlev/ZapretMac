@@ -108,7 +108,7 @@
   "Move to Never Touch": "Перенести в исключения",
   "Add blocked sites automatically": "Добавлять заблокированные сайты автоматически",
   "Use My List": "Перейти на мой список",
-  "Transparent mode uses these sites but adds no new ones.": "Прозрачный режим использует эти сайты, но не добавляет новые.",
+  "Update the helper in Settings > Advanced to add sites in Transparent mode.": "Чтобы добавлять сайты в прозрачном режиме, обновите помощник в «Настройки» > «Дополнительно».",
   "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Для приложений включите системный прокси или укажите SOCKS5 127.0.0.1:%@ в браузере.",
   "A packet with the site's name leaves this Mac in two pieces, passes the filter unread, and is whole again at the site.": "Пакет с именем сайта уходит с этого Mac двумя частями, проходит фильтр нераспознанным и на сайте снова складывается в одно целое.",
   "tpws adds a site after %lld failed connections within a minute.": {
@@ -565,7 +565,7 @@
   "Saves your settings, strategies, sites, and subscriptions in one file. Transparent mode and sharing on this network are not included.": "Сохраняет настройки, стратегии, сайты и подписки в один файл. Прозрачный режим и общий доступ в этой сети в него не входят.",
   "Block QUIC (HTTP/3)": "Блокировать QUIC (HTTP/3)",
   "The bypass cannot handle QUIC, a newer kind of connection that browsers use. Blocking it makes them use one that the bypass can handle. Other apps that use UDP port 443, such as some VPNs, are blocked too.": "QUIC — новый тип соединений, который используют браузеры, и обход с ним не работает. Если его заблокировать, браузеры перейдут на обычные соединения, с которыми обход справляется. Заблокируются и другие приложения, использующие UDP-порт 443, например некоторые VPN.",
-  "The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or remove the helper and install it again.": "Установлен помощник от старой версии ZapretMac: прозрачный режим может не запуститься, а QUIC не блокируется. Чтобы обновить помощник, перезагрузите Mac или удалите помощник и установите заново.",
+  "The installed helper is from an older version of ZapretMac, so parts of Transparent mode may not work. To update it, restart your Mac, or remove the helper and install it again.": "Установлен помощник от старой версии ZapretMac, поэтому прозрачный режим может работать не полностью. Чтобы обновить помощник, перезагрузите Mac или удалите помощник и установите заново.",
   "Networks": "Сети",
   "Check for updates automatically": "Автоматически проверять обновления",
   "Updates": "Обновления",

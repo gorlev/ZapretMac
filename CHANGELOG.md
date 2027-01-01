@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **A warning when Transparent mode has no effect.** Antivirus and VPN apps can take over web traffic before ZapretMac gets it. ZapretMac now notices, says so, and offers the system proxy instead.
 
+- **Add blocked sites automatically** also works in Transparent mode.
+
 ### Fixed
 
 - **Add blocked sites automatically** works with the system proxy. Before, unlisted sites never went through `tpws`, so it could not notice that they were blocked.

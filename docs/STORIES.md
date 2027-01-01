@@ -248,6 +248,8 @@ Acceptance:
 - [unit] With the option on, the tpws arguments carry `--hostlist-auto=` with the threshold and time in every profile; off, they do not.
 - [self] A local test server that resets connections for one host gets that host into the automatic list after the threshold, and the app shows it.
 - [snap] The Sites page shows the automatic section with its count and the actions.
+- [unit] Transparent mode: the helper accepts the option only without a file and fills in its own, which only root can replace.
+- [self] A site in the helper's file reaches the app's list; a deleted one does not come back.
 Status: done
 
 ### S-101 Find out what kind of block it is

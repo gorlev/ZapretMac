@@ -149,7 +149,7 @@ struct DomainsPage: View {
     }
 
     private var autoNote: String {
-        if !model.autoHostlistAvailable { return String(localized: "Transparent mode uses these sites but adds no new ones.") }
+        if !model.autoHostlistAvailable { return String(localized: "Update the helper in Settings > Advanced to add sites in Transparent mode.") }
         return String(localized: "tpws adds a site after \(TPWSCommand.AutoHostlist.defaultFailThreshold) failed connections within a minute.")
     }
 

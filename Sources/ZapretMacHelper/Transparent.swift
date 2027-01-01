@@ -28,7 +28,7 @@ final class Transparent: @unchecked Sendable {
         }
     }
 
-    func start(port: Int, arguments: [String], blockQUIC: Bool, home: String, owner: ObjectIdentifier) -> String? {
+    func start(port: Int, arguments: [String], blockQUIC: Bool, home: String, uid: uid_t, owner: ObjectIdentifier) -> String? {
         guard (1024...65535).contains(port) else { return "bad port \(port)" }
         if let problem = HelperArguments.problem(in: arguments, allowedFolders: HelperArguments.allowedFolders(home: home)) {
             log.error("refused tpws arguments: \(problem, privacy: .public)")
@@ -42,9 +42,13 @@ final class Transparent: @unchecked Sendable {
         _ = cleanUp(reason: "restart")
 
         return lock.withLock { () -> String? in
+            if HelperArguments.wantsAutoList(arguments), !Paths.makeAutoList(for: uid) {
+                return "could not make the file for automatically added sites"
+            }
             let process = Process()
             process.executableURL = tpws
-            process.arguments = Self.fixedArguments(port: port) + arguments
+            process.arguments = Self.fixedArguments(port: port)
+                + HelperArguments.fillingAutoList(in: arguments, path: Paths.autoList)
             process.standardOutput = FileHandle.nullDevice
             process.standardError = FileHandle.nullDevice
             process.terminationHandler = { [weak self] ended in
@@ -105,6 +109,7 @@ final class Transparent: @unchecked Sendable {
             if saved.pid > 0, Self.executablePath(of: saved.pid) == Paths.tpws.path { kill(saved.pid, SIGTERM) }
         }
         try? FileManager.default.removeItem(at: Paths.state)
+        unlink(Paths.autoList)
         log.info("flushed any leftover anchor at launch")
     }
 
@@ -130,6 +135,7 @@ final class Transparent: @unchecked Sendable {
         }
         port = 0
         owner = nil
+        unlink(Paths.autoList)
         try? FileManager.default.removeItem(at: Paths.state)
     }
 

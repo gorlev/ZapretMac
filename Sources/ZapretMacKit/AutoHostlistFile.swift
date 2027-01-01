@@ -16,6 +16,15 @@ public enum AutoHostlistFile {
         return out
     }
 
+    /// The sites in the helper's file that the app has not taken over yet.
+    /// `taken` remembers them: one the person deletes must not come back from
+    /// the same file. Once the helper starts a new file, a site counts as new again.
+    public static func newSites(inHelperFile text: String, taken: inout Set<String>) -> [String] {
+        let found = sites(in: text)
+        taken.formIntersection(found)
+        return found.filter { taken.insert($0).inserted }
+    }
+
     /// The file without `removed`: what is left, one per line.
     public static func contents(of text: String, removing removed: Set<String>) -> String {
         let kept = sites(in: text).filter { !removed.contains($0) }

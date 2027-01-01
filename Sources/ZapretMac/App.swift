@@ -1,6 +1,7 @@
 import AppKit
 import SwiftData
 import SwiftUI
+import ZapretMacKit
 
 // ZapretMac
 //   ZapretMac                      the app
@@ -268,6 +269,11 @@ enum Store {
     static var ipsetExcludeURL: URL { directory.appending(path: "ipset-exclude.txt") }
     /// S-100: sites tpws added by itself (`--hostlist-auto`), written by tpws.
     static var autoHostlistURL: URL { directory.appending(path: "hostlist-auto.txt") }
+    /// The same in Transparent mode, in the helper's file; the app only reads it.
+    static var helperAutoURL: URL {
+        isOverridden ? directory.appending(path: "helper-auto.txt")
+            : URL(fileURLWithPath: HelperInfo.autoListPath(service: HelperClient.serviceName))
+    }
     static var pidURL: URL { directory.appending(path: "tpws.pid") }
     /// The cleaned domains of one subscribed list, one per line.
     static func subscriptionURL(_ id: UUID) -> URL {

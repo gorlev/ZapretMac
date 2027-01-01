@@ -413,7 +413,7 @@
   "Remove every automatically added site. Undo with Command-Z": "Otomatik eklenen tüm siteleri kaldırır. Komut-Z ile geri alınabilir",
   "Move to My List": "Listeme Taşı",
   "Add blocked sites automatically": "Engellenen siteleri otomatik ekle",
-  "Transparent mode uses these sites but adds no new ones.": "Şeffaf mod bu siteleri kullanır ama yenilerini eklemez.",
+  "Update the helper in Settings > Advanced to add sites in Transparent mode.": "Şeffaf modda site eklemek için yardımcı aracı Ayarlar > Gelişmiş bölümünden güncelleyin.",
   "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Sitelerin açılması için sistem proxy'sini açın ya da tarayıcınıza SOCKS5 127.0.0.1:%@ girin.",
   "A packet with the site's name leaves this Mac in two pieces, passes the filter unread, and is whole again at the site.": "Sitenin adını taşıyan paket bu Mac'ten iki parça halinde çıkar, filtre adı okuyamadan geçer ve siteye vardığında yeniden birleşir.",
   "tpws adds a site after %lld failed connections within a minute.": {
@@ -531,7 +531,7 @@
   "Saves your settings, strategies, sites, and subscriptions in one file. Transparent mode and sharing on this network are not included.": "Ayarlarınızı, stratejilerinizi, sitelerinizi ve aboneliklerinizi tek bir dosyaya kaydeder. Şeffaf mod ve bu ağda paylaşım ayarı dosyaya eklenmez.",
   "Block QUIC (HTTP/3)": "QUIC'i (HTTP/3) engelle",
   "The bypass cannot handle QUIC, a newer kind of connection that browsers use. Blocking it makes them use one that the bypass can handle. Other apps that use UDP port 443, such as some VPNs, are blocked too.": "Engel aşma, tarayıcıların kullandığı daha yeni bir bağlantı türü olan QUIC üzerinde çalışmaz. QUIC engellenince tarayıcılar, engel aşmanın çalıştığı bir bağlantı türüne geçer. UDP 443 portunu kullanan diğer uygulamalar (örneğin bazı VPN'ler) da engellenir.",
-  "The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or remove the helper and install it again.": "Yüklü yardımcı araç ZapretMac'in eski bir sürümünden kalma: Şeffaf mod açılmayabilir ve QUIC engellenmez. Güncellemek için Mac'inizi yeniden başlatın ya da yardımcı aracı kaldırıp yeniden yükleyin.",
+  "The installed helper is from an older version of ZapretMac, so parts of Transparent mode may not work. To update it, restart your Mac, or remove the helper and install it again.": "Yüklü yardımcı araç ZapretMac'in eski bir sürümünden kalma, bu yüzden Şeffaf modun bazı bölümleri çalışmayabilir. Güncellemek için Mac'inizi yeniden başlatın ya da yardımcı aracı kaldırıp yeniden yükleyin.",
   "Networks": "Ağlar",
   "Check for updates automatically": "Güncellemeleri otomatik denetle",
   "Updates": "Güncellemeler",

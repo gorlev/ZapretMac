@@ -28,6 +28,7 @@ final class HelperClient {
 
     /// This copy installs the helper with a password.
     nonisolated static let usesPassword = CodeSignature.running == .adHoc
+    nonisolated static let serviceName = usesPassword ? LocalHelper.label : HelperInfo.machServiceName
     /// What Settings shows; snapshots set it to see both kinds.
     private(set) var showsPassword = HelperClient.usesPassword
 
@@ -51,10 +52,10 @@ final class HelperClient {
         }
     }
 
-    /// The running helper is from an older ZapretMac and cannot block QUIC.
+    /// The running helper is from an older ZapretMac and cannot do everything.
     /// False until it answered.
     var needsUpdate: Bool {
-        state == .ready && helperVersion.map { !HelperInfo.canBlockQUIC(version: $0) } == true
+        state == .ready && helperVersion.map { $0 < HelperInfo.protocolVersion } == true
     }
 
     var stateTitle: String {
@@ -130,7 +131,7 @@ final class HelperClient {
     }
 
     nonisolated static func makeConnection() -> NSXPCConnection {
-        let connection = NSXPCConnection(machServiceName: usesPassword ? LocalHelper.label : HelperInfo.machServiceName, options: .privileged)
+        let connection = NSXPCConnection(machServiceName: serviceName, options: .privileged)
         connection.remoteObjectInterface = NSXPCInterface(with: ZapretHelperProtocol.self)
         return connection
     }

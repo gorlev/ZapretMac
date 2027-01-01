@@ -56,8 +56,9 @@ public struct TPWSCommand: Equatable, Sendable {
             self.failTime = failTime
         }
 
-        var arguments: [String] {
-            ["--hostlist-auto=\(path)", "--hostlist-auto-fail-threshold=\(failThreshold)",
+        /// In Transparent mode the helper names the file.
+        func arguments(mode: Mode) -> [String] {
+            [mode == .transparent ? HelperArguments.autoList : "--hostlist-auto=\(path)", "--hostlist-auto-fail-threshold=\(failThreshold)",
              "--hostlist-auto-fail-time=\(failTime)"]
         }
     }
@@ -65,11 +66,9 @@ public struct TPWSCommand: Equatable, Sendable {
     /// Whether tpws gets `--hostlist-auto`. In tpws the auto file is also an
     /// include list, and tpws only watches sites it leaves alone: with All
     /// sites there is nothing to learn, and the option would narrow the bypass
-    /// to the learned sites. So only with My list, which it extends. Never in
-    /// Transparent mode: tpws runs as root there and would write the file as root
-    /// (the helper refuses the flag).
+    /// to the learned sites. So only with My list, which it extends.
     public var usesAutoHostlist: Bool {
-        autoHostlist != nil && scope == .listOnly && mode == .socks
+        autoHostlist != nil && scope == .listOnly
     }
 
     public init(port: Int, strategy: [String], scope: Scope,
@@ -123,7 +122,7 @@ public struct TPWSCommand: Equatable, Sendable {
             // hostlist profile (hostlists in one profile match if any matches).
             var sites: [String] = []
             if let hostlistPath { sites.append("--hostlist=\(hostlistPath)") }
-            if usesAutoHostlist, let autoHostlist { sites += autoHostlist.arguments }
+            if usesAutoHostlist, let autoHostlist { sites += autoHostlist.arguments(mode: mode) }
             if !sites.isEmpty { includes.append(sites) }
             if let ipsetPath { includes.append(["--ipset=\(ipsetPath)"]) }
         }

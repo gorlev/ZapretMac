@@ -581,7 +581,7 @@ enum SelfTest {
                       transparent.arguments.joined(separator: " "))
                 let validated = runTool(helperBinary, ["--validate"] + transparent.arguments)
                 check("the helper accepts the ipset flags", validated.status == 0, validated.output)
-                let dry = await Engine.dryRun(transparent.arguments)
+                let dry = await Engine.dryRun(HelperArguments.fillingAutoList(in: transparent.arguments, path: Store.helperAutoURL.path))
                 check("tpws accepts the ipset files", dry.ok, dry.output)
                 model.turnOn()
                 await waitRunning()
@@ -1307,8 +1307,8 @@ enum SelfTest {
         // Only the preference: nothing starts through the helper here.
         model.prefs.transparentMode = true
         let transparent = model.command.arguments
-        check("Transparent mode leaves the automatic list out, and the helper accepts the rest",
-              !hasAutoFlag(transparent) && !model.autoHostlistAvailable
+        check("Transparent mode asks for the automatic list without naming a file, and the helper accepts it",
+              HelperArguments.wantsAutoList(transparent) && !transparent.contains { $0.hasPrefix("--hostlist-auto=") }
               && HelperArguments.problem(in: transparent, allowedFolders: folders) == nil, "\(transparent)")
         model.prefs.transparentMode = false
 
@@ -1324,13 +1324,28 @@ enum SelfTest {
         }
         model.reloadAutoSites()
         check("a site tpws appends later shows up", model.autoSites == samples + ["late.auto.example"], "\(model.autoSites)")
-        // Only the preference again: the list files show what the helper's tpws would read.
-        model.prefs.transparentMode = true
-        model.writeLists()
+        // Through a fake helper: the local tpws must never get the option without a file.
+        let fake = FakeHelperClient()
+        HelperClient.shared.useFake(fake, state: .ready)
+        model.setTransparentMode(true)
+        await waitRunning()
+        check("tpws runs in Transparent mode with the helper's file for the automatic list",
+              model.engine.state == .running && fake.isRunning && fake.startedArguments.last.map(HelperArguments.wantsAutoList) == true
+              && FileManager.default.fileExists(atPath: Store.helperAutoURL.path), "\(model.engine.state) \(fake.startedArguments)")
         check("Transparent mode bypasses the sites tpws added too",
               samples.allSatisfy { file(Store.hostlistURL).contains($0 + "\n") }, file(Store.hostlistURL))
-        model.prefs.transparentMode = false
-        model.writeLists()
+        // The helper's tpws adds a site to its own file.
+        try? "helper.auto.example\n".write(to: Store.helperAutoURL, atomically: true, encoding: .utf8)
+        model.reloadAutoSites()
+        check("a site added in Transparent mode reaches the app's list",
+              model.autoSites.contains("helper.auto.example") && file(autoURL).contains("helper.auto.example\n"), "\(model.autoSites)")
+        model.deleteAutoSites(["helper.auto.example"])
+        model.reloadAutoSites()
+        check("a deleted site does not come back from the helper's file", !model.autoSites.contains("helper.auto.example"), "\(model.autoSites)")
+        await waitRunning()
+        model.setTransparentMode(false)
+        await waitRunning()
+        try? FileManager.default.removeItem(at: Store.helperAutoURL)
         check("without Transparent mode the hostlist has only My list again", !file(Store.hostlistURL).contains(".auto.example"))
 
         func inList(_ site: String, excluded: Bool) -> Bool { model.domains(excluded: excluded).contains { $0.domain == site } }

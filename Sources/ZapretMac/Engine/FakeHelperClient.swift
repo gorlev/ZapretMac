@@ -25,10 +25,13 @@ nonisolated final class FakeHelperClient: HelperCalling {
 
     /// Every start fails with this, as when pfctl refuses the rules.
     private let startError: String?
+    /// Stands for the helper's own file with the sites tpws added.
+    private let autoList: String
 
-    init(protocolVersion: Int = HelperInfo.protocolVersion, startError: String? = nil) {
+    @MainActor init(protocolVersion: Int = HelperInfo.protocolVersion, startError: String? = nil) {
         self.protocolVersion = protocolVersion
         self.startError = startError
+        autoList = Store.helperAutoURL.path
     }
 
     /// What every start asked for, oldest first; nil is version 1's start.
@@ -63,7 +66,10 @@ nonisolated final class FakeHelperClient: HelperCalling {
         if let startError { return startError }
         guard TPWSCommand.isValidPort(port) else { return "bad port \(port)" }
         if let problem = HelperArguments.problem(in: arguments, allowedFolders: folders) { return "refused: \(problem)" }
+        if !HelperInfo.canAddSites(version: protocolVersion), HelperArguments.wantsAutoList(arguments) { return "refused: not allowed" }
         stopLocal()
+        if HelperArguments.wantsAutoList(arguments) { try? "".write(toFile: autoList, atomically: true, encoding: .utf8) }
+        let arguments = HelperArguments.fillingAutoList(in: arguments, path: autoList)
         // The helper's arguments, in SOCKS mode as the user instead of root.
         let command = TPWSCommand(port: port, strategy: arguments, scope: .allSites, debug: false)
         let handle: any TPWSHandle

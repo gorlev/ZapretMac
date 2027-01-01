@@ -98,7 +98,7 @@
   "Move to Never Touch": "In „Ausnahmen“ verschieben",
   "Add blocked sites automatically": "Blockierte Websites automatisch hinzufügen",
   "Use My List": "Meine Liste verwenden",
-  "Transparent mode uses these sites but adds no new ones.": "Der Transparente Modus nutzt diese Websites, fügt aber keine neuen hinzu.",
+  "Update the helper in Settings > Advanced to add sites in Transparent mode.": "Aktualisiere das Hilfsprogramm unter Einstellungen > Erweitert, um im Transparenten Modus Websites hinzuzufügen.",
   "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Damit Apps sie nutzen, schalte den Systemproxy ein oder trage SOCKS5 127.0.0.1:%@ im Browser ein.",
   "A packet with the site's name leaves this Mac in two pieces, passes the filter unread, and is whole again at the site.": "Ein Paket mit dem Namen der Website verlässt diesen Mac in zwei Teilen, kommt ungelesen am Filter vorbei und ist bei der Website wieder vollständig.",
   "tpws adds a site after %lld failed connections within a minute.": {
@@ -531,7 +531,7 @@
   "Saves your settings, strategies, sites, and subscriptions in one file. Transparent mode and sharing on this network are not included.": "Sichert deine Einstellungen, Strategien, Websites und Abos in einer Datei. Der Transparente Modus und das Teilen in diesem Netzwerk sind nicht enthalten.",
   "Block QUIC (HTTP/3)": "QUIC (HTTP/3) blockieren",
   "The bypass cannot handle QUIC, a newer kind of connection that browsers use. Blocking it makes them use one that the bypass can handle. Other apps that use UDP port 443, such as some VPNs, are blocked too.": "Die Umgehung kommt mit QUIC nicht zurecht, einer neueren Art von Verbindung, die Browser nutzen. Wird QUIC blockiert, weichen sie auf eine Verbindung aus, mit der die Umgehung arbeiten kann. Andere Apps, die den UDP-Port 443 nutzen, etwa manche VPNs, werden ebenfalls blockiert.",
-  "The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or remove the helper and install it again.": "Das installierte Hilfsprogramm stammt aus einer älteren Version von ZapretMac: Der Transparente Modus startet vielleicht nicht, und QUIC wird nicht blockiert. Um es zu aktualisieren, starte deinen Mac neu oder entferne das Hilfsprogramm und installiere es erneut.",
+  "The installed helper is from an older version of ZapretMac, so parts of Transparent mode may not work. To update it, restart your Mac, or remove the helper and install it again.": "Das installierte Hilfsprogramm stammt aus einer älteren Version von ZapretMac, daher funktioniert der Transparente Modus vielleicht nur teilweise. Um es zu aktualisieren, starte deinen Mac neu oder entferne das Hilfsprogramm und installiere es erneut.",
   "Networks": "Netzwerke",
   "Check for updates automatically": "Automatisch nach Updates suchen",
   "Updates": "Updates",

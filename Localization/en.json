@@ -5,113 +5,113 @@
     "line": "",
     "note": "Shown in macOS's own question whether ZapretMac may use your location."
   },
+  "Add Blocked Sites Automatically": {
+    "en": "Add Blocked Sites Automatically",
+    "where": "Sources/ZapretMac/App.swift:100",
+    "line": "Toggle(\"Add Blocked Sites Automatically\", isOn: Binding("
+  },
   "Clear Automatically Added Sites": {
     "en": "Clear Automatically Added Sites",
-    "where": "Sources/ZapretMac/App.swift:104",
+    "where": "Sources/ZapretMac/App.swift:105",
     "line": "Button(\"Clear Automatically Added Sites\") { model.clearAutoSites() }"
   },
   "Copy tpws Command": {
     "en": "Copy tpws Command",
-    "where": "Sources/ZapretMac/App.swift:111",
+    "where": "Sources/ZapretMac/App.swift:112",
     "line": "Button(\"Copy tpws Command\") {"
   },
   "Welcome to ZapretMac": {
     "en": "Welcome to ZapretMac",
-    "where": "Sources/ZapretMac/App.swift:117",
+    "where": "Sources/ZapretMac/App.swift:118",
     "line": "Button(\"Welcome to ZapretMac\") {"
   },
   "Problem Report…": {
     "en": "Problem Report…",
-    "where": "Sources/ZapretMac/App.swift:123",
+    "where": "Sources/ZapretMac/App.swift:124",
     "line": "Button(\"Problem Report…\") { model.openReport() }"
   },
   "Check for Updates…": {
     "en": "Check for Updates…",
-    "where": "Sources/ZapretMac/App.swift:48",
+    "where": "Sources/ZapretMac/App.swift:49",
     "line": "Button(\"Check for Updates…\") { model.checkForUpdates() }"
   },
   "New Strategy…": {
     "en": "New Strategy…",
-    "where": "Sources/ZapretMac/App.swift:53",
+    "where": "Sources/ZapretMac/App.swift:54",
     "line": "Button(\"New Strategy…\") { model.newStrategy() }"
   },
   "New Strategy from Clipboard": {
     "en": "New Strategy from Clipboard",
-    "where": "Sources/ZapretMac/App.swift:56",
+    "where": "Sources/ZapretMac/App.swift:57",
     "line": "Button(\"New Strategy from Clipboard\") { model.newStrategyFromClipboard() }"
   },
   "Add Sites…": {
     "en": "Add Sites…",
-    "where": "Sources/ZapretMac/App.swift:59",
+    "where": "Sources/ZapretMac/App.swift:60",
     "line": "Button(\"Add Sites…\") { model.requestAddSites() }"
   },
   "Add Subscription…": {
     "en": "Add Subscription…",
-    "where": "Sources/ZapretMac/App.swift:61",
+    "where": "Sources/ZapretMac/App.swift:62",
     "line": "Button(\"Add Subscription…\") { model.requestAddSubscription() }"
   },
   "Update All Subscriptions": {
     "en": "Update All Subscriptions",
-    "where": "Sources/ZapretMac/App.swift:64",
+    "where": "Sources/ZapretMac/App.swift:65",
     "line": "Button(\"Update All Subscriptions\") { model.updateAllSubscriptions() }"
   },
   "Export Backup…": {
     "en": "Export Backup…",
-    "where": "Sources/ZapretMac/App.swift:68",
+    "where": "Sources/ZapretMac/App.swift:69",
     "line": "Button(\"Export Backup…\") { model.exportBackup() }"
   },
   "Import Backup…": {
     "en": "Import Backup…",
-    "where": "Sources/ZapretMac/App.swift:71",
+    "where": "Sources/ZapretMac/App.swift:72",
     "line": "Button(\"Import Backup…\") { model.importBackup() }"
   },
   "Bypass": {
     "en": "Bypass",
-    "where": "Sources/ZapretMac/App.swift:75",
+    "where": "Sources/ZapretMac/App.swift:76",
     "line": "CommandMenu(\"Bypass\") {",
     "note": "Menu bar menu title (top of the screen) for the on/off commands. One short word."
   },
   "Turn Off": {
     "en": "Turn Off",
-    "where": "Sources/ZapretMac/App.swift:76",
+    "where": "Sources/ZapretMac/App.swift:77",
     "line": "Button(model.engine.isOn ? String(localized: \"Turn Off\") : String(localized: \"Turn On\")) { model.toggle() }"
   },
   "Turn On": {
     "en": "Turn On",
-    "where": "Sources/ZapretMac/App.swift:76",
+    "where": "Sources/ZapretMac/App.swift:77",
     "line": "Button(model.engine.isOn ? String(localized: \"Turn Off\") : String(localized: \"Turn On\")) { model.toggle() }"
   },
   "Check Site": {
     "en": "Check Site",
-    "where": "Sources/ZapretMac/App.swift:78",
+    "where": "Sources/ZapretMac/App.swift:79",
     "line": "Button(\"Check Site\") { model.runCheck() }"
   },
   "Find a Strategy…": {
     "en": "Find a Strategy…",
-    "where": "Sources/ZapretMac/App.swift:80",
+    "where": "Sources/ZapretMac/App.swift:81",
     "line": "Button(\"Find a Strategy…\") { model.openFinder() }"
   },
   "Check Strategy Now": {
     "en": "Check Strategy Now",
-    "where": "Sources/ZapretMac/App.swift:83",
+    "where": "Sources/ZapretMac/App.swift:84",
     "line": "Button(\"Check Strategy Now\") {"
   },
   "Use as System Proxy": {
     "en": "Use as System Proxy",
-    "where": "Sources/ZapretMac/App.swift:91",
+    "where": "Sources/ZapretMac/App.swift:92",
     "line": "Toggle(\"Use as System Proxy\", isOn: Binding("
-  },
-  "Add Blocked Sites Automatically": {
-    "en": "Add Blocked Sites Automatically",
-    "where": "Sources/ZapretMac/App.swift:99",
-    "line": "Toggle(\"Add Blocked Sites Automatically\", isOn: Binding("
   },
   "Move %lld Sites to Never Touch": {
     "en": {
       "one": "Move Site to Never Touch",
       "other": "Move Sites to Never Touch"
     },
-    "where": "Sources/ZapretMac/AutoHostlist.swift:54",
+    "where": "Sources/ZapretMac/AutoHostlist.swift:68",
     "line": "? String(localized: \"Move \\(sites.count) Sites to Never Touch\")",
     "note": "Undo menu action name (Edit > Undo <this>). The number is never shown; forms only pick singular/plural."
   },
@@ -120,7 +120,7 @@
       "one": "Move Site to My List",
       "other": "Move Sites to My List"
     },
-    "where": "Sources/ZapretMac/AutoHostlist.swift:55",
+    "where": "Sources/ZapretMac/AutoHostlist.swift:69",
     "line": ": String(localized: \"Move \\(sites.count) Sites to My List\"))",
     "note": "Undo menu action name (Edit > Undo <this>) after moving automatically added sites. The number is never shown; forms only pick singular/plural."
   },
@@ -129,7 +129,7 @@
       "one": "Delete Site",
       "other": "Delete Sites"
     },
-    "where": "Sources/ZapretMac/AutoHostlist.swift:61",
+    "where": "Sources/ZapretMac/AutoHostlist.swift:75",
     "line": "context.undoManager?.setActionName(String(localized: \"Delete \\(sites.count) Sites\"))",
     "note": "Undo menu action name: Edit menu shows 'Undo <this>'. The number is never shown; forms only pick singular/plural."
   },
@@ -290,48 +290,48 @@
   },
   "The helper is installed but does not answer.": {
     "en": "The helper is installed but does not answer.",
-    "where": "Sources/ZapretMac/Engine/HelperClient.swift:119",
+    "where": "Sources/ZapretMac/Engine/HelperClient.swift:120",
     "line": "if helperVersion == nil { message = String(localized: \"The helper is installed but does not answer.\") }"
   },
   "The helper did not answer.": {
     "en": "The helper did not answer.",
-    "where": "Sources/ZapretMac/Engine/HelperClient.swift:228",
+    "where": "Sources/ZapretMac/Engine/HelperClient.swift:229",
     "line": "return reply ?? String(localized: \"The helper did not answer.\")"
   },
   "Needs an update": {
     "en": "Needs an update",
-    "where": "Sources/ZapretMac/Engine/HelperClient.swift:61",
+    "where": "Sources/ZapretMac/Engine/HelperClient.swift:62",
     "line": "if needsUpdate { return String(localized: \"Needs an update\") }"
   },
   "Not installed": {
     "en": "Not installed",
-    "where": "Sources/ZapretMac/Engine/HelperClient.swift:64",
+    "where": "Sources/ZapretMac/Engine/HelperClient.swift:65",
     "line": "case .notInstalled, .notFound: String(localized: \"Not installed\")"
   },
   "Needs approval in Login Items": {
     "en": "Needs approval in Login Items",
-    "where": "Sources/ZapretMac/Engine/HelperClient.swift:65",
+    "where": "Sources/ZapretMac/Engine/HelperClient.swift:66",
     "line": "case .needsApproval: String(localized: \"Needs approval in Login Items\")"
   },
   "Ready": {
     "en": "Ready",
-    "where": "Sources/ZapretMac/Engine/HelperClient.swift:66",
+    "where": "Sources/ZapretMac/Engine/HelperClient.swift:67",
     "line": "case .ready: String(localized: \"Ready\")",
     "note": "State of the helper: installed and answering."
   },
   "The installed helper is from an older version. Update it in Settings > Advanced. (%@)": {
     "en": "The installed helper is from an older version. Update it in Settings > Advanced. (%@)",
-    "where": "Sources/ZapretMac/Engine/HelperTPWSRunner.swift:69",
+    "where": "Sources/ZapretMac/Engine/HelperTPWSRunner.swift:70",
     "line": "throw Failure(message: String(localized: \"The installed helper is from an older version. Update it in Settings > Advanced. (\\(message))\"))"
   },
   "Transparent mode: tpws runs as root in ZapretMac's helper, so its output is not shown here.": {
     "en": "Transparent mode: tpws runs as root in ZapretMac's helper, so its output is not shown here.",
-    "where": "Sources/ZapretMac/Engine/HelperTPWSRunner.swift:72",
+    "where": "Sources/ZapretMac/Engine/HelperTPWSRunner.swift:73",
     "line": "output?([String(localized: \"Transparent mode: tpws runs as root in ZapretMac's helper, so its output is not shown here.\")])"
   },
   "QUIC is not blocked: the installed helper is from an older version. Update it in Settings > Advanced.": {
     "en": "QUIC is not blocked: the installed helper is from an older version. Update it in Settings > Advanced.",
-    "where": "Sources/ZapretMac/Engine/HelperTPWSRunner.swift:74",
+    "where": "Sources/ZapretMac/Engine/HelperTPWSRunner.swift:75",
     "line": "output?([String(localized: \"QUIC is not blocked: the installed helper is from an older version. Update it in Settings > Advanced.\")])"
   },
   "This copy of ZapretMac was changed or is damaged. Download it again.": {
@@ -495,7 +495,7 @@
   },
   "ZapretMac stopped": {
     "en": "ZapretMac stopped",
-    "where": "Sources/ZapretMac/Models.swift:169",
+    "where": "Sources/ZapretMac/Models.swift:171",
     "line": "if !Store.isOverridden { Notifier.post(title: String(localized: \"ZapretMac stopped\"), body: reason) }"
   },
   "Add %lld Sites": {
@@ -503,28 +503,28 @@
       "one": "Add Site",
       "other": "Add Sites"
     },
-    "where": "Sources/ZapretMac/Models.swift:301",
+    "where": "Sources/ZapretMac/Models.swift:303",
     "line": "undoName(String(localized: \"Add \\(added) Sites\"))",
     "note": "Undo menu action name: Edit menu shows 'Undo <this>'. The number is never shown; forms only pick singular/plural."
   },
   "Web traffic does not reach ZapretMac. An antivirus or VPN app may be taking it over. Use the system proxy instead.": {
     "en": "Web traffic does not reach ZapretMac. An antivirus or VPN app may be taking it over. Use the system proxy instead.",
-    "where": "Sources/ZapretMac/Models.swift:459",
+    "where": "Sources/ZapretMac/Models.swift:461",
     "line": "String(localized: \"Web traffic does not reach ZapretMac. An antivirus or VPN app may be taking it over. Use the system proxy instead.\")"
   },
   "Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the SOCKS proxy again.": {
     "en": "Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the SOCKS proxy again.",
-    "where": "Sources/ZapretMac/Models.swift:510",
+    "where": "Sources/ZapretMac/Models.swift:512",
     "line": "? String(localized: \"Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the "
   },
   "Transparent mode is off because the helper is no longer installed. ZapretMac uses the SOCKS proxy again.": {
     "en": "Transparent mode is off because the helper is no longer installed. ZapretMac uses the SOCKS proxy again.",
-    "where": "Sources/ZapretMac/Models.swift:511",
+    "where": "Sources/ZapretMac/Models.swift:513",
     "line": ": String(localized: \"Transparent mode is off because the helper is no longer installed. ZapretMac uses the SOCKS proxy again.\")"
   },
   "%@ strategy": {
     "en": "%@ strategy",
-    "where": "Sources/ZapretMac/Models.swift:746",
+    "where": "Sources/ZapretMac/Models.swift:749",
     "line": "let name = trial.name.isEmpty ? String(localized: \"\\(finder.site) strategy\") : trial.name",
     "note": "Suggested name for a strategy saved from a scan; %@ is a site, e.g. discord.com."
   },
@@ -674,10 +674,10 @@
     "where": "Sources/ZapretMac/Pages/DomainsPage.swift:137",
     "line": "Toggle(\"Add blocked sites automatically\", isOn: Binding(get: { model.prefs.autoHostlist },"
   },
-  "Transparent mode uses these sites but adds no new ones.": {
-    "en": "Transparent mode uses these sites but adds no new ones.",
+  "Update the helper in Settings > Advanced to add sites in Transparent mode.": {
+    "en": "Update the helper in Settings > Advanced to add sites in Transparent mode.",
     "where": "Sources/ZapretMac/Pages/DomainsPage.swift:152",
-    "line": "if !model.autoHostlistAvailable { return String(localized: \"Transparent mode uses these sites but adds no new ones.\") }"
+    "line": "if !model.autoHostlistAvailable { return String(localized: \"Update the helper in Settings > Advanced to add sites in Transparent mode.\") }"
   },
   "tpws adds a site after %lld failed connections within a minute.": {
     "en": {
@@ -1815,12 +1815,12 @@
   },
   "Site not found": {
     "en": "Site not found",
-    "where": "Sources/ZapretMac/SelfTest.swift:1605",
+    "where": "Sources/ZapretMac/SelfTest.swift:1620",
     "line": "check(\"macOS does not refuse an http address\", missing == .failed(String(localized: \"Site not found\")), \"\\(missing)\")"
   },
   "Sent to another site: %@": {
     "en": "Sent to another site: %@",
-    "where": "Sources/ZapretMac/SelfTest.swift:1613",
+    "where": "Sources/ZapretMac/SelfTest.swift:1628",
     "line": "away == .failed(String(localized: \"Sent to another site: \\(\"localhost\")\")), \"\\(away)\")"
   },
   "Global shortcut": {
@@ -2016,10 +2016,10 @@
     "where": "Sources/ZapretMac/SettingsView.swift:292",
     "line": "Text(\"The bypass cannot handle QUIC, a newer kind of connection that browsers use. Blocking it makes them use one that the bypass can handle. Other apps that us"
   },
-  "The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or remove the helper and install it again.": {
-    "en": "The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or remove the helper and install it again.",
+  "The installed helper is from an older version of ZapretMac, so parts of Transparent mode may not work. To update it, restart your Mac, or remove the helper and install it again.": {
+    "en": "The installed helper is from an older version of ZapretMac, so parts of Transparent mode may not work. To update it, restart your Mac, or remove the helper and install it again.",
     "where": "Sources/ZapretMac/SettingsView.swift:299",
-    "line": "Text(\"The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or re"
+    "line": "Text(\"The installed helper is from an older version of ZapretMac, so parts of Transparent mode may not work. To update it, restart your Mac, or remove the helpe"
   },
   "Install the helper to use Transparent mode.": {
     "en": "Install the helper to use Transparent mode.",

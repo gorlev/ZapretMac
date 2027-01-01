@@ -296,7 +296,7 @@ struct AdvancedSettings: View {
                         .foregroundStyle(.primary)
                 }
                 if helper.needsUpdate {
-                    Text("The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or remove the helper and install it again.")
+                    Text("The installed helper is from an older version of ZapretMac, so parts of Transparent mode may not work. To update it, restart your Mac, or remove the helper and install it again.")
                         .foregroundStyle(.primary)
                 }
                 if helper.state != .ready, !helper.isRegistered {

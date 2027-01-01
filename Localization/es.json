@@ -413,7 +413,7 @@
   "Remove every automatically added site. Undo with Command-Z": "Quita todos los sitios añadidos automáticamente. Puedes deshacerlo con Comando + Z",
   "Move to My List": "Mover a Mi lista",
   "Add blocked sites automatically": "Añadir sitios bloqueados automáticamente",
-  "Transparent mode uses these sites but adds no new ones.": "El modo transparente usa estos sitios, pero no añade otros nuevos.",
+  "Update the helper in Settings > Advanced to add sites in Transparent mode.": "Actualiza la herramienta auxiliar en Ajustes > Avanzado para añadir sitios en modo transparente.",
   "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:%@.": "Para que las apps lo usen, activa el proxy del sistema o pon SOCKS5 127.0.0.1:%@ en el navegador.",
   "A packet with the site's name leaves this Mac in two pieces, passes the filter unread, and is whole again at the site.": "Un paquete con el nombre del sitio sale de este Mac en dos fragmentos, cruza el filtro sin que este pueda leerlo y vuelve a estar completo al llegar al sitio.",
   "tpws adds a site after %lld failed connections within a minute.": {
@@ -531,7 +531,7 @@
   "Saves your settings, strategies, sites, and subscriptions in one file. Transparent mode and sharing on this network are not included.": "Guarda tus ajustes, estrategias, sitios y suscripciones en un solo archivo. No incluye el modo transparente ni la opción de compartir en esta red.",
   "Block QUIC (HTTP/3)": "Bloquear QUIC (HTTP/3)",
   "The bypass cannot handle QUIC, a newer kind of connection that browsers use. Blocking it makes them use one that the bypass can handle. Other apps that use UDP port 443, such as some VPNs, are blocked too.": "El desbloqueo no puede actuar sobre QUIC, un tipo de conexión más reciente que usan los navegadores. Al bloquearlo, pasan a usar otro con el que sí puede. También se bloquean otras apps que usan el puerto UDP 443, como algunas VPN.",
-  "The installed helper is from an older version of ZapretMac: Transparent mode may not start, and QUIC is not blocked. To update it, restart your Mac, or remove the helper and install it again.": "La herramienta auxiliar instalada es de una versión anterior de ZapretMac: puede que el modo transparente no se inicie, y QUIC no se bloquea. Para actualizarla, reinicia el Mac o elimina la herramienta auxiliar e instálala de nuevo.",
+  "The installed helper is from an older version of ZapretMac, so parts of Transparent mode may not work. To update it, restart your Mac, or remove the helper and install it again.": "La herramienta auxiliar instalada es de una versión anterior de ZapretMac, así que puede que partes del modo transparente no funcionen. Para actualizarla, reinicia el Mac o elimina la herramienta auxiliar e instálala de nuevo.",
   "Networks": "Redes",
   "Check for updates automatically": "Buscar actualizaciones automáticamente",
   "Updates": "Actualizaciones",

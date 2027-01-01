@@ -70,7 +70,7 @@ struct AutoHostlistTests {
         #expect(arguments.contains("--hostlist-auto-fail-time=120"))
     }
 
-    @Test func transparentModeNeverHasAutoFlagsAndPassesTheHelper() {
+    @Test func transparentModeNamesNoFileAndPassesTheHelper() {
         let folders = HelperArguments.allowedFolders(home: "/Users/me")
         var strategies = Preset.all.map(\.options.arguments)
         strategies.append(Self.joined)
@@ -80,17 +80,40 @@ struct AutoHostlistTests {
                     var transparent = command(strategy, scope: scope, mode: .transparent)
                     transparent.debug = debug
                     let arguments = transparent.arguments
-                    #expect(!transparent.usesAutoHostlist)
-                    #expect(!arguments.contains { $0.hasPrefix("--hostlist-auto") }, "\(arguments)")
+                    #expect(transparent.usesAutoHostlist == (scope == .listOnly))
+                    #expect(HelperArguments.wantsAutoList(arguments) == (scope == .listOnly), "\(arguments)")
+                    #expect(!arguments.contains { $0.hasPrefix("--hostlist-auto=") }, "\(arguments)")
                     #expect(HelperArguments.problem(in: arguments, allowedFolders: folders) == nil, "\(arguments)")
                 }
             }
         }
     }
 
-    @Test func theHelperStillRefusesAutoFlags() {
+    @Test func theHelperRefusesAFileForTheAutomaticList() {
         let folders = HelperArguments.allowedFolders(home: "/Users/me")
-        #expect(HelperArguments.problem(in: [Self.autoFlags[0]], allowedFolders: folders) != nil)
+        for flag in [Self.autoFlags[0], "--hostlist-auto=", "--hostlist-auto=/etc/hosts", "--hostlist-auto-debug=/tmp/x"] {
+            #expect(HelperArguments.problem(in: [flag], allowedFolders: folders) != nil, "\(flag)")
+        }
+    }
+
+    @Test func theHelperFillsInItsOwnFile() {
+        let sent = ["--hostlist=/d/hostlist.txt", "--hostlist-auto", "--hostlist-auto-fail-threshold=3", "--new", "--hostlist-auto"]
+        let path = HelperInfo.autoListPath(service: "com.example.helper")
+        #expect(HelperArguments.fillingAutoList(in: sent, path: path)
+            == ["--hostlist=/d/hostlist.txt", "--hostlist-auto=\(path)", "--hostlist-auto-fail-threshold=3", "--new", "--hostlist-auto=\(path)"])
+        #expect(path.hasPrefix("/var/run/"))
+        #expect(HelperArguments.withoutAutoList(sent) == ["--hostlist=/d/hostlist.txt", "--new"])
+        #expect(!HelperInfo.canAddSites(version: 2) && HelperInfo.canAddSites(version: HelperInfo.protocolVersion))
+    }
+
+    @Test func aDeletedSiteDoesNotComeBackFromTheSameHelperFile() {
+        var taken: Set<String> = []
+        #expect(AutoHostlistFile.newSites(inHelperFile: "a.example\n", taken: &taken) == ["a.example"])
+        #expect(AutoHostlistFile.newSites(inHelperFile: "a.example\nB.example\n", taken: &taken) == ["b.example"])
+        #expect(AutoHostlistFile.newSites(inHelperFile: "a.example\nb.example\n", taken: &taken).isEmpty)
+        // A new start of the helper: the file is empty, then the site fails again.
+        #expect(AutoHostlistFile.newSites(inHelperFile: "", taken: &taken).isEmpty)
+        #expect(AutoHostlistFile.newSites(inHelperFile: "a.example\n", taken: &taken) == ["a.example"])
     }
 
     @Test func readsTheFileTpwsWrites() {

@@ -146,6 +146,8 @@ final class AppModel {
     var updatingSubscriptions = Set<UUID>()
     /// S-100: the sites tpws added to `Store.autoHostlistURL`, as last read.
     var autoSites: [String] = []
+    /// What the app already copied from the helper's file, see `AutoHostlistFile.newSites`.
+    @ObservationIgnored var takenHelperSites: Set<String> = []
     /// Checks once an hour whether a subscription is a day old.
     @ObservationIgnored var subscriptionTimer: Timer?
     /// The Problem Report sheet.
@@ -525,6 +527,7 @@ final class AppModel {
                 if prefs.transparentMode {
                     helper.refresh()
                     checkHelper()
+                    reloadAutoSites()
                     if engine.state == .running, helper.helperVersion == nil { await helper.checkVersion() }
                 }
                 await checkTransparentTraffic()
