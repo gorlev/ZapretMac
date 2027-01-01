@@ -1,0 +1,14 @@
+# Changes to zapret's sources
+
+The files here are zapret at the commit in `COMMIT`, plus the change below. Bring it along when you update them.
+The places are marked `ZapretMac:` in the code. `tools/tpws-test.py` tests it.
+
+## Retry with desync (`tpws_conn.c`, `tpws_conn.h`, `tamper.c`, `tamper.h`)
+
+With `--hostlist-auto`, tpws counts a failure only when the server resets the connection or the client gives up,
+and adds a site after three. On Linux, nfqws sees retransmitted packets and notices sooner. A proxy does not see packets.
+
+So tpws keeps the first TLS request of a site that is in no list. If the server resets or closes the connection,
+or sends nothing for one second (up to three on slow connections), tpws connects again and sends
+the same request with desync. The client only waits a little longer. If a TLS handshake comes back, the site is blocked and goes
+into the automatic list at once. If not, the failure counts as before. Excluded sites and plain HTTP are not retried.

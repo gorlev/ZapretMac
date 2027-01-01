@@ -546,6 +546,33 @@ static void auto_hostlist_reset_fail_counter(struct desync_profile *dp, const ch
 	}
 }
 
+static void auto_hostlist_add(struct desync_profile *dp, const char *hostname, bool bNoSubdom, const char *client_ip_port, t_l7proto l7proto)
+{
+	VPRINT("auto hostlist (profile %d) : rechecking %s to avoid duplicates\n", dp->n, hostname);
+	bool bExcluded=false;
+	if (!HostlistCheck(dp, hostname, bNoSubdom, &bExcluded, false) && !bExcluded)
+	{
+		VPRINT("auto hostlist (profile %d) : adding %s to %s\n", dp->n, hostname, dp->hostlist_auto->filename);
+		HOSTLIST_DEBUGLOG_APPEND("%s : profile %d : client %s : proto %s : adding to %s", hostname, dp->n, client_ip_port, l7proto_str(l7proto), dp->hostlist_auto->filename);
+		if (!HostlistPoolAddStr(&dp->hostlist_auto->hostlist, hostname, 0))
+		{
+			DLOG_ERR("StrPoolAddStr out of memory\n");
+			return;
+		}
+		if (!append_to_list_file(dp->hostlist_auto->filename, hostname))
+		{
+			DLOG_PERROR("write to auto hostlist:");
+			return;
+		}
+		if (!file_mod_signature(dp->hostlist_auto->filename, &dp->hostlist_auto->mod_sig))
+			DLOG_PERROR("file_mod_signature");
+	}
+	else
+	{
+		VPRINT("auto hostlist (profile %d) : NOT adding %s\n", dp->n, hostname);
+		HOSTLIST_DEBUGLOG_APPEND("%s : profile %d : client %s : proto %s : NOT adding, duplicate detected", hostname, dp->n, client_ip_port, l7proto_str(l7proto));
+	}
+}
 static void auto_hostlist_failed(struct desync_profile *dp, const char *hostname, bool bNoSubdom, const char *client_ip_port, t_l7proto l7proto)
 {
 	hostfail_pool *fail_counter;
@@ -568,30 +595,7 @@ static void auto_hostlist_failed(struct desync_profile *dp, const char *hostname
 		VPRINT("auto hostlist (profile %d) : fail threshold reached. adding %s to auto hostlist\n", dp->n , hostname);
 		HostFailPoolDel(&dp->hostlist_auto_fail_counters, fail_counter);
 		
-		VPRINT("auto hostlist (profile %d) : rechecking %s to avoid duplicates\n", dp->n, hostname);
-		bool bExcluded=false;
-		if (!HostlistCheck(dp, hostname, bNoSubdom, &bExcluded, false) && !bExcluded)
-		{
-			VPRINT("auto hostlist (profile %d) : adding %s to %s\n", dp->n, hostname, dp->hostlist_auto->filename);
-			HOSTLIST_DEBUGLOG_APPEND("%s : profile %d : client %s : proto %s : adding to %s", hostname, dp->n, client_ip_port, l7proto_str(l7proto), dp->hostlist_auto->filename);
-			if (!HostlistPoolAddStr(&dp->hostlist_auto->hostlist, hostname, 0))
-			{
-				DLOG_ERR("StrPoolAddStr out of memory\n");
-				return;
-			}
-			if (!append_to_list_file(dp->hostlist_auto->filename, hostname))
-			{
-				DLOG_PERROR("write to auto hostlist:");
-				return;
-			}
-			if (!file_mod_signature(dp->hostlist_auto->filename, &dp->hostlist_auto->mod_sig))
-				DLOG_PERROR("file_mod_signature");
-		}
-		else
-		{
-			VPRINT("auto hostlist (profile %d) : NOT adding %s\n", dp->n, hostname);
-			HOSTLIST_DEBUGLOG_APPEND("%s : profile %d : client %s : proto %s : NOT adding, duplicate detected", hostname, dp->n, client_ip_port, l7proto_str(l7proto));
-		}
+		auto_hostlist_add(dp, hostname, bNoSubdom, client_ip_port, l7proto);
 	}
 }
 
@@ -610,6 +614,14 @@ void tamper_in(t_ctrack *ctrack, const struct sockaddr *client, uint8_t *segment
 	if (ctrack->dp && ctrack->b_ah_check)
 	{
 		HostFailPoolPurgeRateLimited(&ctrack->dp->hostlist_auto_fail_counters);
+
+		// ZapretMac: no reply without desync, a TLS handshake with it. The site is blocked, no need to count failures.
+		if (ctrack->b_retry && ctrack->hostname && *size && segment[0]==0x16)
+		{
+			VPRINT("auto hostlist (profile %d) : %s answers only with desync\n", ctrack->dp->n, ctrack->hostname);
+			auto_hostlist_add(ctrack->dp, ctrack->hostname, ctrack->hostname_is_ip, client_ip_port, ctrack->l7proto);
+		}
+		ctrack->b_retry = false;
 
 		if (ctrack->l7proto==HTTP && ctrack->hostname)
 		{

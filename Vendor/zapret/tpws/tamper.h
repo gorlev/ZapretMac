@@ -15,6 +15,7 @@ typedef struct
 	t_l7proto l7proto;
 	bool bTamperInCutoff;
 	bool b_host_checked,b_host_matches,b_ah_check;
+	bool b_retry;				// ZapretMac: the request was sent again with desync, no reply yet
 	bool hostname_discovered;
 	bool hostname_is_ip;
 	char *hostname;

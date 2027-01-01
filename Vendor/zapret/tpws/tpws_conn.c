@@ -247,6 +247,52 @@ static ssize_t send_buffers_send(send_buffer_t *sb_array, int count, int fd, siz
 	return twr;
 }
 
+// ZapretMac: retry with desync
+// A site that is not in the lists gets its TLS ClientHello unchanged. If the server resets the connection
+// or stays silent, the same request goes out again over a new connection, this time with desync.
+// The client sees only a slower reply. If the second try is answered the site goes to the auto hostlist.
+static int retry_pending = 0;
+
+static uint64_t now_ms(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (uint64_t)ts.tv_sec*1000 + ts.tv_nsec/1000000;
+}
+static void retry_forget(tproxy_conn_t *conn)
+{
+	if (conn->retry_data)
+	{
+		free(conn->retry_data);
+		conn->retry_data = NULL;
+		conn->retry_len = 0;
+		conn->retry_at = 0;
+		retry_pending--;
+	}
+}
+// conn = local leg. data was sent to the remote leg as is
+static void retry_remember(tproxy_conn_t *conn, const uint8_t *data, size_t len, bool bFirst)
+{
+	if (bFirst ? (!conn->track.b_ah_check || conn->track.b_host_matches || conn->track.l7proto!=TLS || !conn->track.hostname) : !conn->retry_data)
+		return;
+	uint8_t *p = len<=(RETRY_MAX_LEN-conn->retry_len) ? realloc(conn->retry_data, conn->retry_len+len) : NULL;
+	if (!p)
+	{
+		// cannot repeat the whole request
+		retry_forget(conn);
+		return;
+	}
+	if (!conn->retry_data) retry_pending++;
+	conn->retry_data = p;
+	memcpy(p+conn->retry_len, data, len);
+	conn->retry_len += len;
+
+	uint64_t wait = conn->partner->connect_time*RETRY_RTT;
+	if (wait<RETRY_WAIT_MIN) wait=RETRY_WAIT_MIN;
+	if (wait>RETRY_WAIT_MAX) wait=RETRY_WAIT_MAX;
+	conn->retry_at = now_ms()+wait;
+}
+
 static bool conn_in_tcp_mode(tproxy_conn_t *conn)
 {
 	return !(conn->conn_type==CONN_TYPE_SOCKS && conn->socks_state!=S_TCP);
@@ -518,6 +564,7 @@ static bool connect_remote_conn(tproxy_conn_t *conn)
 		}
 	}
 
+	conn->partner->connect_start = now_ms();
 	return (conn->partner->fd = connect_remote((struct sockaddr *)&conn->dest, mss))>=0;
 }
 
@@ -532,6 +579,7 @@ static void free_conn(tproxy_conn_t *conn)
 		close(conn->splice_pipe[1]);
 	}
 	conn_free_buffers(conn);
+	retry_forget(conn);
 	if (conn->partner) conn->partner->partner=NULL;
 	free(conn->track.hostname);
 	if (conn->socks_ri) conn->socks_ri->ptr = NULL; // detach conn
@@ -760,6 +808,7 @@ static bool check_connection_attempt(tproxy_conn_t *conn, int efd)
 			return false;
 		}
 		conn->state = CONN_AVAILABLE;
+		conn->connect_time = now_ms() - conn->connect_start;
 	}
 	proxy_remote_conn_ack(conn,get_so_error(conn->fd));
 	return !errn;
@@ -1126,6 +1175,7 @@ static void tamper(tproxy_conn_t *conn, uint8_t *segment, size_t segment_buffer_
 	{
 		if (conn->remote)
 		{
+			if (conn_partner_alive(conn)) retry_forget(conn->partner); // the server replied
 			if (conn_partner_alive(conn) && !conn->partner->track.bTamperInCutoff)
 				tamper_in(&conn->partner->track,(struct sockaddr*)&conn->partner->client,segment,segment_buffer_size,segment_size);
 		}
@@ -1173,6 +1223,79 @@ static void report_segfail(void)
 
 #define RD_BLOCK_SIZE 65536
 #define MAX_WASTE (1024*1024)
+
+// tamper a block received from conn and send it to the partner. size can change
+static ssize_t send_segment(tproxy_conn_t *conn, uint8_t *buf, size_t buf_size, size_t *size)
+{
+	ssize_t rd=*size, wr=0;
+	size_t bs=*size;
+	size_t multisplit_pos[MAX_SPLITS];
+	int multisplit_count;
+
+	uint8_t split_flags;
+
+	// tamper needs to know stream position of the block start
+	tamper(conn, buf, buf_size, &bs, multisplit_pos, &multisplit_count, &split_flags);
+	// increase after tamper
+	conn->tnrd++;
+	conn->trd+=rd;
+
+	if (multisplit_count)
+	{
+		ssize_t from,to,len;
+		int i;
+		bool bApplyDisorder, bApplyOOB;
+		for (i=0,from=0;i<=multisplit_count;i++)
+		{
+			to = i==multisplit_count ? bs : multisplit_pos[i];
+
+			bApplyDisorder = !(i & 1) && i<multisplit_count && (split_flags & SPLIT_FLAG_DISORDER);
+			bApplyOOB = i==0 && (split_flags & SPLIT_FLAG_OOB);
+			len = to-from;
+#ifdef __linux__
+			if (params.fix_seg_avail)
+			{
+				if (params.fix_seg)
+				{
+					unsigned int wasted;
+					bool bWaitOK = socket_wait_notsent(conn->partner->fd, params.fix_seg, &wasted);
+					if (wasted)
+						VPRINT("WARNING ! wasted %u ms to fix segmenation\n", wasted);
+					if (!bWaitOK)
+						report_segfail();
+				}
+				else
+				{
+					if (socket_has_notsent(conn->partner->fd))
+						report_segfail();
+				}
+			}
+#endif
+			VPRINT("Sending multisplit part %d %zd-%zd (len %zd)%s%s : ", i+1, from, to, len, bApplyDisorder ? " with disorder" : "", bApplyOOB ? " with OOB" : "");
+			packet_debug(buf+from,len);
+			wr = send_oob(conn->partner->fd, buf+from, len, bApplyDisorder, bApplyOOB, conn->track.dp ? conn->track.dp->oob_byte : 0);
+			if (wr<0) break;
+			conn->partner->twr += wr;
+			if (wr<len)
+			{
+				from+=wr;
+				VPRINT("Cannot send part %d immediately. only %zd bytes were sent (%zd left in segment). cancelling split.\n", i+1, wr, bs-from);
+				wr = send_or_buffer(conn->partner->wr_buf, conn->partner->fd, buf+from, bs-from, 0, 0);
+				if (wr>0) conn->partner->twr += wr;
+				break;
+			}
+			from = to;
+		}
+	}
+	else
+	{
+		wr = send_or_buffer(conn->partner->wr_buf, conn->partner->fd, buf, bs, 0, 0);
+		DBGPRINT("send_or_buffer(3) fd=%d wr=%zd err=%d\n",conn->partner->fd,wr,errno);
+		if (wr>0) conn->partner->twr += wr;
+	}
+	*size = bs;
+	return wr;
+}
 
 static bool handle_epoll(tproxy_conn_t *conn, struct tailhead *conn_list, uint32_t evt)
 {
@@ -1260,72 +1383,10 @@ static bool handle_epoll(tproxy_conn_t *conn, struct tailhead *conn_list, uint32
 			if (rd<0 && errno==EAGAIN) rd=0;
 			if (rd>0)
 			{
-				size_t multisplit_pos[MAX_SPLITS];
-				int multisplit_count;
-
-				uint8_t split_flags;
-
+				bool bFirst = !conn->remote && !conn->trd;
 				bs = rd;
-
-				// tamper needs to know stream position of the block start
-				tamper(conn, buf, sizeof(buf), &bs, multisplit_pos, &multisplit_count, &split_flags);
-				// increase after tamper
-				conn->tnrd++;
-				conn->trd+=rd;
-
-				if (multisplit_count)
-				{
-					ssize_t from,to,len;
-					int i;
-					bool bApplyDisorder, bApplyOOB;
-					for (i=0,from=0;i<=multisplit_count;i++)
-					{
-						to = i==multisplit_count ? bs : multisplit_pos[i];
-
-						bApplyDisorder = !(i & 1) && i<multisplit_count && (split_flags & SPLIT_FLAG_DISORDER);
-						bApplyOOB = i==0 && (split_flags & SPLIT_FLAG_OOB);
-						len = to-from;
-#ifdef __linux__
-						if (params.fix_seg_avail)
-						{
-							if (params.fix_seg)
-							{
-								unsigned int wasted;
-								bool bWaitOK = socket_wait_notsent(conn->partner->fd, params.fix_seg, &wasted);
-								if (wasted)
-									VPRINT("WARNING ! wasted %u ms to fix segmenation\n", wasted);
-								if (!bWaitOK)
-									report_segfail();
-							}
-							else
-							{
-								if (socket_has_notsent(conn->partner->fd))
-									report_segfail();
-							}
-						}
-#endif
-						VPRINT("Sending multisplit part %d %zd-%zd (len %zd)%s%s : ", i+1, from, to, len, bApplyDisorder ? " with disorder" : "", bApplyOOB ? " with OOB" : "");
-						packet_debug(buf+from,len);
-						wr = send_oob(conn->partner->fd, buf+from, len, bApplyDisorder, bApplyOOB, conn->track.dp ? conn->track.dp->oob_byte : 0);
-						if (wr<0) break;
-						conn->partner->twr += wr;
-						if (wr<len)
-						{
-							from+=wr;
-							VPRINT("Cannot send part %d immediately. only %zd bytes were sent (%zd left in segment). cancelling split.\n", i+1, wr, bs-from);
-							wr = send_or_buffer(conn->partner->wr_buf, conn->partner->fd, buf+from, bs-from, 0, 0);
-							if (wr>0) conn->partner->twr += wr;
-							break;
-						}
-						from = to;
-					}
-				}
-				else
-				{
-					wr = send_or_buffer(conn->partner->wr_buf, conn->partner->fd, buf, bs, 0, 0);
-					DBGPRINT("send_or_buffer(3) fd=%d wr=%zd err=%d\n",conn->partner->fd,wr,errno);
-					if (wr>0) conn->partner->twr += wr;
-				}
+				wr = send_segment(conn, buf, sizeof(buf), &bs);
+				if (!conn->remote && wr>=0) retry_remember(conn, buf, bs, bFirst);
 				if (wr<0 && errno==ENOMEM) oom=true;
 			}
 		}
@@ -1372,6 +1433,97 @@ static void close_tcp_conn(struct tailhead *conn_list, struct tailhead *close_li
 	}
 }
 
+
+// ZapretMac: retry with desync
+// conn = local leg. replaces its remote leg with a new connection
+static bool retry_connect(struct tailhead *conn_list, struct tailhead *close_list, tproxy_conn_t *conn)
+{
+	tproxy_conn_t *old = conn->partner, *remote;
+	struct linger lin = { .l_onoff=1, .l_linger=0 };
+	int fd;
+
+	VPRINT("no reply from %s. trying again with desync\n", conn->track.hostname);
+	conn->retry_at = 0;
+	if ((fd = connect_remote((struct sockaddr *)&conn->dest, conn->track.dp->mss))<0)
+		return false;
+	if (!(remote = new_conn(fd, true)))
+	{
+		close(fd);
+		return false;
+	}
+	remote->efd = conn->efd;
+	remote->client = conn->client;
+	remote->dest = conn->dest;
+	remote->connect_start = now_ms();
+	// like a new connection : nothing is read from the client until the remote leg is connected
+	if (!epoll_set(remote, EPOLLOUT) || !epoll_set_flow(conn, false, false))
+	{
+		free_conn(remote);
+		return false;
+	}
+	if (old)
+	{
+		old->partner = NULL;
+		if (setsockopt(old->fd,SOL_SOCKET,SO_LINGER,&lin,sizeof(lin))<0)
+			DLOG_PERROR("setsockopt (SO_LINGER)");
+		close_tcp_conn(conn_list, close_list, old);
+	}
+	conn->partner = remote;
+	remote->partner = conn;
+	TAILQ_INSERT_HEAD(conn_list, remote, conn_ptrs);
+	legs_remote++;
+	conn->track.b_host_matches = true; // desync this connection
+	conn->track.b_retry = true;
+	return true;
+}
+// conn = remote leg that failed. true - it was replaced, the client did not notice
+static bool retry_failed(struct tailhead *conn_list, struct tailhead *close_list, tproxy_conn_t *conn)
+{
+	return conn->remote && !conn->trd && conn_partner_alive(conn) && conn->partner->state==CONN_AVAILABLE &&
+		conn->partner->retry_data && conn->partner->retry_at && conn_bytes_unread(conn)<=0 &&
+		retry_connect(conn_list, close_list, conn->partner);
+}
+// conn = local leg. its new remote leg is connected
+static bool retry_send(tproxy_conn_t *conn)
+{
+	static uint8_t buf[RETRY_MAX_LEN + 6];
+	size_t len = conn->retry_len;
+
+	memcpy(buf, conn->retry_data, len);
+	retry_forget(conn);
+	conn->trd = conn->tnrd = 0; // the stream starts again
+	return send_segment(conn, buf, sizeof(buf), &len)>=0 && epoll_set_flow_pair(conn);
+}
+static void retry_silent(struct tailhead *conn_list, struct tailhead *close_list)
+{
+	tproxy_conn_t *c,*cnext;
+	uint64_t now = now_ms();
+
+	for (c = TAILQ_FIRST(conn_list); c; c = cnext)
+	{
+		cnext = TAILQ_NEXT(c,conn_ptrs);
+		if (c->retry_data && c->retry_at && now>=c->retry_at)
+		{
+			// old remote leg goes to the close list. do not step on it
+			if (cnext && cnext==c->partner) cnext = TAILQ_NEXT(cnext,conn_ptrs);
+			if (!conn_partner_alive(c) || !retry_failed(conn_list, close_list, c->partner))
+				retry_forget(c);
+		}
+	}
+}
+// how long epoll_wait can sleep, ms
+static int retry_timeout(struct tailhead *conn_list)
+{
+	tproxy_conn_t *c;
+	uint64_t first = 0, now;
+
+	if (!retry_pending) return -1;
+	TAILQ_FOREACH(c, conn_list, conn_ptrs)
+		if (c->retry_data && c->retry_at && (!first || c->retry_at<first)) first = c->retry_at;
+	if (!first) return -1;
+	now = now_ms();
+	return first>now ? (int)(first-now) : 0;
+}
 
 static bool read_all_and_buffer(tproxy_conn_t *conn, int buffer_number)
 {
@@ -1564,7 +1716,7 @@ int event_loop(const int *listen_fd, size_t listen_fd_ct)
 
 		DBGPRINT("epoll_wait\n");
 
-		if ((num_events = epoll_wait(efd, events, MAX_EPOLL_EVENTS, -1)) == -1)
+		if ((num_events = epoll_wait(efd, events, MAX_EPOLL_EVENTS, retry_timeout(&conn_list))) == -1)
 		{
 			if (errno == EINTR) continue; // system call was interrupted
 			DLOG_PERROR("epoll_wait");
@@ -1655,6 +1807,7 @@ int event_loop(const int *listen_fd, size_t listen_fd_ct)
 							default: se=NULL;
 						}
 						VPRINT("Socket fd=%d (partner_fd=%d, remote=%d) %s so_error=%d (%s)\n",conn->fd,conn->partner ? conn->partner->fd : 0,conn->remote,se,errn,strerror(errn));
+						if (retry_failed(&conn_list,&close_list,conn)) continue;
 						proxy_remote_conn_ack(conn,errn);
 						read_all_and_buffer(conn,3);
 						if (errn==ECONNRESET && conn_partner_alive(conn))
@@ -1679,10 +1832,16 @@ int event_loop(const int *listen_fd, size_t listen_fd_ct)
 							conn_close_both(&conn_list,&close_list,conn);
 							continue;
 						}
+						if (conn->remote && conn_partner_alive(conn) && conn->partner->retry_data && !conn->partner->retry_at && !retry_send(conn->partner))
+						{
+							conn_close_both(&conn_list,&close_list,conn);
+							continue;
+						}
 					}
 					if (events[i].events & EPOLLRDHUP)
 					{
 						DBGPRINT("EPOLLRDHUP\n");
+						if (retry_failed(&conn_list,&close_list,conn)) continue;
 						read_all_and_buffer(conn,2);
 						if (!conn->remote && params.tamper) hup_out(&conn->track,(struct sockaddr*)&conn->client);
 
@@ -1759,6 +1918,7 @@ int event_loop(const int *listen_fd, size_t listen_fd_ct)
 
 			}
 		}
+		if (retry_pending) retry_silent(&conn_list,&close_list);
 		tm = time(NULL);
 		if (last_timeout_check!=tm)
 		{

@@ -52,7 +52,7 @@ ZapretMac has `tpws` inside. It runs it on your Mac, sends your apps through it,
 - **One switch** in the window, in the menu bar panel, or from any app with a global shortcut. A small on-screen badge confirms the change.
 - **Three ways to route traffic:**
   - **SOCKS5 proxy** on `127.0.0.1`, without administrator rights. Point a browser at it.
-  - **System proxy:** every app that follows the macOS proxy setting goes through it. With *My list*, a local PAC file sends only the listed sites through `tpws`. With *Add blocked sites automatically* on, every site goes through `tpws`, which changes only the listed ones and adds a site after three failed connections within a minute. The previous proxy setting comes back when ZapretMac stops, quits, or crashes.
+  - **System proxy:** every app that follows the macOS proxy setting goes through it. With *My list*, a local PAC file sends only the listed sites through `tpws`. With *Add blocked sites automatically* on, every site goes through `tpws`, which changes only the listed ones and adds a site when it turns out to be blocked. The previous proxy setting comes back when ZapretMac stops, quits, or crashes.
   - **Transparent mode:** every app's web traffic goes through `tpws` with no proxy settings at all, over IPv4 and IPv6. It uses a small privileged helper and macOS's own packet filter (see [How it works](#how-it-works)).
 - **Share with your network:** phones and other devices on the same Wi-Fi can use the bypass through a SOCKS5 address, with a QR code to scan.
 
@@ -67,7 +67,7 @@ ZapretMac has `tpws` inside. It runs it on your Mac, sends your apps through it,
 - **All sites or My list.** *Never Touch* keeps banks, or sites a strategy breaks, out of the bypass.
 - **Domains and IP ranges** side by side. Paste many at once, import text files, and undo any change.
 - **Subscriptions** to zapret-style host lists and IP lists by URL (gzip too), refreshed daily. Well-known community lists are one click away.
-- **Add blocked sites automatically:** `tpws` adds a site to its own list after a few failed connections. You can review the list, move entries, or clear it.
+- **Add blocked sites automatically:** when a site does not answer within about a second, `tpws` tries again with the strategy. If that works, the page opens and the site goes into its own list. Plain `http://` sites are added after three failed connections within a minute. You can review the list, move entries, or clear it.
 
 **See what happens**
 - **Strategy watch** notices when your strategy stops opening your sites, and suggests one that works.
@@ -242,6 +242,7 @@ docs/                 product brief, user stories, design notes
 |---|---|
 | Unit tests | `swift test --scratch-path ~/Library/Developer/ZapretMac/test-build` |
 | Self-test (the app's real functions against a temporary store) | `tools/selftest.sh` |
+| `tpws` and its [retry](Vendor/zapret/PATCHES.md), against a pretend filter | `tools/tpws-test.py` |
 | Screenshots of every page, light and dark | `tools/snap.sh` |
 | Layout grid | `tools/grid-lint.sh` |
 | Translations | `python3 tools/l10n.py check` |

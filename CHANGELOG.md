@@ -14,6 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Add blocked sites automatically** also works in Transparent mode.
 
+- **Blocked sites open on the first visit.** With **Add blocked sites automatically** on, a site that does not answer within about a second is tried again with your strategy, without a reload. If that works, the site is added to the list. Before, it had to fail three times within a minute.
+
 ### Fixed
 
 - **Add blocked sites automatically** works with the system proxy. Before, unlisted sites never went through `tpws`, so it could not notice that they were blocked.
