@@ -10,22 +10,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Transparent mode in the downloaded app.** You no longer have to build ZapretMac yourself. **Install Helper…** in **Settings → Advanced** asks for an administrator password. The helper works only with the exact version that installed it, so ZapretMac asks you to update it after each update. Before you delete ZapretMac, remove the helper there.
 
-- **A warning when Transparent mode has no effect.** Antivirus and VPN apps can take over web traffic before ZapretMac gets it. ZapretMac now notices, says so, and offers the system proxy instead.
+- **Blocked sites open on the first visit.** With **Add blocked sites automatically** on, a site that does not answer within a fraction of a second is also tried with your strategy, without a reload. If that works, the site is added to the list. Before, it had to fail three times within a minute.
 
 - **Add blocked sites automatically** also works in Transparent mode.
 
-- **Blocked sites open on the first visit.** With **Add blocked sites automatically** on, a site that does not answer within a fraction of a second is also tried with your strategy, without a reload. If that works, the site is added to the list. Before, it had to fail three times within a minute.
+- **A warning when Transparent mode has no effect.** Antivirus and VPN apps can take over web traffic before ZapretMac gets it. ZapretMac now notices, says so, and offers the system proxy instead.
 
 ### Fixed
 
-- The internet no longer stops working after you turn the bypass off or quit, when you entered ZapretMac's proxy in System Settings yourself. ZapretMac turns that proxy off with the bypass, and on again with it.
-- Turning the bypass off right after turning it on no longer leaves it shown as on, with the system proxy still set.
-- "Address already in use" no longer appears when you turn the bypass on shortly after Transparent mode was off. ZapretMac waits until the port is free, and apps use the system proxy only once `tpws` runs.
-- The internet keeps working when ZapretMac crashes or is force-quit: the earlier proxy settings come back at once, not at the next launch.
-- The system proxy is also turned off when a network service was renamed while the bypass was on.
-- **Add blocked sites automatically** works with the system proxy. Before, unlisted sites never went through `tpws`, so it could not notice that they were blocked.
-- Transparent mode also covers the sites ZapretMac added automatically. Before, they stopped opening there once My list had a site.
-- Installing the helper in a downloaded copy no longer fails with "Operation not permitted".
+- **The internet keeps working after ZapretMac stops:**
+  - When it crashes or is force-quit, your earlier proxy settings come back at once, not at the next launch.
+  - When you entered its proxy in System Settings yourself, that proxy goes off with the bypass and comes back with it.
+  - When a network service was renamed while the bypass was on, its proxy goes off too.
+- **Turning the bypass on and off:**
+  - "Address already in use" no longer appears shortly after Transparent mode was on. ZapretMac waits until macOS frees the port, which can take a minute.
+  - Apps use the system proxy only once `tpws` runs, so sites stay reachable while it starts.
+  - Turning the bypass off right after turning it on no longer leaves it shown as on.
+- **Sites added automatically:**
+  - They are also found with the system proxy. Before, unlisted sites never went through `tpws`, so it could not notice that they were blocked.
+  - They keep opening in Transparent mode once My list has a site.
 - The packet filter rules are removed when macOS stops the helper while Transparent mode is on.
 
 ## [1.1.0] - 2026-12-30
