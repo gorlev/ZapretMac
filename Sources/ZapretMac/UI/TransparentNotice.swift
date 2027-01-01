@@ -55,8 +55,12 @@ private struct TransparentNotice: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)
-                HStack(spacing: Space.sm) { buttons }
-                    .disabled(model.helper.isWorking)
+                // One above the other where long names do not fit side by side.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.sm) { buttons }
+                    VStack(alignment: .leading, spacing: Space.sm) { buttons }
+                }
+                .disabled(model.helper.isWorking)
                 // An update that was cancelled or failed.
                 if let error = model.helper.message {
                     Text(error)

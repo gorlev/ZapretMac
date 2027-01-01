@@ -66,10 +66,6 @@
       "one": "Move Site to Never Touch",
       "other": "Move Sites to Never Touch"
     },
-    "tpws adds a site after %lld failed connections within a minute.": {
-      "one": "tpws adds a site after 1 failed connection within a minute.",
-      "other": "tpws adds a site after %lld failed connections within a minute."
-    },
     "%lld strategies": {
       "one": "1 strategy",
       "other": "%lld strategies"

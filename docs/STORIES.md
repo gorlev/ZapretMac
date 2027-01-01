@@ -367,7 +367,14 @@ Status: to do
 As the user, I see which file to download without being puzzled by the zip files, which are only for updates inside the app. The notes have the first-open steps in Turkish too.
 Status: to do
 
+### S-119 Changing the port never leaves a dead proxy
+As the user, if I cancel the password while changing the port or switching to Transparent mode with the bypass on, sites still open.
+Notes: only on Macs that want a password for network settings. `portChanged` restarts tpws before the proxy moves; do it in the order `turnOff` uses.
+Status: to do
+
 ### S-118 Checks that need a person
+- [manual] On such an account: cancel the password at quit and see the alert; crash the app and see it open again.
+- [manual] After an update, click Update Helper… and see Transparent mode come back. Run Find a Strategy in Transparent mode.
 - [manual] On a standard (not administrator) account: turn on, quit, open a site.
 - [manual] Cut the power with the system proxy on, start the Mac, open a site.
 - [manual] Use the whole app with VoiceOver and with the keyboard only.

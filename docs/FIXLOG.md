@@ -1,5 +1,16 @@
 # Fix log
 
+## No site opened after quitting on a Mac that wants a password for network settings
+Symptom: where macOS refuses `networksetup` without an administrator, quitting, a crash, or Cancel in the password prompt left the system proxy on with nothing listening.
+Cause: quitting and the guard process never asked for a password, and turning off stopped tpws before the proxy was back.
+Fix: `turnOff` puts the proxy back first and stops tpws only after that. `QuitFlow` asks at quit, and the guard opens the app again once after a crash.
+Rule: stop tpws last. A change of the proxy can be refused, so every way out needs an answer for that. `tools/guard-test.sh` covers crash and quit with a refusal.
+
+## The reason for Transparent mode being off disappeared
+Symptom: after an update Transparent mode was off, without a word.
+Cause: `checkHelper` set the notice and the bypass that resumed right after it cleared it.
+Fix: the wish for the mode is saved (`Prefs.transparentReturn`), the notice is computed from it, and the mode comes back with the helper.
+
 ## "Address already in use" when the bypass was turned on
 Symptom: turning the bypass on failed now and then, and worked when tried again a little later.
 Cause: macOS refuses a port while a socket of another user is left on it, even a closed connection in its 30-second wait. After Transparent mode those belong to root, and the local tpws runs as the user.

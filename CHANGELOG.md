@@ -14,6 +14,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Add blocked sites automatically** also works in Transparent mode.
 
+- **A Mac that needs a password to change its proxy keeps its internet.** Turning the bypass off or quitting puts the proxy settings back first. If you cancel the password, ZapretMac keeps running and says why. After a crash it opens again once and asks.
+
+- **Transparent mode comes back by itself** after you update its helper, and after **Find a Strategy**, which now works in Transparent mode too. Overview and the menu bar say why it is off and have a button to update the helper.
+
+- **The welcome screen** says when a site is blocked through DNS and offers encrypted DNS. It also offers **Open at login**, so sites open after a power cut.
+
 - **Transparent mode is easier to find.** Overview shows it under the system proxy, with a button that opens its settings.
 
 - **A warning when Transparent mode has no effect.** Antivirus and VPN apps can take over web traffic before ZapretMac gets it. ZapretMac now notices, says so, and offers the system proxy instead.
