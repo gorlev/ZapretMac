@@ -13,6 +13,7 @@ struct OverviewPage: View {
                 if model.updates.available != nil {
                     UpdateLink()
                 }
+                TransparentBanner()
                 StrategyBanner()
                 SetupCard()
                 CheckCard()
@@ -48,7 +49,7 @@ private struct Hero: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .textSelection(.enabled)
-                if needsProxy {
+                if model.needsProxy {
                     Button("Use as System Proxy") {
                         model.prefs.useSystemProxy = true
                         model.systemProxyChanged()
@@ -84,16 +85,6 @@ private struct Hero: View {
 
     private var failed: Bool { if case .failed = model.engine.state { true } else { false } }
 
-    /// Running, but no app is sent through the bypass unless the user set the
-    /// address by hand.
-    private var needsProxy: Bool {
-        model.engine.state == .running && !model.prefs.transparentMode && !model.prefs.useSystemProxy
-    }
-
-    private var proxyHint: String {
-        String(localized: "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:\(String(model.prefs.port)).")
-    }
-
     private var headline: String {
         switch model.engine.state {
         case .stopped: String(localized: "Bypass is off")
@@ -105,9 +96,7 @@ private struct Hero: View {
     }
 
     private var subline: String {
-        // S-082: Transparent mode turned itself off; say why once.
-        if let notice = model.transparentNotice, !failed { return needsProxy ? "\(notice) \(proxyHint)" : notice }
-        return switch model.engine.state {
+        switch model.engine.state {
         case .stopped:
             String(localized: "Click the switch to open blocked sites with \(model.activeStrategy.name).")
         case .starting:
@@ -116,8 +105,8 @@ private struct Hero: View {
             AppModel.transparentNoEffectText
         case .running where model.prefs.transparentMode:
             String(localized: "Every app's web traffic now goes through \(model.activeStrategy.name). No proxy settings needed.")
-        case .running where needsProxy:
-            proxyHint
+        case .running where model.needsProxy:
+            model.needsProxyText
         case .running:
             model.proxy.isApplied
                 ? (model.proxyMode == .pac
@@ -300,13 +289,16 @@ private struct SetupCard: View {
     }
 
     private var transparentModeCaption: String {
+        if model.prefs.transparentReturn == .paused {
+            return String(localized: "Paused while Find a Strategy tests your sites.")
+        }
         guard model.prefs.transparentMode else {
             return String(localized: "Also covers apps that ignore the system proxy. Turn it on in Settings > Advanced.")
         }
         if model.prefs.blockQUIC, let version = model.helper.helperVersion, !HelperInfo.canBlockQUIC(version: version) {
             return String(localized: "QUIC is not blocked: the helper needs an update.")
         }
-        return String(localized: "On in Settings > Advanced. Apps need no proxy settings.")
+        return String(localized: "On. Apps need no proxy settings. Turn it off in Settings > Advanced.")
     }
 
     private var systemProxyRow: some View {
@@ -429,21 +421,14 @@ private struct CheckCard: View {
                 .disabled(model.isChecking || SiteCheck.url(from: prefs.testURL) == nil)
                 .help("Open the site with and without ZapretMac (Command-T)")
             }
-            if let result = model.check, model.checkTransparent {
-                // In Transparent mode there is no direct path to compare with:
-                // pf sends the check through tpws like every other app.
-                CheckRow(title: "With ZapretMac", outcome: result.direct)
-                    .padding(.top, Space.xs)
-                HStack(alignment: .firstTextBaseline) {
-                    Text(result.verdict(transparent: true))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                }
-            } else if let result = model.check {
+            if let result = model.check {
                 VStack(spacing: Space.sm) {
-                    CheckRow(title: "Without ZapretMac", outcome: result.direct)
-                    if let via = result.throughZapret {
+                    // In Transparent mode there is no direct path to compare with:
+                    // pf sends the check through tpws like every other app.
+                    if !model.checkTransparent {
+                        CheckRow(title: "Without ZapretMac", outcome: result.direct)
+                    }
+                    if let via = model.checkTransparent ? result.direct : result.throughZapret {
                         CheckRow(title: "With ZapretMac", outcome: via)
                     } else {
                         HStack {
@@ -467,7 +452,7 @@ private struct CheckCard: View {
                     BlockVerdictLine(kind: kind).tint(Palette.accentText)
                 }
                 HStack(alignment: .firstTextBaseline) {
-                    Text(result.verdict(transparent: false))
+                    Text(result.verdict(transparent: model.checkTransparent))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Spacer()

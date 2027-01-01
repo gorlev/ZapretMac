@@ -2,6 +2,18 @@ import Foundation
 import Observation
 import ZapretMacKit
 
+/// Whether Transparent mode turns back on by itself after it went off without
+/// the person asking. Saved, so an update, a quit, or a crash does not lose it.
+enum TransparentReturn: String {
+    case none
+    /// A scan needs it off for a while.
+    case paused
+    /// The helper stopped working, and the app says so.
+    case notice
+    /// The same, after the person turned the bypass on or off: no notice any more.
+    case seen
+}
+
 /// The app's choices, saved in UserDefaults. Test, seed, and snapshot runs
 /// (APP_STORE set) use their own suite, so they never change the real ones.
 @Observable
@@ -25,6 +37,8 @@ final class Prefs {
     var verboseLog: Bool { didSet { defaults.set(verboseLog, forKey: "verboseLog") } }
     /// S-081: tpws runs as root in the helper with pf rules, and no proxy setting is used.
     var transparentMode: Bool { didSet { defaults.set(transparentMode, forKey: "transparentMode") } }
+    /// Transparent mode is off only for now.
+    var transparentReturn: TransparentReturn { didSet { defaults.set(transparentReturn.rawValue, forKey: "transparentReturn") } }
     /// Transparent mode also refuses QUIC (UDP 443), which tpws cannot handle.
     var blockQUIC: Bool { didSet { defaults.set(blockQUIC, forKey: "blockQUIC") } }
     /// S-104: tpws also listens on the LAN address, so other devices can use it.
@@ -75,6 +89,7 @@ final class Prefs {
         checkForUpdates = (d.object(forKey: "checkForUpdates") as? Bool) ?? true
         verboseLog = (d.object(forKey: "verboseLog") as? Bool) ?? true
         transparentMode = d.bool(forKey: "transparentMode")
+        transparentReturn = TransparentReturn(rawValue: d.string(forKey: "transparentReturn") ?? "") ?? .none
         blockQUIC = (d.object(forKey: "blockQUIC") as? Bool) ?? true
         shareOnNetwork = d.bool(forKey: "shareOnNetwork")
         autoHostlist = d.bool(forKey: "autoHostlist")

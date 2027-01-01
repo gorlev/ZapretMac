@@ -36,8 +36,13 @@ final class StrategyFinder {
     private(set) var direct: [Direct] = []
     private(set) var isRunning = false {
         // The one place the Mac is kept awake: every way a scan ends clears isRunning.
-        didSet { activity = isRunning && !isBackground ? activity ?? AwakeActivity() : nil }
+        didSet {
+            activity = isRunning && !isBackground ? activity ?? AwakeActivity() : nil
+            if oldValue, !isRunning { onEnd?() }
+        }
     }
+    /// Called when a scan finished or was stopped.
+    @ObservationIgnored var onEnd: (() -> Void)?
     /// A scan the person started keeps the Mac from idle sleep and the app from App Nap.
     var isHoldingAwake: Bool { activity != nil }
     @ObservationIgnored private var activity: AwakeActivity?

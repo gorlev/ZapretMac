@@ -22,6 +22,8 @@ struct MenuBarContent: View {
             status
                 .padding(.top, Space.xs)
                 .padding(.bottom, Space.md)
+            TransparentPanelRow()
+                .padding(.horizontal, Space.md)
             StrategyPanelRow()
                 .padding(.horizontal, Space.md)
             settingsCard

@@ -91,8 +91,6 @@ final class AppModel {
     let engine: Engine
     /// The root helper for Transparent mode (S-080, S-081).
     let helper = HelperClient.shared
-    /// Why Transparent mode was turned off by itself (S-082), shown once in the Hero.
-    var transparentNotice: String?
     /// Whether web traffic gets to tpws in Transparent mode; another app can take it over first.
     private(set) var transparentCheck = TransparentCheck()
     /// What test runs answer instead of asking the network: they load no pf rules.
@@ -174,6 +172,8 @@ final class AppModel {
             settleProxy()
             if !Store.isOverridden { Notifier.post(title: String(localized: "ZapretMac stopped"), body: reason) }
         }
+        // A scan paused Transparent mode: back on, unless the next scan already runs.
+        finder.onEnd = { [weak self] in Task { self?.checkHelper() } }
         announcer = BypassAnnouncer(engine: engine)
         startShareMonitor()
         strategyWatch.model = self
@@ -382,7 +382,9 @@ final class AppModel {
                            autoHostlist: prefs.autoHostlist ? .init(path: Store.autoHostlistURL.path) : nil)
     }
 
+    /// The person's own switch, so they have seen why Transparent mode is off.
     func toggle() {
+        if prefs.transparentReturn == .notice { prefs.transparentReturn = .seen }
         if engine.isOn { turnOff() } else { turnOn() }
     }
 
@@ -416,14 +418,12 @@ final class AppModel {
     }
 
     func turnOn() {
-        transparentNotice = nil
         writeLists()
         engine.start(command)
         settleProxy()
     }
 
     func turnOff() {
-        transparentNotice = nil
         engine.stop()
         settleProxy()
     }
@@ -439,8 +439,13 @@ final class AppModel {
     @discardableResult
     func setTransparentMode(_ on: Bool) -> Bool {
         if on, helper.state != .ready { return false }
-        transparentNotice = nil
-        switchMode(transparent: on)
+        // It would send a running scan's test connections through tpws: on when the scan ends.
+        if on, finder.isRunning {
+            prefs.transparentReturn = .paused
+            return true
+        }
+        prefs.transparentReturn = .none
+        if on || prefs.transparentMode { switchMode(transparent: on) }
         return true
     }
 
@@ -497,35 +502,82 @@ final class AppModel {
         }
     }
 
-    /// S-082: the helper was removed or needs approval again while Transparent
-    /// mode is on. Fall back to the local SOCKS proxy and say why, once.
+    /// S-082: the helper was removed, needs approval, or is from another version
+    /// while Transparent mode is on. Falls back to the local SOCKS proxy and says
+    /// why. Turns the mode back on once the helper works again or a scan ended.
     func checkHelper() {
-        guard prefs.transparentMode, helper.state != .ready else { return }
+        if prefs.transparentMode {
+            guard helper.state != .ready else {
+                // Back on already; a crash can leave the wish behind.
+                if prefs.transparentReturn != .none { prefs.transparentReturn = .none }
+                return
+            }
+            prefs.transparentReturn = .notice
+            moveMode(transparent: false)
+        } else if prefs.transparentReturn != .none, !finder.isRunning, !helper.isWorking {
+            if helper.state == .ready {
+                moveMode(transparent: true)
+                prefs.transparentReturn = .none
+            } else if prefs.transparentReturn == .paused {
+                prefs.transparentReturn = .notice
+            }
+        }
+    }
+
+    /// Why Transparent mode is off although the person had it on. Stays until they act on it.
+    var transparentNotice: String? {
+        guard prefs.transparentReturn == .notice, !prefs.transparentMode else { return nil }
+        return switch helper.state {
+        case .outdated:
+            String(localized: "ZapretMac was updated, so its helper needs an update too. Then Transparent mode turns back on.")
+        case .needsApproval:
+            String(localized: "Its helper needs your approval in System Settings. Transparent mode turns back on after that.")
+        default:
+            String(localized: "Its helper is no longer installed. Install it again in Settings > Advanced, and Transparent mode turns back on.")
+        }
+    }
+
+    /// Updates the helper from the notice; Transparent mode comes back with it.
+    func updateHelper() async {
+        await helper.register()
+        checkHelper()
+    }
+
+    /// The app switches the mode, not the person: the bypass stays on if it was meant to be.
+    private func moveMode(transparent on: Bool) {
         // A removed helper also takes tpws with it, and the restart through it
         // fails: run locally again whenever the bypass was meant to be on.
         let failed = if case .failed = engine.state { true } else { false }
-        let wanted = engine.isOn || failed
-        switchMode(transparent: false)
-        if wanted, !engine.isOn { turnOn() }
-        transparentNotice = helper.state == .outdated
-            ? String(localized: "Transparent mode is off because ZapretMac was updated and its helper was not. Update the helper in Settings > Advanced. ZapretMac uses the SOCKS proxy again.")
-            : String(localized: "Transparent mode is off because the helper is no longer installed. ZapretMac uses the SOCKS proxy again.")
+        switchMode(transparent: on)
+        if failed { turnOn() }
+    }
+
+    /// Running, but no app is sent through the bypass unless the person set the
+    /// address by hand.
+    var needsProxy: Bool {
+        engine.state == .running && !prefs.transparentMode && !prefs.useSystemProxy
+    }
+
+    var needsProxyText: String {
+        String(localized: "Apps do not use the bypass until you turn on the system proxy or point your browser at SOCKS5 127.0.0.1:\(String(prefs.port)).")
     }
 
     /// Removes the helper. The mode goes off first, so no rules point at a stopped tpws.
     func removeHelper() async {
-        if prefs.transparentMode { setTransparentMode(false) }
+        setTransparentMode(false)
         await helper.unregister()
     }
 
     /// Looks at the helper's state every few seconds while Transparent mode is
-    /// on: removing it in System Settings never calls back.
+    /// on or waits for the helper: System Settings never calls back.
     func startHelperWatch() {
         Task { [weak self] in
             while let self {
-                if prefs.transparentMode {
+                if prefs.transparentMode || prefs.transparentReturn != .none {
                     helper.refresh()
                     checkHelper()
+                }
+                if prefs.transparentMode {
                     reloadAutoSites()
                     if engine.state == .running, helper.helperVersion == nil { await helper.checkVersion() }
                 }
@@ -551,6 +603,8 @@ final class AppModel {
     }
 
     func systemProxyChanged() {
+        // Choosing the system proxy settles it: Transparent mode stays off.
+        if prefs.useSystemProxy, prefs.transparentReturn != .paused { prefs.transparentReturn = .none }
         guard engine.isOn, !prefs.transparentMode else { return }
         Task {
             if prefs.useSystemProxy { await applyProxy() } else { await releaseProxy() }
@@ -682,11 +736,17 @@ final class AppModel {
             if let via = transparent ? result.direct : result.throughZapret, flags == activeStrategy.arguments {
                 strategyWatch.siteChecked(url, opened: via.isOK)
             }
-            // In Transparent mode even the diagnosis would go through tpws.
-            guard !result.direct.isOK, !transparent, let host = url.host else { return }
+            guard !result.direct.isOK, let host = url.host else { return }
             isDiagnosingCheck = true
-            let kind = await BlockCheck.diagnose(host: host, opensDirectly: false, plainPort: PlainHTTP.port(of: url),
+            let kind: BlockKind?
+            if transparent {
+                // The address test would connect to tpws instead of the site. The
+                // DNS answers stay true: tpws does not change them.
+                kind = await BlockCheck.checkDNS(host: host, resolver: resolver).verdict == .spoofed ? .dns : nil
+            } else {
+                kind = await BlockCheck.diagnose(host: host, opensDirectly: false, plainPort: PlainHTTP.port(of: url),
                                                  resolver: resolver)
+            }
             // A newer check may have started meanwhile.
             if check == result { checkDiagnosis = kind }
             isDiagnosingCheck = false
@@ -728,8 +788,14 @@ final class AppModel {
     /// Every strategy is tried on every site. A thorough scan picks the HTTP
     /// or HTTPS set by the first address.
     func startFinder(urls: [URL], depth: ScanDepth? = nil) {
-        // In Transparent mode pf would route the trials through the running tpws.
-        guard let first = urls.first, !prefs.transparentMode else { return }
+        guard let first = urls.first else { return }
+        finder.stop()
+        // pf would route the tries through the running tpws. `checkHelper` turns
+        // the mode back on when the scan ends, or at the next launch after a crash.
+        if prefs.transparentMode {
+            prefs.transparentReturn = .paused
+            switchMode(transparent: false)
+        }
         rememberScan(before: first)
         let depth = depth ?? finderDepth
         finderDepth = depth

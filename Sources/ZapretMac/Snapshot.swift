@@ -467,6 +467,11 @@ enum Snapshot {
                 model.showDNSSetup = false
                 try? await Task.sleep(for: .seconds(0.6))
             }
+            // Transparent mode off after an update, a blocked site in it, and Find a
+            // Strategy pausing it. "transparent" takes only this.
+            if only == nil || only?.contains("transparent") == true {
+                await transparentReturn(model: model, dir: dir)
+            }
             // The strategy watch: its banner on Overview, its row in the menu bar
             // panel, and Settings > General. "strategywatch" takes only this.
             if only == nil || only?.contains("strategywatch") == true {
@@ -577,6 +582,66 @@ enum Snapshot {
             try? data.write(to: URL(fileURLWithPath: path))
             print("SNAPSHOT \(path) (drawn)")
         }
+    }
+
+    private static func transparentReturn(model: AppModel, dir: String) async {
+        let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
+        for _ in 0..<100 where model.isChecking || model.isDiagnosingCheck { try? await Task.sleep(for: .milliseconds(100)) }
+        func running() async {
+            for _ in 0..<80 where model.engine.state != .running { try? await Task.sleep(for: .milliseconds(100)) }
+        }
+        func shoot(_ name: String, _ window: () -> NSWindow?) async {
+            for mode in ["light", "dark"] {
+                NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                try? await Task.sleep(for: .seconds(0.8))
+                capture(to: "\(dir)/\(name)-\(mode).png", window: window())
+            }
+        }
+        let helper = HelperClient.shared
+        helper.useFake(FakeHelperClient(), state: .ready, showsPassword: true)
+        model.sidebar = .overview
+        model.setTransparentMode(true)
+        if !model.engine.isOn { model.turnOn() }
+        await running()
+
+        // A blocked site, with changed DNS answers.
+        let old = (model.check, model.checkDiagnosis, model.checkTransparent)
+        model.check = .init(direct: .failed("Timed out"), throughZapret: nil)
+        model.checkTransparent = true
+        model.checkDiagnosis = .dns
+        try? await Task.sleep(for: .seconds(0.5))
+        scrollToEnd(main?.contentView)
+        await shoot("transparent-blocked") { main }
+        (model.check, model.checkDiagnosis, model.checkTransparent) = old
+
+        model.openFinder()
+        try? await Task.sleep(for: .seconds(1))
+        await shoot("transparent-finder") { main?.attachedSheet }
+        model.showFinder = false
+        try? await Task.sleep(for: .seconds(0.6))
+
+        let panel = NSWindow(contentRect: NSRect(x: 200, y: 200, width: MenuBarContent.width, height: 560),
+                             styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        panel.titlebarAppearsTransparent = true
+        panel.titleVisibility = .hidden
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            panel.standardWindowButton(button)?.isHidden = true
+        }
+        let host = NSHostingView(rootView: MenuBarContent().environment(model).modelContainer(model.container).ignoresSafeArea())
+        panel.contentView = host
+        for (name, state) in [("outdated", HelperClient.State.outdated), ("removed", .notInstalled)] {
+            helper.setTestState(.ready)
+            model.setTransparentMode(true)
+            await running()
+            helper.setTestState(state)
+            model.checkHelper()
+            await running()
+            await shoot("transparent-off-\(name)") { main }
+            panel.setContentSize(host.fittingSize)
+            await shoot("transparent-off-panel-\(name)") { panel }
+        }
+        panel.orderOut(nil)
+        model.setTransparentMode(false)
     }
 
     private static func strategyWatch(model: AppModel, dir: String, openSettings: OpenSettingsAction) async {

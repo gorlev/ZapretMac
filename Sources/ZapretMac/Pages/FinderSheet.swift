@@ -17,7 +17,7 @@ struct FinderSheet: View {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text("Find a Strategy").font(.title2.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
-                    Text("ZapretMac opens the site once with each strategy. Your bypass keeps running while it tests.")
+                    Text(intro)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -61,22 +61,7 @@ struct FinderSheet: View {
                     } else {
                         Button(finder.trials.isEmpty ? String(localized: "Start Test") : String(localized: "Test Again"), action: start)
                             .buttonStyle(.borderedProminent)
-                            .disabled(SiteCheck.urls(from: prefs.finderSites).isEmpty || model.prefs.transparentMode)
-                    }
-                }
-                if model.prefs.transparentMode {
-                    // pf would send the test connections through the running
-                    // tpws too, so every result would be wrong.
-                    HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                            .accessibilityHidden(true)
-                        Text("Scans need Transparent mode off: it sends the test connections through the running bypass too.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
-                        Button("Turn Off Transparent Mode") { _ = model.setTransparentMode(false) }
-                            .controlSize(.small)
+                            .disabled(SiteCheck.urls(from: prefs.finderSites).isEmpty)
                     }
                 }
                 if finder.direct.count == 1, let direct = finder.direct.first {
@@ -171,6 +156,8 @@ struct FinderSheet: View {
         }
         .frame(width: 520)
         .noInitialFocus()
+        // However it closes, no scan goes on unseen.
+        .onDisappear { finder.stop() }
         // The editor opens on top of this sheet, so the results stay put.
         .sheet(item: $model.finderDraft) { draft in
             StrategyEditor(draft: draft)
@@ -183,6 +170,12 @@ struct FinderSheet: View {
     private var listHeight: CGFloat {
         let row: CGFloat = finder.trials.contains(where: \.isScan) ? 48 : 40
         return min(CGFloat(finder.trials.count) * row, 8 * row)
+    }
+
+    private var intro: String {
+        model.prefs.transparentMode || model.prefs.transparentReturn == .paused
+            ? String(localized: "ZapretMac opens the site once with each strategy. Transparent mode pauses while it tests and turns back on afterwards; until then, some apps may not use the bypass.")
+            : String(localized: "ZapretMac opens the site once with each strategy. Your bypass keeps running while it tests.")
     }
 
     private var depthHelp: String {

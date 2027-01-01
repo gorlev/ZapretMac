@@ -1174,7 +1174,6 @@ enum SelfTest {
               "\(model.engine.state)")
         check("the local tpws takes connections", LocalTPWSRunner.isListening(model.prefs.port))
         model.turnOff()
-        check("the notice shows once", model.transparentNotice == nil)
 
         // A downloaded copy after an update: its helper trusts only the version before.
         helper.useFake(FakeHelperClient(), state: .ready, showsPassword: true)
@@ -1182,11 +1181,133 @@ enum SelfTest {
         helper.setTestState(.outdated)
         model.checkHelper()
         check("a helper of another version turns Transparent mode off and says to update it",
-              !model.prefs.transparentMode && model.transparentNotice?.contains("Update the helper") == true, model.transparentNotice ?? "")
+              !model.prefs.transparentMode && model.transparentNotice?.contains("needs an update") == true, model.transparentNotice ?? "")
         check("Settings offers to update that helper", helper.isRegistered && helper.stateTitle == String(localized: "Needs an update"))
+        await checkTransparentReturn(model: model)
         model.turnOff()
         model.turnOn()
         await waitRunning()
+    }
+
+    /// Transparent mode that went off by itself, after an update or for a scan, and its way back. On fakes.
+    private static func checkTransparentReturn(model: AppModel) async {
+        let helper = HelperClient.shared
+        let prefs = model.prefs
+        @MainActor func wait(_ done: () -> Bool) async {
+            for _ in 0..<300 where !done() { try? await Task.sleep(for: .milliseconds(100)) }
+        }
+        func usesHelper() -> Bool { model.engine.runner is HelperTPWSRunner }
+        func saved() -> String? { prefs.defaults.string(forKey: "transparentReturn") }
+        var fake = FakeHelperClient()
+        /// Transparent mode is on, then the app was updated.
+        func fallBack() {
+            fake = FakeHelperClient()
+            helper.useFake(fake, state: .ready, showsPassword: true)
+            model.setTransparentMode(true)
+            helper.setTestState(.outdated)
+            model.checkHelper()
+        }
+
+        // The launch after an update: the bypass comes back on, and the reason stays.
+        model.turnOff()
+        fallBack()
+        model.launch(on: .unknown, resumed: true)
+        await wait { model.engine.state == .running }
+        check("the reason stays when the bypass comes back after an update",
+              model.engine.state == .running && model.transparentNotice != nil && !usesHelper(), "\(model.engine.state)")
+        check("without the system proxy the app still says that apps do not use the bypass", model.needsProxy)
+        check("the wish for Transparent mode is saved", saved() == "notice", saved() ?? "nothing")
+        model.toggle()
+        check("turning the bypass off by hand takes the reason away, not the wish",
+              model.transparentNotice == nil && saved() == "seen", saved() ?? "nothing")
+        model.toggle()
+        await wait { model.engine.state == .running }
+        helper.setTestState(.ready)
+        model.checkHelper()
+        await wait { model.engine.state == .running }
+        check("Transparent mode turns back on once its helper is updated",
+              prefs.transparentMode && usesHelper() && fake.isRunning && model.engine.state == .running && saved() == "none",
+              "\(model.engine.state), \(fake.calls)")
+
+        model.turnOff()
+        fallBack()
+        model.setTransparentMode(false)
+        helper.setTestState(.ready)
+        model.checkHelper()
+        check("Transparent mode left off stays off after the helper's update", !prefs.transparentMode && model.transparentNotice == nil)
+        fallBack()
+        // The bypass is off: no proxy setting is touched.
+        prefs.useSystemProxy = true
+        model.systemProxyChanged()
+        prefs.useSystemProxy = false
+        helper.setTestState(.ready)
+        model.checkHelper()
+        check("choosing the system proxy keeps Transparent mode off", !prefs.transparentMode && model.transparentNotice == nil)
+
+        // A scan pauses it.
+        guard let url = URL(string: "https://example.com"), let closed = URL(string: "http://127.0.0.1:9") else { return }
+        let strategy = prefs.strategyID
+        model.setTransparentMode(true)
+        model.turnOn()
+        await wait { model.engine.state == .running }
+        model.startFinder(url: url, depth: .quick)
+        check("a scan pauses Transparent mode", model.finder.isRunning && !prefs.transparentMode && !fake.isRunning && saved() == "paused",
+              "\(fake.calls)")
+        check("the bypass stays on while a scan runs", model.engine.isOn && !usesHelper())
+        helper.setTestState(.ready)
+        model.checkHelper()
+        check("Transparent mode waits for the scan", model.setTransparentMode(true) && !prefs.transparentMode)
+        let other = Preset.all.first { "preset:\($0.id)" != strategy }
+        if let other { model.choose(strategy: "preset:\(other.id)") }
+        model.finder.stop()
+        await wait { prefs.transparentMode && model.engine.state == .running }
+        check("a stopped scan turns Transparent mode back on with the strategy chosen meanwhile",
+              prefs.transparentMode && fake.isRunning && saved() == "none"
+              && other.map { Set($0.options.arguments).isSubset(of: fake.startedArguments.last ?? []) } == true,
+              "\(fake.startedArguments.last ?? [])")
+        model.startFinder(url: closed, depth: .quick)
+        let paused = !prefs.transparentMode
+        await wait { !model.finder.isRunning && prefs.transparentMode }
+        check("a finished scan turns Transparent mode back on", paused && model.finder.isDone && prefs.transparentMode)
+        model.turnOff()
+        model.startFinder(url: url, depth: .quick)
+        model.finder.stop()
+        await wait { prefs.transparentMode }
+        check("a scan with the bypass off leaves it off", prefs.transparentMode && model.engine.state == .stopped)
+        // What a crash in the middle of a scan leaves behind.
+        func crashed() { model.setTransparentMode(false); prefs.transparentReturn = .paused }
+        crashed()
+        model.checkHelper()
+        check("the launch after a crash in a scan turns Transparent mode back on", prefs.transparentMode && saved() == "none")
+        crashed()
+        helper.setTestState(.outdated)
+        model.checkHelper()
+        check("a scan that an update interrupted ends in the reason", !prefs.transparentMode && model.transparentNotice != nil)
+        prefs.strategyID = strategy
+
+        // A blocked site: the DNS answers can be trusted, the address test cannot.
+        helper.setTestState(.ready)
+        model.setTransparentMode(true)
+        model.turnOn()
+        await wait { model.engine.state == .running }
+        let testURL = prefs.testURL
+        prefs.testURL = "https://example.com:81"
+        for (resolver, kind) in [({ _ in ["195.208.4.1"] } as BlockCheck.Resolver, BlockKind.dns as BlockKind?), (BlockCheck.systemResolver, nil)] {
+            model.finder.resolver = resolver
+            model.runCheck()
+            await wait { !model.isChecking }
+            await wait { !model.isDiagnosingCheck }
+            check(kind == nil ? "a check in Transparent mode guesses no other kind of block" : "a check in Transparent mode finds a DNS block",
+                  model.check?.direct.isOK == false && model.checkTransparent && model.checkDiagnosis == kind,
+                  "\(String(describing: model.check)), \(String(describing: model.checkDiagnosis))")
+        }
+        model.finder.resolver = BlockCheck.systemResolver
+        prefs.testURL = testURL
+        model.check = nil
+        model.checkDiagnosis = nil
+        model.turnOff()
+        model.setTransparentMode(false)
+        model.finder.reset()
     }
 
     /// Blocking QUIC in Transparent mode, with a current and an old helper, on fakes.

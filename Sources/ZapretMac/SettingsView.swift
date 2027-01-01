@@ -254,7 +254,8 @@ struct AdvancedSettings: View {
 
     var body: some View {
         Section {
-            Toggle("Use Transparent mode", isOn: Binding(get: { model.prefs.transparentMode },
+            // A scan only pauses it: the choice stays on.
+            Toggle("Use Transparent mode", isOn: Binding(get: { model.prefs.transparentMode || model.prefs.transparentReturn == .paused },
                                                          set: { model.setTransparentMode($0) }))
                 // Turning it off always works; turning it on needs the helper.
                 .disabled(helper.state != .ready && !model.prefs.transparentMode)
@@ -267,9 +268,9 @@ struct AdvancedSettings: View {
             }
             HStack {
                 if !helper.isRegistered {
-                    Button("Install Helper…") { Task { await helper.register() } }
+                    Button("Install Helper…") { Task { await model.updateHelper() } }
                 } else if helper.state == .outdated {
-                    Button("Update Helper…") { Task { await helper.register() } }
+                    Button("Update Helper…") { Task { await model.updateHelper() } }
                 }
                 // A helper installed with a password needs no approval there, but can be turned off there.
                 if !helper.showsPassword || helper.state == .ready {
