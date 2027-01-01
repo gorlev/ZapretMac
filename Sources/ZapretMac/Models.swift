@@ -98,7 +98,9 @@ final class AppModel {
     /// What test runs answer instead of asking the network: they load no pf rules.
     @ObservationIgnored var transparentProbe: (@Sendable () async -> TransparentCheck.Outcome)?
     let prefs = Prefs.shared
-    let proxy: SystemProxy
+    /// The self-test swaps in one with a pretend `networksetup`.
+    var proxy: SystemProxy
+    private var proxyWork: Task<Void, Never>?
     /// Serves the PAC file while the system proxy is in PAC mode (S-072).
     let pacServer = PACServer()
     /// S-104: the Mac's LAN address, watched for changes.
@@ -161,13 +163,14 @@ final class AppModel {
 
     init(container: ModelContainer) {
         self.container = container
-        proxy = SystemProxy(defaults: Prefs.shared.defaults)
+        proxy = SystemProxy(defaults: Prefs.shared.defaults,
+                            networksetup: Store.isOverridden ? SystemProxy.noNetworksetup : nil)
         engine = Engine(runner: Self.runner(transparent: Prefs.shared.transparentMode, helper: HelperClient.shared,
                                             blockQUIC: Prefs.shared.blockQUIC))
         engine.onFailure = { [weak self] reason in
             guard let self else { return }
             // Nothing listens on the port now: give apps their old proxy back.
-            if proxy.isApplied || pacServer.isRunning { Task { await self.releaseProxy() } }
+            settleProxy()
             if !Store.isOverridden { Notifier.post(title: String(localized: "ZapretMac stopped"), body: reason) }
         }
         announcer = BypassAnnouncer(engine: engine)
@@ -415,18 +418,13 @@ final class AppModel {
         transparentNotice = nil
         writeLists()
         engine.start(command)
-        if prefs.transparentMode {
-            // Apps need no proxy in Transparent mode: give them their own settings back.
-            if proxy.isApplied || pacServer.isRunning { Task { await releaseProxy() } }
-        } else if prefs.useSystemProxy, !proxy.isApplied {
-            Task { await applyProxy() }
-        }
+        settleProxy()
     }
 
     func turnOff() {
         transparentNotice = nil
         engine.stop()
-        if proxy.isApplied || pacServer.isRunning { Task { await releaseProxy() } }
+        settleProxy()
     }
 
     // MARK: - Transparent mode (S-081, S-082)
@@ -603,6 +601,32 @@ final class AppModel {
         }
     }
 
+    /// Brings the Mac's proxy settings in line with the bypass. One change at a
+    /// time, each looking at the state when its turn comes, so turning the
+    /// bypass off and on quickly ends with the right one.
+    private func settleProxy() {
+        let previous = proxyWork
+        proxyWork = Task {
+            await previous?.value
+            if engine.isOn, !prefs.transparentMode {
+                if !prefs.useSystemProxy { await proxy.resumeManual(port: prefs.port) } else if !proxy.isApplied { await applyProxy() }
+            } else {
+                // tpws is no SOCKS proxy now: apps get their own settings back.
+                if proxy.isApplied || pacServer.isRunning { await releaseProxy() }
+                await proxy.pauseManual(port: prefs.port)
+            }
+        }
+    }
+
+    /// Waits for the proxy changes asked for so far.
+    func proxySettled() async { await proxyWork?.value }
+
+    /// At quit, before tpws stops: no app is left with a proxy that does not answer.
+    func releaseProxyNow() {
+        proxy.restoreNow()
+        proxy.pauseManualNow(port: prefs.port)
+    }
+
     /// Puts the old proxy settings back, then stops serving the PAC file.
     private func releaseProxy() async {
         await proxy.restore()
@@ -619,7 +643,9 @@ final class AppModel {
 
     /// At launch: put back a proxy left pointing at a dead tpws by a crash.
     func recoverFromCrash() {
-        if proxy.isApplied, !engine.isOn { proxy.restoreNow() }
+        guard !engine.isOn else { return }
+        if proxy.isApplied { proxy.restoreNow() }
+        settleProxy()
     }
 
     func runCheck() {

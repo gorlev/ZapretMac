@@ -227,10 +227,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         GlobalHotKey.shared.unregister()
         Self.model?.strategyWatch.stop()
+        Self.model?.releaseProxyNow()
         // In Transparent mode this waits (at most a few seconds) for the helper
         // to remove the pf rules and stop tpws before the app exits.
         Self.model?.engine.stop()
-        Self.model?.proxy.restoreNow()
         // The self-test's result becomes the exit code, after a normal quit.
         if SelfTest.requested { exit(SelfTest.exitCode) }
     }

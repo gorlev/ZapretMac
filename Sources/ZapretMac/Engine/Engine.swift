@@ -80,6 +80,8 @@ final class Engine {
             for _ in 0..<plan.attempts {
                 guard generation == gen, state == .starting, handle.isRunning else { return }
                 if await runner.isReady(port: port) {
+                    // It may have been stopped while this waited for the answer.
+                    guard generation == gen, state == .starting else { return }
                     markRunning()
                     return
                 }

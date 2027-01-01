@@ -72,3 +72,17 @@ import Testing
         ["-setautoproxystate", "Wi-Fi", "on"],
     ])
 }
+
+@Test func pauseAndResumeAHandSetProxy() {
+    #expect(ProxyCommands.pause(services: ["Wi-Fi"]) == [["-setsocksfirewallproxystate", "Wi-Fi", "off"]])
+    #expect(ProxyCommands.resume(services: ["Wi-Fi"], port: 1090) == [
+        ["-setsocksfirewallproxy", "Wi-Fi", "127.0.0.1", "1090"],
+        ["-setsocksfirewallproxystate", "Wi-Fi", "on"],
+    ])
+}
+
+@Test func listsServicesThatAreOffOnRequest() {
+    let text = "An asterisk (*) denotes that a network service is disabled.\nWi-Fi\n*USB LAN\n"
+    #expect(ProxyState.services(fromList: text) == ["Wi-Fi"])
+    #expect(ProxyState.services(fromList: text, includingOff: true) == ["Wi-Fi", "USB LAN"])
+}

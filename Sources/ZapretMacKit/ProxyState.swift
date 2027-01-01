@@ -64,11 +64,12 @@ public struct ProxyState: Codable, Equatable, Sendable {
     }
 
     /// Reads `networksetup -listallnetworkservices`: skips the header line
-    /// and services marked off with "*".
-    public static func services(fromList text: String) -> [String] {
+    /// and, unless asked for, services marked off with "*".
+    public static func services(fromList text: String, includingOff: Bool = false) -> [String] {
         text.split(whereSeparator: \.isNewline)
             .map(String.init)
-            .filter { !$0.hasPrefix("An asterisk") && !$0.hasPrefix("*") && !$0.isEmpty }
+            .filter { !$0.hasPrefix("An asterisk") && !$0.isEmpty && (includingOff || !$0.hasPrefix("*")) }
+            .map { $0.hasPrefix("*") ? String($0.dropFirst()) : $0 }
     }
 }
 
@@ -100,6 +101,17 @@ public enum ProxyCommands {
             }
         }
         return commands
+    }
+
+    /// Turns the SOCKS proxy off and keeps its address, so `resume` can turn it on again.
+    public static func pause(services: [String]) -> [[String]] {
+        services.map { ["-setsocksfirewallproxystate", $0, "off"] }
+    }
+
+    /// Turns on SOCKS proxies that `pause` turned off, on the current port.
+    public static func resume(services: [String], port: Int) -> [[String]] {
+        services.flatMap { [["-setsocksfirewallproxy", $0, "127.0.0.1", String(port)],
+                            ["-setsocksfirewallproxystate", $0, "on"]] }
     }
 
     /// Puts back the SOCKS and automatic proxy settings saved before applying.

@@ -36,6 +36,7 @@ enum SelfTest {
             // The engine's restart-once and failure rules, on a fake tpws:
             // no real process is started or killed.
             await checkEngineWithFakeRunner()
+            await checkProxyIsNotLeftBehind(model)
 
             // The page is remembered in real runs only.
             let savedPage = UserDefaults.standard.string(forKey: "sidebar.page")
@@ -1543,6 +1544,72 @@ enum SelfTest {
 
     /// Runs an engine on a `FakeTPWSRunner` through start, output, a crash and
     /// restart, a second crash, and stop.
+    /// After the bypass stops, no network service may still send apps to tpws's
+    /// port, whoever set it. Runs on a pretend `networksetup`.
+    private static func checkProxyIsNotLeftBehind(_ model: AppModel) async {
+        let suite = "com.gorlev.zapretmac.test.proxy" + Prefs.slotSuffix
+        UserDefaults().removePersistentDomain(forName: suite)
+        guard let defaults = UserDefaults(suiteName: suite) else { return }
+        let real = model.proxy
+        let port = model.prefs.port
+        let mac = FakeNetworkSettings()
+        func fresh() { model.proxy = SystemProxy(defaults: defaults, networksetup: { mac.run($0) }) }
+        func on() async { model.turnOn(); await model.proxySettled() }
+        func off() async { model.turnOff(); await model.proxySettled() }
+        fresh()
+
+        // Entered by hand in System Settings, with the app's own option off.
+        await on()
+        mac.set("Wi-Fi", server: "127.0.0.1", port: port, on: true)
+        mac.set("USB LAN", server: "10.0.0.1", port: 1080, on: true)
+        await off()
+        check("turning the bypass off turns off a proxy set by hand", !mac.isOn("Wi-Fi"), mac.summary)
+        check("another proxy stays as it is", mac.isOn("USB LAN"), mac.summary)
+        await on()
+        check("turning the bypass on brings the proxy set by hand back", mac.isOn("Wi-Fi") && model.proxy.paused.isEmpty, mac.summary)
+        model.releaseProxyNow()
+        check("quitting turns off a proxy set by hand", !mac.isOn("Wi-Fi"), mac.summary)
+        mac.set("Wi-Fi", server: "10.0.0.2", port: 1080, on: false)
+        await off()
+        await on()
+        check("a proxy changed in the meantime is left alone", !mac.isOn("Wi-Fi") && model.proxy.paused.isEmpty, mac.summary)
+        await off()
+        mac.set("Wi-Fi", server: "127.0.0.1", port: port, on: true)
+        model.recoverFromCrash()
+        await model.proxySettled()
+        check("opening the app turns off a proxy left on with the bypass off", !mac.isOn("Wi-Fi"), mac.summary)
+
+        // The app's own system proxy.
+        mac.set("Wi-Fi", server: "", port: 0, on: false)
+        model.prefs.useSystemProxy = true
+        let auto = model.prefs.autoHostlist
+        model.prefs.autoHostlist = true
+        await on()
+        check("the system proxy option sets every service", mac.isOn("Wi-Fi") && mac.isOn("USB LAN") && model.proxy.isApplied, mac.summary)
+        mac.rename("Wi-Fi", to: "Wi-Fi 2")
+        await off()
+        check("a service renamed while on is turned off too", !mac.isOn("Wi-Fi 2") && !model.proxy.isApplied, mac.summary)
+        check("the other service gets its own proxy back", mac.isOn("USB LAN") && mac.server("USB LAN") == "10.0.0.1", mac.summary)
+        await on()
+        model.turnOff()
+        model.turnOn()
+        await model.proxySettled()
+        check("turning off and on quickly keeps the proxy on", mac.isOn("Wi-Fi 2") && model.proxy.isApplied, mac.summary)
+        mac.refuses = true
+        model.releaseProxyNow()
+        check("a refused change at quit stays saved", model.proxy.isApplied)
+        mac.refuses = false
+        await off()
+        let detail = "\(mac.summary), \(model.engine.state), \(model.proxy.lastError ?? "no error"), \(mac.changes)"
+        fresh()
+        check("nothing is saved once the proxy is back", !model.proxy.isApplied && !mac.isOn("Wi-Fi 2"), detail)
+
+        model.prefs.useSystemProxy = false
+        model.prefs.autoHostlist = auto
+        model.proxy = real
+        UserDefaults().removePersistentDomain(forName: suite)
+    }
+
     private static func checkEngineWithFakeRunner() async {
         let fake = FakeTPWSRunner()
         let engine = Engine(runner: fake)
