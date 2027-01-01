@@ -315,6 +315,65 @@ Acceptance:
 - [snap] The editor shows them in its Advanced section.
 Status: done
 
+## M10 After 1.2
+
+To do later, most useful first. Found in a review before 1.2.
+
+### S-110 Uninstall ZapretMac from inside the app
+As the user, I choose "Uninstall ZapretMac…" and the helper, its files, the encrypted DNS profile, the login item, and the proxy setting are gone before the app goes to the Trash. Dragging the app there leaves a helper that runs as root.
+Acceptance:
+- [self] Every part is removed in order with fakes; when one is refused, the app stays and says which.
+- [snap] The confirmation lists what is removed and asks whether to keep settings and lists.
+- [manual] In a downloaded copy: nothing of ZapretMac is left in /Library or Login Items.
+Depends: S-083
+Status: to do
+
+### S-111 A suggested site list for Turkey
+As a user in Turkey, Add Subscription suggests a list for my country. Today every suggested list is for Russia.
+Notes: needs a source that is public, maintained, and allowed to be used. Find one before building anything.
+Depends: S-106
+Status: to do
+
+### S-112 A shorter General tab
+As the user, Settings > General shows only what most people change; port, sharing, and log move to Advanced.
+Acceptance:
+- [snap] General and Advanced fit without scrolling in English and German.
+Status: to do
+
+### S-113 Shorter text for Transparent mode in Settings
+As the user, I read two or three sentences about Transparent mode; the part about QUIC is behind the "?" button.
+Acceptance:
+- [snap] Settings > Advanced, in English, Turkish, and German.
+Status: to do
+
+### S-114 The proxy is put back after a power cut without opening ZapretMac
+As the user, sites open after a power cut or a kernel panic although Open at login is off. Today the proxy setting stays on until ZapretMac opens.
+Notes: a small login item that only puts the proxy back, or setting it in a way that does not outlive a restart.
+Status: to do
+
+### S-115 Plain words in the menu bar panel
+As the user, the panel does not show "SOCKS5 127.0.0.1:1088" under its headline when the system proxy is on; the address stays in Settings.
+Acceptance:
+- [snap] The panel with the system proxy on, off, and in Transparent mode.
+Status: to do
+
+### S-116 Step 3 of the welcome sheet tells the whole truth
+As the user, "Try a blocked site" does not turn green while step 1, the system proxy, is off: the check goes straight to tpws, but my browser does not.
+Acceptance:
+- [snap] The sheet with step 1 off and a site that opens.
+Status: to do
+
+### S-117 Fewer choices on the release page
+As the user, I see which file to download without being puzzled by the zip files, which are only for updates inside the app. The notes have the first-open steps in Turkish too.
+Status: to do
+
+### S-118 Checks that need a person
+- [manual] On a standard (not administrator) account: turn on, quit, open a site.
+- [manual] Cut the power with the system proxy on, start the Mac, open a site.
+- [manual] Use the whole app with VoiceOver and with the keyboard only.
+- [manual] Why some connections hang in Transparent mode with Kaspersky installed (FIXLOG).
+Status: to do
+
 ## Dropped
 - Accounts, sync, telemetry: a local tool for one person.
 - nfqws / UDP / QUIC: zapret does not support it on macOS.
