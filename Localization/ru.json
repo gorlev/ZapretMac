@@ -254,6 +254,7 @@
   },
   "All sites": "Все сайты",
   "My list": "Мой список",
+  "Also covers apps that ignore the system proxy. Turn it on in Settings > Advanced.": "Работает и с приложениями, которые не используют системный прокси. Включается в «Настройки» > «Дополнительно».",
   "On in Settings > Advanced. Apps need no proxy settings.": "Включается в «Настройки» > «Дополнительно». Настраивать прокси в приложениях не нужно.",
   "Open Settings > Advanced": "Открыть «Настройки» > «Дополнительно»",
   "Only the sites in your list go through ZapretMac; others connect directly.": "Через ZapretMac идут только сайты из вашего списка; остальные открываются напрямую.",

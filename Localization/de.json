@@ -230,6 +230,7 @@
   },
   "All sites": "Alle Websites",
   "My list": "Meine Liste",
+  "Also covers apps that ignore the system proxy. Turn it on in Settings > Advanced.": "Funktioniert auch mit Apps, die den Systemproxy ignorieren. Aktivierung unter Einstellungen > Erweitert.",
   "On in Settings > Advanced. Apps need no proxy settings.": "Aktiv über Einstellungen > Erweitert. Apps brauchen keine Proxy-Einstellungen.",
   "Open Settings > Advanced": "Einstellungen > Erweitert öffnen",
   "Only the sites in your list go through ZapretMac; others connect directly.": "Nur die Websites in deiner Liste laufen über ZapretMac, alle anderen verbinden sich direkt.",

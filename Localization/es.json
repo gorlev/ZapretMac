@@ -372,6 +372,7 @@
   "Scans need Transparent mode off: it sends the test connections through the running bypass too.": "Para hacer pruebas, desactiva el modo transparente: si no, las conexiones de prueba también pasan por el desbloqueo activo.",
   "Turn Off Transparent Mode": "Desactivar el modo transparente",
   "Transparent mode": "Modo transparente",
+  "Also covers apps that ignore the system proxy. Turn it on in Settings > Advanced.": "Funciona también con las apps que ignoran el proxy del sistema. Se activa en Ajustes > Avanzado.",
   "On in Settings > Advanced. Apps need no proxy settings.": "Se activa en Ajustes > Avanzado. Las apps no necesitan configurar ningún proxy.",
   "Open Settings > Advanced": "Abre Ajustes > Avanzado",
   "ZapretMac opens this site in Transparent mode.": "ZapretMac abre este sitio en modo transparente.",

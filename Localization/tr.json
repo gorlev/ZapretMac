@@ -372,6 +372,7 @@
   "Scans need Transparent mode off: it sends the test connections through the running bypass too.": "Tarama için Şeffaf modu kapatın; açıkken deneme bağlantıları da çalışan engel aşma üzerinden geçer.",
   "Turn Off Transparent Mode": "Şeffaf Modu Kapat",
   "Transparent mode": "Şeffaf mod",
+  "Also covers apps that ignore the system proxy. Turn it on in Settings > Advanced.": "Sistem proxy'sini kullanmayan uygulamalarda da çalışır. Ayarlar > Gelişmiş bölümünden açılır.",
   "On in Settings > Advanced. Apps need no proxy settings.": "Ayarlar > Gelişmiş bölümünden açılır. Uygulamalarda proxy ayarı gerekmez.",
   "Open Settings > Advanced": "Ayarlar > Gelişmiş bölümünü açar",
   "ZapretMac opens this site in Transparent mode.": "ZapretMac bu siteyi Şeffaf modda açıyor.",

@@ -276,25 +276,37 @@ private struct SetupCard: View {
                 .fixedSize()
             }
             Divider().padding(.leading, 48)
-            if prefs.transparentMode {
-                CardRow(title: "Transparent mode", symbol: "arrow.triangle.branch",
-                        caption: prefs.blockQUIC && model.helper.helperVersion.map { !HelperInfo.canBlockQUIC(version: $0) } == true
-                            ? String(localized: "QUIC is not blocked: the helper needs an update.")
-                            : String(localized: "On in Settings > Advanced. Apps need no proxy settings."),
-                        info: .transparentMode) {
-                    Button("Settings…") {
-                        model.settingsTab = .advanced
-                        openSettings()
-                    }
-                    .tint(Palette.accentText)
-                    .help("Open Settings > Advanced")
-                }
-            } else {
+            if !prefs.transparentMode {
                 systemProxyRow
+                Divider().padding(.leading, 48)
             }
+            transparentModeRow
         }
         .card()
         .gridProbe("setup", area: "overview")
+    }
+
+    /// Shown in both modes, so the way to Settings is always in the same place.
+    private var transparentModeRow: some View {
+        CardRow(title: "Transparent mode", symbol: "arrow.triangle.branch",
+                caption: transparentModeCaption, info: .transparentMode) {
+            Button("Settings…") {
+                model.settingsTab = .advanced
+                openSettings()
+            }
+            .tint(Palette.accentText)
+            .help("Open Settings > Advanced")
+        }
+    }
+
+    private var transparentModeCaption: String {
+        guard model.prefs.transparentMode else {
+            return String(localized: "Also covers apps that ignore the system proxy. Turn it on in Settings > Advanced.")
+        }
+        if model.prefs.blockQUIC, let version = model.helper.helperVersion, !HelperInfo.canBlockQUIC(version: version) {
+            return String(localized: "QUIC is not blocked: the helper needs an update.")
+        }
+        return String(localized: "On in Settings > Advanced. Apps need no proxy settings.")
     }
 
     private var systemProxyRow: some View {
