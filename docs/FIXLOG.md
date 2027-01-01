@@ -1,5 +1,11 @@
 # Fix log
 
+## "Address already in use" when the bypass was turned on
+Symptom: turning the bypass on failed now and then, and worked when tried again a little later.
+Cause: macOS refuses a port while a socket of another user is left on it, even a closed connection in its 30-second wait. After Transparent mode those belong to root, and the local tpws runs as the user.
+Fix: tpws sets `SO_REUSESHAREUID`, and the engine waits for a held port (`TPWSPortWait`). The system proxy goes on only once tpws listens.
+Rule: the change from root to user cannot be tested without root. Check in the real trial: Transparent mode on, open sites, switch to the system proxy.
+
 ## No site opened after ZapretMac was force-quit
 Symptom: the system proxy stayed on after a crash or force quit, and the internet was gone until the next launch.
 Cause: a killed app runs no code, so nothing put the settings back.

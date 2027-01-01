@@ -2068,6 +2068,11 @@ int main(int argc, char *argv[])
 			DLOG_PERROR("setsockopt (SO_REUSEADDR)");
 			goto exiterr;
 		}
+#ifdef SO_REUSESHAREUID
+		// ZapretMac: closing connections of a tpws run as root keep the port from a tpws run as the user without this
+		if (setsockopt(listen_fd[i], SOL_SOCKET, SO_REUSESHAREUID, &yes, sizeof(yes)) == -1)
+			DLOG_PERROR("setsockopt (SO_REUSESHAREUID)");
+#endif
 	
 		//Mark that this socket can be used for transparent proxying
 		//This allows the socket to accept connections for non-local IPs

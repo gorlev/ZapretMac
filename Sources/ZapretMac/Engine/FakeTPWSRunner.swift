@@ -46,7 +46,7 @@ nonisolated final class FakeTPWSRunner: TPWSRunner {
         }
     }
 
-    private let state = Mutex<(handles: [Handle], ready: Bool)>(([], true))
+    private let state = Mutex<(handles: [Handle], ready: Bool, held: Bool)>(([], true, false))
 
     init() {}
 
@@ -61,6 +61,13 @@ nonisolated final class FakeTPWSRunner: TPWSRunner {
         get { state.withLock { $0.ready } }
         set { state.withLock { $0.ready = newValue } }
     }
+
+    /// Whether closing connections hold the port.
+    var held: Bool {
+        get { state.withLock { $0.held } }
+        set { state.withLock { $0.held = newValue } }
+    }
+    func isPortHeld(port: Int) async -> Bool { held }
 
     func start(_ command: TPWSCommand,
                output: (@Sendable ([String]) -> Void)?,

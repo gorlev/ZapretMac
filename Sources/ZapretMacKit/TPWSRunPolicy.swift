@@ -42,6 +42,21 @@ public struct TPWSReadinessPlan: Equatable, Sendable {
     public var limit: Duration { interval * attempts }
 }
 
+/// How long to wait for a port that only closing connections of another user
+/// hold, such as those of tpws as root after Transparent mode. macOS keeps
+/// them for 30 s, and for up to 60 s when the other side never closes.
+public struct TPWSPortWait: Equatable, Sendable {
+    public var limit: Duration
+    public var interval: Duration
+
+    public init(limit: Duration, interval: Duration) {
+        self.limit = limit
+        self.interval = interval
+    }
+
+    public static let standard = TPWSPortWait(limit: .seconds(65), interval: .milliseconds(500))
+}
+
 /// tpws quitting by itself is restarted once; a second exit within `window`
 /// is a real failure.
 public struct TPWSRestartPolicy: Sendable {

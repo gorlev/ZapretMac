@@ -609,6 +609,8 @@ final class AppModel {
         let previous = proxyWork
         proxyWork = Task {
             await previous?.value
+            // No app is sent to tpws before it listens; that can take a while (`TPWSPortWait`).
+            while engine.state == .starting, !prefs.transparentMode { try? await Task.sleep(for: .milliseconds(50)) }
             if engine.isOn, !prefs.transparentMode {
                 // Before any change. Test runs have no settings to guard unless they bring a pretend Mac.
                 if !Store.isOverridden { proxyGuard.start(port: prefs.port) }

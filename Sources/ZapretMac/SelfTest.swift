@@ -1656,6 +1656,41 @@ enum SelfTest {
         check("stopping asks the runner to stop and does not restart", third.stopCount == 1 && !third.isRunning
               && engine.state == .stopped && fake.handles.count == 3, "\(engine.state), starts \(fake.handles.count)")
 
+        // Closing connections of tpws as root hold the port: wait, then start.
+        let busy = FakeTPWSRunner()
+        busy.ready = false
+        busy.held = true
+        let waiting = Engine(runner: busy)
+        waiting.portWait = TPWSPortWait(limit: .seconds(2), interval: .milliseconds(20))
+        waiting.start(command)
+        busy.latest?.print(["bind: Address already in use"])
+        busy.latest?.quit(code: 1)
+        try? await Task.sleep(for: .milliseconds(200))
+        check("a held port is waited for, not a failure", waiting.state == .starting && busy.handles.count == 1, "\(waiting.state)")
+        busy.ready = true
+        busy.held = false
+        await settle { waiting.state == .running }
+        check("tpws starts once the port is free", waiting.state == .running && busy.handles.count == 2 && waiting.autoRestarts == 0,
+              "\(waiting.state), starts \(busy.handles.count)")
+        busy.ready = false
+        busy.held = true
+        waiting.start(command)
+        busy.latest?.quit(code: 1)
+        try? await Task.sleep(for: .milliseconds(100))
+        waiting.stop()
+        busy.held = false
+        try? await Task.sleep(for: .milliseconds(200))
+        check("turning off ends the wait", waiting.state == .stopped && busy.handles.count == 3, "\(waiting.state)")
+        busy.held = true
+        waiting.portWait = TPWSPortWait(limit: .milliseconds(100), interval: .milliseconds(20))
+        waiting.start(command)
+        busy.latest?.quit(code: 1)
+        await settle { busy.handles.count == 5 }
+        busy.latest?.quit(code: 1)
+        await settle { if case .failed = waiting.state { true } else { false } }
+        check("a port that stays held fails in the end", { if case .failed = waiting.state { true } else { false } }(), "\(waiting.state)")
+        check("a free port is not held", await !LocalTPWSRunner().isPortHeld(port: Prefs.shared.port + 7))
+
         // A tpws that quits before its port answers fails with its exit code.
         let silent = FakeTPWSRunner()
         silent.ready = false

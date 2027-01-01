@@ -29,8 +29,16 @@ nonisolated protocol TPWSRunner: Sendable {
                exit: (@Sendable (Int32) -> Void)?) throws -> any TPWSHandle
     /// True when 127.0.0.1:`port` accepts a connection.
     func isReady(port: Int) async -> Bool
+    /// True when nothing listens on the port and macOS still refuses it:
+    /// closing connections of another user hold it for a while.
+    func isPortHeld(port: Int) async -> Bool
     /// Runs tpws to the end (for --dry-run or --version) and returns its output.
     func run(_ arguments: [String]) async -> (ok: Bool, output: String)
+}
+
+extension TPWSRunner {
+    /// Root may always take the port, so this matters to the local runner only.
+    nonisolated func isPortHeld(port: Int) async -> Bool { false }
 }
 
 /// Runs the bundled tpws as a child process of the app.
@@ -77,6 +85,10 @@ nonisolated struct LocalTPWSRunner: TPWSRunner {
         await Task.detached { Self.isListening(port) }.value
     }
 
+    func isPortHeld(port: Int) async -> Bool {
+        await Task.detached { !Self.isListening(port) && Self.isRefused(port) }.value
+    }
+
     func run(_ arguments: [String]) async -> (ok: Bool, output: String) {
         await Task.detached {
             let process = Process()
@@ -108,17 +120,29 @@ nonisolated struct LocalTPWSRunner: TPWSRunner {
     }
 
     static func isListening(_ port: Int) -> Bool {
+        withSocket(port) { connect($0, $1, $2) == 0 } ?? false
+    }
+
+    /// Whether macOS answers "Address already in use", asked the way tpws does.
+    static func isRefused(_ port: Int) -> Bool {
+        withSocket(port) { fd, address, size in
+            var yes: Int32 = 1
+            setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
+            return bind(fd, address, size) != 0 && errno == EADDRINUSE
+        } ?? false
+    }
+
+    /// Calls `body` with a new TCP socket and the address 127.0.0.1:`port`.
+    private static func withSocket(_ port: Int, _ body: (Int32, UnsafePointer<sockaddr>, socklen_t) -> Bool) -> Bool? {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
-        guard fd >= 0 else { return false }
+        guard fd >= 0 else { return nil }
         defer { close(fd) }
         var addr = sockaddr_in()
         addr.sin_family = sa_family_t(AF_INET)
         addr.sin_port = in_port_t(UInt16(port).bigEndian)
         addr.sin_addr.s_addr = inet_addr("127.0.0.1")
         return withUnsafePointer(to: &addr) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
-            }
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { body(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
     }
 }

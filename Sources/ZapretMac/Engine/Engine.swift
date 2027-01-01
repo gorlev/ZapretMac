@@ -34,6 +34,9 @@ final class Engine {
     private var generation = 0
     private var lastCommand: TPWSCommand?
     private var restarts = TPWSRestartPolicy()
+    @ObservationIgnored var portWait = TPWSPortWait.standard
+    /// Waited for the port already since the person turned the bypass on.
+    private var waitedForPort = false
     static let maxLines = 4000
 
     init(runner: any TPWSRunner = LocalTPWSRunner()) {
@@ -46,6 +49,11 @@ final class Engine {
     static var binaryExists: Bool { LocalTPWSRunner().isAvailable }
 
     func start(_ command: TPWSCommand) {
+        waitedForPort = false
+        launch(command)
+    }
+
+    private func launch(_ command: TPWSCommand) {
         stop()
         guard runner.isAvailable else {
             state = .failed(String(localized: "tpws is missing from the app. Rebuild it with ./build.sh."))
@@ -145,13 +153,42 @@ final class Engine {
         guard gen == generation else { return }
         handle = nil
         startedAt = nil
+        // It never listened: see why before calling it a failure.
+        if state == .starting, !waitedForPort, let lastCommand {
+            waitedForPort = true
+            Task {
+                await waitForPort(lastCommand.port, generation: gen)
+                guard generation == gen else { return }
+                quit(code: code)
+            }
+            return
+        }
+        quit(code: code)
+    }
+
+    /// Returns at once unless closing connections hold the port. Starts tpws
+    /// when they are gone; gives up after `portWait.limit`.
+    private func waitForPort(_ port: Int, generation gen: Int) async {
+        let end = ContinuousClock.now + portWait.limit
+        var waited = false
+        while await runner.isPortHeld(port: port) {
+            guard generation == gen, ContinuousClock.now < end else { return }
+            if !waited { append(["Port \(port) is held by closing connections. Waiting until macOS frees it."]) }
+            waited = true
+            try? await Task.sleep(for: portWait.interval)
+        }
+        if waited, generation == gen, let lastCommand { launch(lastCommand) }
+    }
+
+    /// tpws is gone: restart it, or fail.
+    private func quit(code: Int32) {
         let lastError = lines.last(where: { $0.kind == .error })?.text
         let reason = lastError ?? String(localized: "tpws quit with code \(Int(code)).")
         // Restart once; a second exit within a minute is a real failure.
         if let lastCommand, restarts.shouldRestart() {
             autoRestarts += 1
             append(["tpws quit by itself (\(reason)). Restarting it."])
-            start(lastCommand)
+            launch(lastCommand)
             return
         }
         state = .failed(reason)
